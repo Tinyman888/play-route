@@ -24,7 +24,7 @@ async function editInline(page:Page,control:Locator,value:string,key='Enter'){
   await expect(field).toHaveCount(0);
 }
 
-test('DeckLink annotations update the four ATEM mappings and named cable captions without internal propagation',async({page})=>{
+test('DeckLink annotations update the four ATEM mappings while canvas captions show only custom cable labels',async({page})=>{
   await sample(page);
   const atem=card(page,'ATEM'),cg=card(page,'CG-MAIN');
   for(const [index,value] of ['KEY','FILL','BG LOOP','BACKUP'].entries()){
@@ -33,10 +33,9 @@ test('DeckLink annotations update the four ATEM mappings and named cable caption
   }
   const cableLabels=page.getByRole('checkbox',{name:'Cable Labels on Canvas'});
   await expect(cableLabels).toBeChecked();
-  const keyCaption=page.locator('[data-cable-label]').filter({has:page.locator('text').filter({hasText:/^KEY$/})});
-  await expect(keyCaption).toHaveCount(1);
-  const id=(await keyCaption.getAttribute('data-cable-label'))!;
+  await expect(page.locator('[data-cable-label]')).toHaveCount(0);
   await mapEndpoint(page,'ATEM',/Source: PC CG Main.*SDI 01 OUT.*KEY$/);
+  const id=(await page.locator('.wire-selected [data-wire-id]').getAttribute('data-wire-id'))!;
   await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(1);
   await expect(page.locator('.wire-selected .wire-glow')).toHaveCount(1);
   const control=label(page,'CG-MAIN','DeckLink 1 · SDI 01 OUT');
@@ -46,13 +45,13 @@ test('DeckLink annotations update the four ATEM mappings and named cable caption
   await editInline(page,control,'GRAPHICS KEY');
   await expect(control).toHaveText('GRAPHICS KEY');
   await expect(project(page)).toHaveAttribute('data-revision',String(startingRevision+1));
-  await expect(page.locator('[data-cable-label="'+id+'"] text')).toHaveText('GRAPHICS KEY');
+  await expect(page.locator('[data-cable-label="'+id+'"]')).toHaveCount(0);
   await expect(atem.locator('.node-mapping').getByRole('button',{name:/Source: PC CG Main.*GRAPHICS KEY/})).toHaveCount(1);
   await expect(page.locator('.node-mapping').getByRole('button',{name:/Source: ATEM Main.*GRAPHICS KEY/})).toHaveCount(0);
   await button(inspector(page),'Edit Cable label').click();
   await dialog(page).getByRole('textbox',{name:'Cable label',exact:true}).fill('C-104');
   await button(dialog(page),'Save label').click();
-  await expect(page.locator('[data-cable-label="'+id+'"] text')).toHaveText('C-104 · GRAPHICS KEY');
+  await expect(page.locator('[data-cable-label="'+id+'"] text')).toHaveText('C-104');
   await button(page,'Undo').click();
   await button(page,'Undo').click();
   await expect(control).toHaveText('KEY');
@@ -66,6 +65,10 @@ test('DeckLink annotations update the four ATEM mappings and named cable caption
   await expect(project(page)).toHaveAttribute('data-revision',revision!);
   await saved(page);await page.reload();
   await expect(cableLabels).not.toBeChecked();
+  await expect(page.locator('[data-cable-label]')).toHaveCount(0);
+  await cableLabels.check();
+  await expect(page.locator('[data-cable-label="'+id+'"] text')).toHaveText('C-104');
+  await expect(page.locator('[data-cable-label] text').filter({hasText:/GRAPHICS KEY/})).toHaveCount(0);
   await expect(cg.locator('.patch-label.assigned').filter({hasText:/^GRAPHICS KEY$/})).toHaveCount(1);
 });
 

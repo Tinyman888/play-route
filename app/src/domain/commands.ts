@@ -1,5 +1,5 @@
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
-import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText } from './model';
+import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
@@ -60,6 +60,7 @@ export type Command =
   | { type: 'rename'; title: string }
   | { type: 'add-page' }
   | { type: 'add-device'; pageId: string; device: Device; companion?: Device }
+  | { type: 'resize'; pageId: string; deviceId: string; size?: NodeSize }
   | { type: 'move'; pageId: string; deviceId: string; at: Point }
   | { type: 'connect'; pageId: string; from: Endpoint; to: Endpoint; signal: string; acknowledged?: boolean }
   | { type: 'edit-device'; pageId: string; device: Device; remap?: Record<string,string>; confirmedDisconnect?: string[] }
@@ -124,6 +125,14 @@ export function applyCommand(project: Project, command: Command): Project {
       const at = worldPoint(command.at);
       if (at.x === device.at.x && at.y === device.at.y) return project;
       page = { ...original, devices: original.devices.map(d => d === device ? { ...d, at } : d) };
+      break;
+    }
+    case 'resize': {
+      const device = original.devices.find(item => item.id === command.deviceId);
+      if (!device) throw new Error('This equipment is no longer available.');
+      const nodeSize = readNodeSize(command.size);
+      if (nodeSize?.width === device.nodeSize?.width && nodeSize?.height === device.nodeSize?.height) return project;
+      page = { ...original, devices: original.devices.map(item => item === device ? { ...device, nodeSize } : item) };
       break;
     }
     case 'annotate-port': {

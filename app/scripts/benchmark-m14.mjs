@@ -30,15 +30,18 @@ async function onPaint(page,action) {
     const c=document.querySelector('.canvas-stage');
     const bounds=c.getBoundingClientRect();
     const x=bounds.left+bounds.width*.35, y=bounds.top+bounds.height*.28;
-    if(action==='pan'||action==='drag') {
-      const element=action==='drag'?document.querySelector('.device-head'):c;
+    let resizeStart;
+    if(action==='pan'||action==='drag'||action==='resize') {
+      const element=action==='resize'?document.querySelector('.node-resize-width'):action==='drag'?document.querySelector('.device-head'):c;
+      if(!element) return null;
       const point=action==='drag'?element.getBoundingClientRect():{left:x,top:y};
+      if(action==='resize') resizeStart={x:point.left+5,y:point.top+5};
       element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:55,pointerType:'mouse',clientX:point.left+5,clientY:point.top+5}));
     }
     for(let i=0;i<20;i++){
       const started=await new Promise(requestAnimationFrame);
       if(action==='zoom') c.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:i%2===0?24:-24,bubbles:true,cancelable:true}));
-      if(action==='pan'||action==='drag') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:x+5+i*3,clientY:y+Math.sin(i)*7,bubbles:true}));
+      if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:resizeStart ? resizeStart.x+i*3 : x+5+i*3,clientY:resizeStart ? resizeStart.y : y+Math.sin(i)*7,bubbles:true}));
       if(action==='selected') {
         const hit=document.querySelector('.wire-hit');
         if(!document.querySelector('.wire-selected')) hit?.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
@@ -46,13 +49,19 @@ async function onPaint(page,action) {
       const next=await new Promise(requestAnimationFrame);
       result.push(next-started);
     }
-    if(action==='pan'||action==='drag') c.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,pointerType:'mouse',bubbles:true}));
+    if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,pointerType:'mouse',bubbles:true}));
     result.sort((a,b)=>a-b);
     return {medianMs:Math.round(result[10]*10)/10,p95Ms:Math.round(result[18]*10)/10,longestMs:Math.round(result.at(-1)*10)/10};
   },{action});
 }
 async function one(browser,url,version,size,density) {
   const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+  await context.addInitScript(()=>{
+    window.benchmarkLongTasks=[];
+    if(PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+      new PerformanceObserver(entries=>window.benchmarkLongTasks.push(...entries.getEntries().map(entry=>entry.duration))).observe({type:'longtask',buffered:true});
+    }
+  });
   const page=await context.newPage();
   page.setDefaultTimeout(10000);
   const load=performance.now();
@@ -93,6 +102,18 @@ async function one(browser,url,version,size,density) {
     await page.getByRole('button',{name:'Close dialog',exact:true}).click();
     result.framesReduced=await onPaint(page,'selected');
   }
+  if(release==='M1.4.1') {
+    await page.locator('.device-head').first().evaluate(element=>element.click());
+    result.resize=await onPaint(page,'resize');
+    if(!result.resize) throw new Error('Expected resize handle in the updated build.');
+  }
+  result.longTasks=await page.evaluate(()=>{
+    const tasks=window.benchmarkLongTasks;
+    return {count:tasks.length,maxMs:tasks.length?Math.round(Math.max(...tasks)*10)/10:0};
+  });
+  const session=await context.newCDPSession(page);
+  await session.send('HeapProfiler.collectGarbage');
+  result.afterGcHeapMiB=copy((await session.send('Runtime.getHeapUsage')).usedSize/1048576);
   await context.close();
   return result;
 }
@@ -162,7 +183,7 @@ try {
     results.push(row);
     console.log(JSON.stringify(row));
   }
-  const result={date:new Date().toISOString(),release,browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures. Heap is Chromium estimated JS heap. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
+  const result={date:new Date().toISOString(),release,browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures. Heap is Chromium estimated JS heap with a separate CDP post-GC reading. Long tasks cover the full workload from navigation, including import and resize where available. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
   await mkdir(resolve(destination,'..'),{recursive:true});
   await writeFile(destination,JSON.stringify(result,null,2));
 } finally {await browser.close();}

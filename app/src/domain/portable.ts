@@ -1,5 +1,5 @@
 import { boundedText, type Cable, type Device, type Endpoint, folded, id, type Page, type Port, type Project, type Role, type Side, signals, WORLD_LIMIT, worldPoint } from './model';
-import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, type ProjectPresentation } from './model';
+import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, readNodeSize, type ProjectPresentation } from './model';
 import { validateLink } from './commands';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
@@ -178,6 +178,7 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
     id: identifier(d.id), templateId: identifier(legacy ? object(d.template ?? { id: 'custom' }).id : d.templateId),
     code: text(d.code, 32, 'Device code'), name: text(d.name, 120, 'Device name'),
     category: text(legacy ? d.type : d.category, 40, 'Equipment category'), at: worldPoint({ x: at.x, y: at.y }), ports,
+    nodeSize:readNodeSize(d.nodeSize),
     headerColor:typeof d.headerColor==='string'&&/^#[a-f\d]{6}$/i.test(d.headerColor)?headerHex(d.headerColor):undefined,
   };
 }

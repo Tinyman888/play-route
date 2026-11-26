@@ -254,6 +254,13 @@
                     "profile"
                   ]
                 },
+                "nodeSize": {
+                  "type": "object",
+                  "properties": {
+                    "width": { "type": "integer", "minimum": 1, "maximum": 64000 },
+                    "height": { "type": "integer", "minimum": 1, "maximum": 64000 }
+                  }
+                },
                 "headerColor": {
                   "type": "string",
                   "pattern": "^#[a-fA-F0-9]{6}$"

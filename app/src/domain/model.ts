@@ -1,5 +1,15 @@
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
+export type NodeSize = Partial<Size>;
+export const NODE_SIZE_LIMIT = 64_000;
+export function readNodeSize(value: unknown): NodeSize | undefined {
+  if (!value || typeof value !== 'object') return;
+  const axis = (size: unknown) => typeof size === 'number' && Number.isFinite(size) && size > 0
+    ? Math.max(1, Math.min(NODE_SIZE_LIMIT, Math.round(size))) : undefined;
+  const raw = value as NodeSize;
+  const width = axis(raw.width), height = axis(raw.height);
+  return width || height ? { width, height } : undefined;
+}
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 export type Role = 'input' | 'output' | 'bidirectional';
 export type Domain = 'video' | 'audio' | 'network' | 'control' | 'sync' | 'power';
@@ -8,7 +18,7 @@ export type Port = { id: string; label: string; role: Role; side: Side; order: n
   signalLabel?:string; notes?:string };
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
-  headerColor?:string; projection?: Projection };
+  headerColor?:string; nodeSize?:NodeSize; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
 export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };

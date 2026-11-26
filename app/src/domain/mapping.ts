@@ -21,10 +21,8 @@ export function deriveMapping(page:Page):Map<string,Mapping[]> {
   }
   return map;
 }
-export function cableCaption(cable:Cable,map:Map<string,Mapping[]>) {
-  const user=cable.label||cable.name;
-  const source=map.get(endpointKey(cable.to))?.find(entry=>entry.cable.id===cable.id&&entry.direction==='Source')?.signalLabel;
-  return user&&source&&user!==source?user+' · '+source:user||source;
+export function cableCaption(cable: Cable) {
+  return cable.label || cable.name;
 }
 export function mappingFor(map:Map<string,Mapping[]>,device:Device,port:Port) {
   return map.get(endpointKey({deviceId:device.id,portId:port.id}))??emptyLinks;

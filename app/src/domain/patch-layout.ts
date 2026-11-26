@@ -1,78 +1,187 @@
 import { groupedPort } from './hardware';
-import type { Device, Point, Port, Side } from './model';
+import type { Mapping } from './mapping';
+import { NODE_SIZE_LIMIT, type Device, type NodeSize, type Point, type Port, type Side, type Size } from './model';
 
-export type PatchRow = { port?:Port; group?:string; top:number; height:number };
-export type PatchLayout={
-  width:number; height:number; headTop:number; tableTop:number;
-  columns:('input'|'source'|'destination'|'output')[];
-  left:PatchRow[]; right:PatchRow[]; top:Port[]; bottom:Port[];
-  topHeight:number; bottomHeight:number; anchors:Map<string,Point>; visible:Set<string>;
+type Column = 'input' | 'source' | 'destination' | 'output';
+export type PatchRow = { port?: Port; group?: string; top: number; height: number };
+export type PatchLayout = {
+  width: number; height: number; minWidth: number; minHeight: number;
+  headTop: number; headHeight: number; tableTop: number;
+  columns: Column[]; tracks: number[]; banks: number[];
+  left: PatchRow[]; right: PatchRow[]; top: Port[]; bottom: Port[];
+  topHeight: number; bottomHeight: number; anchors: Map<string,Point>; visible: Set<string>;
 };
-export const PATCH_HEADER=68;
-export const PATCH_COLUMN_HEADER=21;
-export const PATCH_EDGE_STEP=114;
-const edges=['left','right','top','bottom'] as const;
-const memo=new WeakMap<NonNullable<Device['projection']>,PatchLayout>();
+export const PATCH_COLUMN_HEADER = 21;
+const EDGE_MIN_WIDTH = 104;
+const edges = ['left','right','top','bottom'] as const;
+const memo = new WeakMap<NonNullable<Device['projection']>, { auto?: PatchLayout; sized: WeakMap<NodeSize,PatchLayout> }>();
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const physical = new WeakMap<Port,{name:string;meta:string;detail:string}>();
+const wideCharacter = /[\u2e80-\u{10ffff}]/u;
 
-function sideRows(ports:Port[],counts:Map<string,number>|undefined,showGroups:boolean):PatchRow[] {
-  const rows:PatchRow[]=[];
-  let y=0;
-  let previous='';
-  for(const port of ports) {
-    const group=groupedPort(port);
-    if(showGroups&&group!==previous) {
-      rows.push({group,top:y,height:16});
-      y+=16;
-      previous=group;
-    }
-    const height=32+Math.max(0,(counts?.get(port.id)??0)-1)*27;
-    rows.push({port,top:y,height});
-    y+=height;
-  }
-  return rows;
+export function headingMetadata(device: Device) {
+  const profile = device.hardware?.profile;
+  return [...new Set([profile?.manufacturer, profile?.model || device.category, profile?.workstation?.role].filter(Boolean))].join(' · ');
 }
-const total=(rows:PatchRow[])=>{const last=rows.at(-1);return last?last.top+last.height:0;};
 
-export function patchLayout(device:Device):PatchLayout|undefined {
-  const projection=device.projection;
-  if(!projection)return undefined;
-  const cached=memo.get(projection);
-  if(cached)return cached;
-  const compact=projection.mode==='compact';
-  const visible=new Set(projection.visible);
-  const side=(key:Side)=>device.ports.filter(port=>port.side===key).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
-  const overall={left:side('left'),right:side('right'),top:side('top'),bottom:side('bottom')};
-  const shown=(edge:Side)=>overall[edge].filter(port=>visible.has(port.id));
-  const top=shown('top'),bottom=shown('bottom');
-  const bankHeight=(ports:Port[])=>ports.length?44+Math.max(0,...ports.map(port=>(projection.counts?.get(port.id)??0)*27)):0;
-  const topHeight=bankHeight(top),bottomHeight=bankHeight(bottom);
-  const hasLeft=overall.left.length>0,hasRight=overall.right.length>0;
-  const columns:PatchLayout['columns']=compact?[]:[...(hasLeft?['input','source'] as const:[]),...(hasRight?['destination','output'] as const:[])];
-  const both=hasLeft&&hasRight;
-  const base=compact?218:device.hardware?(both?548:326):both?304:194;
-  const width=Math.max(base,Math.max(top.length,bottom.length)*PATCH_EDGE_STEP);
-  const left=sideRows(shown('left'),projection.counts,projection.mode==='full'&&!!device.hardware);
-  const right=sideRows(shown('right'),projection.counts,projection.mode==='full'&&!!device.hardware);
-  const tableTop=topHeight+PATCH_HEADER+(columns.length?PATCH_COLUMN_HEADER:0);
-  const height=Math.max(93,tableTop+Math.max(total(left),total(right),compact?23:10)+bottomHeight+4);
-  const anchors=new Map<string,Point>();
-  for(const [side,rows] of [['left',left],['right',right]] as const) {
-    for(const row of rows)if(row.port)anchors.set(row.port.id,{x:side==='left'?0:width,y:tableTop+row.top+15});
+export function physicalText(port: Port) {
+  const cached=physical.get(port);
+  if (cached) return cached;
+  const status = port.logical ? 'Logical' : port.informational ? 'Reference only' : port.connector;
+  const prefix = port.component ? port.component + ' · ' : '';
+  const component = prefix && port.label.startsWith(prefix) ? port.component : undefined;
+  const text = {
+    name: component ? port.label.slice(prefix.length) : port.label,
+    meta: (component ?? status) + (port.alias ? ' · ' + port.alias : ''),
+    detail: [component,status,port.alias ? 'Alias: ' + port.alias : undefined].filter(Boolean).join(' · '),
+  };
+  physical.set(port,text);
+  return text;
+}
+
+function lineCount(text: string, width: number, charWidth: number) {
+  const capacity = Math.max(1, Math.floor(width / charWidth));
+  if (text.length * 2 <= capacity || text.length <= capacity && !wideCharacter.test(text)) return 1;
+  let lines = 1, used = 0;
+  for (const word of text.trim().split(/\s+/u)) {
+    const length = [...word].reduce((units, char) => units + (char.codePointAt(0)! >= 0x2e80 ? 2 : 1), 0);
+    if (used && used + 1 + length > capacity) { lines++; used = 0; }
+    if (used) used++;
+    const total = used + length;
+    const more = Math.max(0, Math.ceil(total / capacity) - 1);
+    lines += more;
+    used = total - more * capacity;
   }
-  for(const [side,ports] of [['top',top],['bottom',bottom]] as const) {
-    ports.forEach((port,index)=>anchors.set(port.id,{x:width*(index+.5)/ports.length,y:side==='top'?0:height}));
+  return lines;
+}
+
+function physicalHeight(port: Port, width: number) {
+  const {name,meta} = physicalText(port);
+  const textWidth = width - 24;
+  const detailWidth = textWidth - (port.notes ? 16 : 0) - (port.signalLabel ? 0 : 15);
+  return 7 + 12 * lineCount(name,textWidth,6.5) + 12 * lineCount(meta,detailWidth,6) +
+    (port.signalLabel ? 13 * lineCount(port.signalLabel,textWidth - 4,6) : 0);
+}
+
+function mappingHeight(links: Mapping[], width: number) {
+  return links.reduce((sum, link) => {
+    const name = link.deviceName ?? '';
+    const label = link.signalLabel ? name + ' · ' + link.signalLabel : name;
+    return sum + 4 + lineCount(label,width - 14,6.5) * 12 + lineCount(link.portName ?? '',width - 14,6) * 11;
+  }, 0);
+}
+
+function sideRows(ports: Port[], widths: [number,number], projection: NonNullable<Device['projection']>, showGroups: boolean) {
+  const rows: PatchRow[] = [];
+  let top = 0, previous = '';
+  for (const port of ports) {
+    const group = groupedPort(port);
+    if (showGroups && group !== previous) {
+      const height = Math.max(16, 4 + lineCount(group,widths[0]+widths[1]-18,6)*11);
+      rows.push({group,top,height});
+      top += height;
+      previous = group;
+    }
+    const links = projection.mappings?.get(port.id) ?? [];
+    const base = 32 + Math.max(0,(projection.counts.get(port.id) ?? 0)-1)*27;
+    const height = Math.max(base, physicalHeight(port,widths[0]), mappingHeight(links,widths[1]) + 4);
+    rows.push({port,top,height});
+    top += height;
   }
-  for(const key of edges) {
-    const hidden=overall[key].filter(port=>!anchors.has(port.id));
-    const inUse=hidden.filter(port=>projection.counts?.get(port.id));
-    hidden.forEach(port=>{
-      const index=inUse.indexOf(port);
-      const fraction=index<0?.5:(index+1)/(inUse.length+1);
-      anchors.set(port.id,key==='left'||key==='right'?{x:key==='left'?0:width,y:height-18+fraction*11}:
-        {x:width*fraction,y:key==='top'?0:height});
-    });
+  return {rows,total:top};
+}
+
+function columnDemand(ports: Port[], links: Map<string,Mapping[]> | undefined) {
+  let physical = 0, mapping = 0;
+  for (const port of ports) {
+    const {name,meta} = physicalText(port);
+    physical = Math.max(physical,name.length,meta.length,port.signalLabel?.length ?? 0);
+    for (const link of links?.get(port.id) ?? []) {
+      mapping = Math.max(mapping,(link.deviceName?.length ?? 0)+(link.signalLabel?.length ?? 0)+3,link.portName?.length ?? 0);
+    }
   }
-  const layout={width,height,headTop:topHeight,tableTop,columns,left,right,top,bottom,topHeight,bottomHeight,anchors,visible};
-  memo.set(projection,layout);
+  return {physical:clamp(physical*5.5+30,90,230),mapping:clamp(mapping*5.5+24,85,280)};
+}
+
+export function patchLayout(device: Device): PatchLayout | undefined {
+  const projection = device.projection;
+  if (!projection) return;
+  const bucket = memo.get(projection) ?? {sized:new WeakMap<NodeSize,PatchLayout>()};
+  const cached = device.nodeSize ? bucket.sized.get(device.nodeSize) : bucket.auto;
+  if (cached) return cached;
+
+  const compact = projection.mode === 'compact';
+  const visible = new Set(projection.visible);
+  const side = (key: Side) => device.ports.filter(port => port.side===key).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id));
+  const overall = {left:side('left'),right:side('right'),top:side('top'),bottom:side('bottom')};
+  const shown = (edge: Side) => overall[edge].filter(port => visible.has(port.id));
+  const top = shown('top'), bottom = shown('bottom'), left = shown('left'), right = shown('right');
+  const hasLeft = overall.left.length>0, hasRight = overall.right.length>0, both = hasLeft && hasRight;
+  const columns: Column[] = compact ? [] : [...(hasLeft ? ['input','source'] as const : []),...(hasRight ? ['destination','output'] as const : [])];
+  const leftDemand = columnDemand(left,projection.mappings), rightDemand = columnDemand(right,projection.mappings);
+  const leftTotal = leftDemand.physical + leftDemand.mapping, rightTotal = rightDemand.physical + rightDemand.mapping;
+  const minWidth = Math.max(compact ? 180 : both ? 304 : 184, Math.max(top.length,bottom.length)*EDGE_MIN_WIDTH);
+  const base = compact ? 218 : device.hardware ? (both ? 548 : 326) : both ? 304 : 194;
+  const text = headingMetadata(device);
+  const longContent = Math.max(device.name.length-32,text.length-38,0)*3.25;
+  const wideCells = compact ? 0 : Math.max(leftTotal,rightTotal)-250;
+  const automatic = base + Math.min(210, Math.max(longContent,wideCells,0));
+  const width = Math.max(minWidth, device.nodeSize?.width ?? automatic);
+  const leftBank = both ? Math.round(width*clamp(leftTotal/(leftTotal+rightTotal),.40,.60)) : width;
+  const rightBank = both ? width-leftBank : width;
+  const tracksFor = (bank: number, demand: typeof leftDemand): [number,number] => {
+    const preferred = Math.round(bank*demand.physical/(demand.physical+demand.mapping));
+    const physical = clamp(preferred,68,bank-53);
+    return [physical,bank-physical];
+  };
+  const leftTracks = tracksFor(leftBank,leftDemand), rightTracks = tracksFor(rightBank,rightDemand);
+  const tracks = compact ? [] : [...(hasLeft ? leftTracks : []),...(hasRight ? [...rightTracks].reverse() : [])];
+  const banks = both ? [leftBank,rightBank] : [width];
+  const groups = projection.mode==='full' && !!device.hardware;
+  const leftRows = sideRows(left,leftTracks,projection,groups), rightRows = sideRows(right,rightTracks,projection,groups);
+  const bankHeight = (ports: Port[]) => {
+    if (!ports.length) return 0;
+    const cell = width / ports.length;
+    return Math.max(44,...ports.map(port=>12+physicalHeight(port,cell)+mappingHeight(projection.mappings?.get(port.id) ?? [],cell)));
+  };
+  const topHeight = bankHeight(top), bottomHeight = bankHeight(bottom);
+  const codeWidth = clamp(device.code.length*6+8,25,width*.28);
+  const headWidth = width-codeWidth-52;
+  const headHeight = Math.max(45,12+lineCount(device.name,headWidth,8)*16+lineCount(text,headWidth,6.5)*12);
+  const tableTop = topHeight+headHeight+23+(columns.length ? PATCH_COLUMN_HEADER : 0);
+  const minHeight = Math.max(93,tableTop+Math.max(leftRows.total,rightRows.total,compact ? 23 : 10)+bottomHeight+4);
+  const height = Math.max(minHeight,device.nodeSize?.height ?? 0);
+  const anchors = new Map<string,Point>();
+  for (const [edge,rows] of [['left',leftRows.rows],['right',rightRows.rows]] as const) {
+    for (const row of rows) if (row.port) anchors.set(row.port.id,{x:edge==='left' ? 0 : width,y:tableTop+row.top+15});
+  }
+  for (const [edge,ports] of [['top',top],['bottom',bottom]] as const) {
+    ports.forEach((port,index)=>anchors.set(port.id,{x:width*(index+.5)/ports.length,y:edge==='top' ? 0 : height}));
+  }
+  for (const edge of edges) {
+    const hidden = overall[edge].filter(port=>!anchors.has(port.id));
+    const inUse = new Map(hidden.filter(port=>projection.counts.get(port.id)).map((port,index)=>[port.id,index]));
+    for (const port of hidden) {
+      const index=inUse.get(port.id);
+      const fraction=index===undefined ? .5 : (index+1)/(inUse.size+1);
+      const lateral=edge==='left'||edge==='right';
+      anchors.set(port.id,lateral ? {x:edge==='left' ? 0 : width,y:height-18+fraction*11} :
+        {x:width*fraction,y:edge==='top' ? 0 : height});
+    }
+  }
+  const layout: PatchLayout = {width,height,minWidth,minHeight,headTop:topHeight,headHeight,tableTop,columns,tracks,banks,
+    left:leftRows.rows,right:rightRows.rows,top,bottom,topHeight,bottomHeight,anchors,visible};
+  if (device.nodeSize) bucket.sized.set(device.nodeSize,layout);
+  else bucket.auto = layout;
+  memo.set(projection,bucket);
   return layout;
+}
+
+export function resizePatch(device: Device, base: Size, dx: number, dy?: number): NodeSize {
+  const current = patchLayout(device)!;
+  const width = clamp(Math.round(base.width+dx),current.minWidth,NODE_SIZE_LIMIT);
+  const pending = {...device.nodeSize,width};
+  if (dy === undefined) return pending;
+  const minHeight = patchLayout({...device,nodeSize:pending})!.minHeight;
+  return {...pending,height:Math.max(minHeight,Math.min(NODE_SIZE_LIMIT,Math.round(base.height+dy)))};
 }

@@ -29,9 +29,11 @@ describe('M1.4 instance annotations',()=>{
     const mapped=deriveMapping(current);
     expect(mappingFor(mapped,receiver,input)[0]).toMatchObject({direction:'Source',signalLabel:'KEY',deviceName:'PC CG Main'});
     const downstream=current.cables.find(item=>item.from.deviceId===receiver.id)!;
-    expect(cableCaption(downstream,mapped)).toBeUndefined();
+    expect(cableCaption(downstream)).toBeUndefined();
+    expect(cableCaption(cable)).toBeUndefined();
+    expect(cableCaption({...cable,name:'Studio tie'})).toBe('Studio tie');
     project=applyCommand(project,{type:'annotate-cable',pageId:page.id,cableId:cable.id,label:'Tie 001'});
-    expect(cableCaption(project.pages[0]!.cables[0]!,deriveMapping(project.pages[0]!))).toBe('Tie 001 · KEY');
+    expect(cableCaption(project.pages[0]!.cables[0]!)).toBe('Tie 001');
     const restored=decodeProject(JSON.parse(JSON.stringify(project)));
     expect(restored.pages[0]!.cables[0]).toMatchObject({id:cable.id,label:'Tie 001'});
     expect(restored.pages[0]!.devices.find(d=>d.id===receiver.id)?.ports.find(p=>p.id===input.id)?.notes).toBe(port(cable.to).notes);

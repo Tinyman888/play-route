@@ -1,5 +1,6 @@
 import type { Device, Domain, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
+import type { Mapping } from './mapping';
 
 export type Provenance = { publisher: string; url: string; panel?: string; section: string; reviewed: string; scope: 'reviewed-ports' | 'documented' | 'user-created' };
 export type Socket = Omit<Port, 'id'|'signalLabel'|'notes'> & { key: string; group: string; function: string };
@@ -20,7 +21,7 @@ export type WorkstationConfig = {
   ethernet: number; usbA: number; usbC: number; power: number; custom?: Socket[];
 };
 export type DisplayMode = 'compact' | 'connected' | 'full';
-export type Projection = { mode: DisplayMode; visible: string[]; counts:Map<string,number> };
+export type Projection = { mode: DisplayMode; visible: string[]; counts:Map<string,number>; mappings?:Map<string,Mapping[]> };
 const automaticSide = (role: Role): Side => role === 'output' ? 'right' : 'left';
 export function socket(key:string,label:string,role:Role,connector:string,caps:string[],group:string, details:Partial<Socket>={}):Socket {
   return { key,label,role,side:automaticSide(role),connector,capabilities:caps,capacity:1,order:0,group,function:group,...details };
@@ -42,7 +43,7 @@ export function instantiate(profile:HardwareProfile, at:Point, taken:string[]):D
 export function reviseDevice(device:Device, profile:HardwareProfile):Device {
   const next=instantiate(profile,device.at,[]);
   const previous=new Map(device.ports.map(port=>[port.key,port]));
-  return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,ports:next.ports.map(port=>{
+  return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,nodeSize:device.nodeSize,ports:next.ports.map(port=>{
     const old=previous.get(port.key);
     return old?{...port,id:old.id,alias:old.alias,signalLabel:old.signalLabel,notes:old.notes}:port;
   })};

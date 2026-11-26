@@ -3,9 +3,11 @@ import { instantiate, socket, type HardwareProfile } from '../src/domain/hardwar
 import { manufacturerProfiles } from '../src/domain/manufacturers';
 import { deviceSize, getWires, labelPosition, moveWires, portAnchor } from '../src/domain/geometry';
 import { deriveMapping } from '../src/domain/mapping';
-import { patchLayout } from '../src/domain/patch-layout';
+import { patchLayout, resizePatch } from '../src/domain/patch-layout';
 import { projectPorts } from '../src/domain/port-view';
 import { productionDemo } from '../src/domain/production-demo';
+import { applyCommand } from '../src/domain/commands';
+import { decodeProject } from '../src/domain/portable';
 
 describe('complete patch layout',()=>{
   it('lays out every physical connector in the six large reviewed profiles at its declared edge',()=>{
@@ -58,6 +60,39 @@ describe('complete patch layout',()=>{
     expect(updated[0]!.points[0]).toEqual({x:wires[0]!.points[0]!.x+40,y:wires[0]!.points[0]!.y+32});
     expect(updated[1]).toBe(wires[1]);
     expect(deviceSize(moved)).toEqual(deviceSize(origin));
+  });
+
+  it('clamps both axes to complete content and keeps the requested size across display modes',()=>{
+    const profile=manufacturerProfiles.find(item=>item.id==='blackmagic-videohub-40x40-12g')!;
+    const original=instantiate(profile,{x:14,y:27},[]);
+    const device={...original,projection:projectPorts(original,'full',new Map())};
+    const initial=patchLayout(device)!;
+    const request=resizePatch(device,initial,-1000,-10000);
+    const resized={...device,nodeSize:request};
+    const full=patchLayout(resized)!;
+    expect(full.width).toBe(full.minWidth);
+    expect(full.height).toBe(full.minHeight);
+    expect(full.visible.size).toBe(original.ports.length);
+    expect(portAnchor(resized,original.ports.find(port=>port.side==='bottom')!)!.y).toBe(resized.at.y+full.height);
+    const preferred={...resized,nodeSize:{width:450,height:110}};
+    const compact={...preferred,projection:projectPorts(preferred,'compact',new Map())};
+    expect(deviceSize(compact)).toEqual({width:450,height:110});
+    expect(deviceSize(preferred).height).toBeGreaterThan(1000);
+    expect(compact.nodeSize).toBe(preferred.nodeSize);
+  });
+
+  it('persists size as an optional v4 device property without changing identifiers or cable references',()=>{
+    const base=productionDemo();
+    const page=base.pages[0]!,device=page.devices[0]!;
+    const resized=applyCommand(base,{type:'resize',pageId:page.id,deviceId:device.id,size:{width:520,height:310}});
+    expect(resized.revision).toBe(base.revision+1);
+    expect(resized.pages[0]!.cables).toBe(page.cables);
+    const restored=decodeProject(JSON.parse(JSON.stringify(resized)));
+    expect(restored.pages[0]!.devices[0]).toMatchObject({id:device.id,nodeSize:{width:520,height:310},at:device.at});
+    expect(restored.pages[0]!.devices[0]!.ports.map(port=>port.id)).toEqual(device.ports.map(port=>port.id));
+    expect(applyCommand(resized,{type:'resize',pageId:page.id,deviceId:device.id,size:{width:520,height:310}})).toBe(resized);
+    expect(applyCommand(resized,{type:'resize',pageId:page.id,deviceId:device.id}).pages[0]!.devices[0]!.nodeSize).toBeUndefined();
+    expect(decodeProject(base).pages[0]!.devices[0]!.nodeSize).toBeUndefined();
   });
 
   it('positions readable captions off nodes, corner stubs and occupied caption space',()=>{

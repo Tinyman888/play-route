@@ -420,6 +420,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
+          onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');
@@ -431,6 +432,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} layouts={layouts} viewPorts={viewPorts}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
+          resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
           configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}

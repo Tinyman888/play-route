@@ -24,14 +24,14 @@ try {
   $alreadyRunning = $false
   try {
     $check = Invoke-WebRequest -Uri ($address + '__play-route-local') -UseBasicParsing -TimeoutSec 2
-    $alreadyRunning = $check.Content -eq 'PLAY_ROUTE_M14'
+    $alreadyRunning = $check.Content -eq 'PLAY_ROUTE_M141'
   } catch {}
   if (-not $alreadyRunning) { throw "Port $Port masih dipakai. Hentikan preview Play Route lama dengan Ctrl+C, lalu buka lagi versi upgrade." }
   if (-not $NoBrowser) { Start-Process $address }
   exit
 }
 $encoding = [Text.Encoding]::UTF8
-Write-Host 'Play Route by PlayMedia - Preview lokal M1.4'
+Write-Host 'Play Route by PlayMedia - Preview lokal M1.4.1'
 Write-Host $address
 Write-Host 'Biarkan jendela ini terbuka selama menggunakan Play Route. Tekan Ctrl+C untuk berhenti.'
 if (-not $NoBrowser) { Start-Process $address }
@@ -62,7 +62,7 @@ try {
       } elseif ($method -notin 'GET','HEAD') {
         $code = '405 Method Not Allowed'; $bytes = $encoding.GetBytes('Method not allowed.')
       } elseif ($requestPath -eq '/__play-route-local') {
-        $bytes = $encoding.GetBytes('PLAY_ROUTE_M14')
+        $bytes = $encoding.GetBytes('PLAY_ROUTE_M141')
       } elseif ($assets.ContainsKey($requestPath)) {
         $file = $assets[$requestPath]
         $extension = [IO.Path]::GetExtension($file)

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FileText, Pencil } from 'lucide-react';
 import { type Device, type Endpoint, type Port, SIGNAL_LABEL_LIMIT } from '../domain/model';
 import { mappingFor, type Mapping } from '../domain/mapping';
-import { patchLayout, PATCH_COLUMN_HEADER, type PatchRow } from '../domain/patch-layout';
+import { patchLayout, physicalText, PATCH_COLUMN_HEADER, type PatchRow } from '../domain/patch-layout';
 import { portText } from '../domain/hardware';
 
 export type PortAnnotationActions={
@@ -16,9 +16,9 @@ export function SignalLabel({device,port,onLabel}:{device:Device;port:Port;onLab
   const [error,setError]=useState('');
   const name='Edit Signal Label · '+device.code+' · '+port.label;
   const button=(element:HTMLInputElement)=>element.parentElement?.querySelector<HTMLButtonElement>('button');
-  if(!onLabel)return port.signalLabel?<span className="patch-label" title={port.signalLabel}>{port.signalLabel}</span>:null;
+  if(!onLabel)return port.signalLabel?<span className="patch-label assigned" title={port.signalLabel}>{port.signalLabel}</span>:null;
   const begin=()=>{setDraft(port.signalLabel??'');setError('');};
-  return <span className="patch-label-field" onPointerDown={event=>event.stopPropagation()}>
+  return <span className={'patch-label-field'+(port.signalLabel?' patch-label-assigned':'')} onPointerDown={event=>event.stopPropagation()}>
     <button type="button" className={'patch-label '+(port.signalLabel?'assigned':'empty')} aria-label={name}
       title={port.signalLabel?'Signal Label: '+port.signalLabel+' · Double-click to edit':'Double-click to add a Signal Label'}
       aria-expanded={draft!==null} onClick={event=>{if(event.detail===0)begin();}} onDoubleClick={begin}>
@@ -56,14 +56,12 @@ function References({links,onLocate,description}:{links:Mapping[];onLocate?:Body
 }
 
 function PhysicalPort({device,port,onLabel,onNotes}:{device:Device;port:Port}&PortAnnotationActions) {
-  const status=port.logical?'Logical':port.informational?'Reference only':port.connector;
-  const prefix=port.component?port.component+' · ':'';
-  const component=prefix&&port.label.startsWith(prefix)?port.component:undefined;
+  const { name, meta, detail } = physicalText(port);
   const end={deviceId:device.id,portId:port.id};
   return <div className="patch-physical">
-    <b className="patch-port-name" title={portText(port)}>{component?port.label.slice(prefix.length):port.label}</b>
+    <b className="patch-port-name" title={portText(port)}>{name}</b>
     <div className="patch-port-meta">
-      <span className="patch-connector" title={[component,status,port.alias?'Alias: '+port.alias:undefined].filter(Boolean).join(' · ')}>{component??status}{port.alias&&' · '+port.alias}</span>
+      <span className="patch-connector" title={detail}>{meta}</span>
       {!!port.notes&&onNotes&&<button type="button" className="patch-note" onPointerDown={event=>event.stopPropagation()} onClick={()=>onNotes(end)}
         title="View Port Notes" aria-label={'View Port Notes · '+device.code+' · '+port.label}><FileText size={11}/></button>}
       <SignalLabel device={device} port={port} onLabel={onLabel}/>
@@ -74,11 +72,13 @@ function PhysicalPort({device,port,onLabel,onNotes}:{device:Device;port:Port}&Po
 export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
   const layout=patchLayout(device);
   if(!layout)return null;
-  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns}=layout;
-  const occupied=device.ports.filter(port=>mappingFor(mapping,device,port).length).length;
+  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,banks,headHeight}=layout;
+  const grid=(values:number[])=>values.map(value=>value+'px').join(' ');
+  const occupied=device.projection?.counts.size ?? 0;
   const patchable=device.ports.filter(port=>!port.informational&&!port.logical).length;
   function rows(side:'left'|'right',items:PatchRow[]) {
-    return <div className={'patch-bank patch-bank-'+side}>
+    const columns=side==='left'?tracks.slice(0,2):tracks.slice(-2);
+    return <div className={'patch-bank patch-bank-'+side} style={{'--patch-row-tracks':grid(columns)} as React.CSSProperties}>
       {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} style={{height:row.height,top:row.top}}>
         <PhysicalPort device={device} port={row.port} onLabel={onLabel} onNotes={onNotes}/>
         <References links={mappingFor(mapping,device,row.port)} onLocate={onLocate} description={row.port.logical||row.port.informational?'Reference interface':'Unconnected'}/>
@@ -96,15 +96,15 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
   }
   return <>
     {edge('top',top,topHeight)}
-    <div className="patch-summary" style={{top:topHeight+45}}>
+    <div className="patch-summary" style={{top:topHeight+headHeight}}>
       <span>{occupied}/{patchable} in use</span><span>{device.ports.length} interfaces</span>
       <span className="node-socket-count">{device.projection?.mode}</span>
     </div>
     {columns.length>0&&<>
-      <div className="patch-columns" style={{top:tableTop-PATCH_COLUMN_HEADER,gridTemplateColumns:columns.length===4?'25% 25% 25% 25%':'50% 50%'}} aria-label="Patch table columns">
+      <div className="patch-columns" style={{top:tableTop-PATCH_COLUMN_HEADER,gridTemplateColumns:grid(tracks)}} aria-label="Patch table columns">
         {columns.map(col=><span key={col} data-patch-column={col}>{col.toUpperCase()}</span>)}
       </div>
-      <div className={'patch-table '+(columns.length===4?'two-banks':'one-bank')} style={{top:tableTop,bottom:bottomHeight}} aria-label="Patch table">
+      <div className={'patch-table '+(columns.length===4?'two-banks':'one-bank')} style={{top:tableTop,bottom:bottomHeight,gridTemplateColumns:grid(banks)}} aria-label="Patch table">
         {columns.includes('input')&&rows('left',left)}
         {columns.includes('output')&&rows('right',right)}
       </div>
