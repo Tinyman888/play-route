@@ -139,5 +139,99 @@ try{
     await tap(page,'Redo');
     await wait(page,750);
   },true);
+  await capture('D','05-intelligent-routing',async page=>{
+    await tap(page,'Open Arena Signal Rehearsal');
+    await idle(page);
+    const dl=page.waitForEvent('download');
+    await tap(page,'Download project JSON');
+    await (await dl).saveAs(join(out,'Arena Signal Rehearsal.playroute.json'));
+    await page.locator('.wire-hit').first().press('Enter');
+    await shot(page,'17-arena-parallel-routes');
+    await wait(page,730);
+    await tap(page,'Routing Exercises');
+    await idle(page);
+    const routes=page.locator('.wire-hit');
+    await routes.nth(0).press('Enter');
+    await tap(page,'Fit Connection');
+    await idle(page);await wait(page,550);
+    await shot(page,'18-reverse-rounded-path');
+    await routes.nth(1).press('Enter');
+    await tap(page,'Fit Connection');
+    await idle(page);await wait(page,500);
+    await shot(page,'19-obstacle-detour');
+    await tap(page,'Fit diagram');
+    await idle(page);
+    await routes.nth(2).press('Enter');
+    await page.locator('[data-connection-route=blocked]').waitFor();
+    await shot(page,'20-blocked-route');
+    await wait(page,700);
+    const rect=await b(page,'Inspect Move this panel to clear the port TEST-BLOCK').boundingBox();
+    const zoom=Number(await canvas(page).getAttribute('data-zoom'));
+    const x=rect.x+22,y=rect.y+rect.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-290*zoom,{steps:30});await page.mouse.up();
+    await routes.nth(2).press('Enter');await page.locator('[data-connection-route=routed]').waitFor();
+    await shot(page,'21-route-cleared');
+    await wait(page,850);
+  },true);
+  await capture('D','06-dense-200-400',async page=>{
+    const devices=Array.from({length:200},(_,index)=>({
+      id:'bench-'+index,templateId:'fixture',name:'Video station '+(index+1),code:'V-'+(index+1),category:'Station',
+      at:{x:(Math.floor(index/2)%8*2+index%2)*830,y:Math.floor(index/16)*345},
+      ports:Array.from({length:8},(_,p)=>({id:'p-'+index+'-'+p,label:(p<4?'IN ':'OUT ')+(p%4+1),role:p<4?'input':'output',
+        side:p<4?'left':'right',order:p%4,connector:'HDMI',capabilities:['hdmi'],capacity:1})),
+    }));
+    const cables=devices.flatMap((device,index)=>index%2?[]:Array.from({length:4},(_,p)=>({
+      id:'c-'+index+'-'+p,from:{deviceId:device.id,portId:device.ports[p+4].id},to:{deviceId:devices[index+1].id,portId:devices[index+1].ports[p].id},
+      signal:'hdmi',...(p===1?{color:'#8ce6bf'}:p===2?{color:'#eb9dfe'}:{}),
+    })));
+    const project={schemaVersion:4,id:'recording-fixture',title:'200 Devices / 400 Cables',revision:0,pages:[{id:'stress',title:'Rack Lanes',devices,cables}]};
+    await page.getByLabel('Import project file').setInputFiles({name:'rack-lanes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+    await canvas(page).waitFor();await idle(page);await wait(page,500);
+    await shot(page,'22-dense-200-400');
+    const hits=page.locator('.wire-hit');
+    await hits.first().press('Enter');await hits.nth(1).press('Shift+Enter');await hits.nth(2).press('Shift+Enter');
+    await shot(page,'23-dense-connection-selection');
+    await wait(page,550);
+    await hits.nth(1).press('Enter');await tap(page,'Fit Connection');await idle(page);await wait(page,800);
+    await shot(page,'24-dense-fit-connection');
+    await tap(page,'Fit diagram');await idle(page);await wait(page,550);
+  },true);
+  await capture('E','07-preset-reuse-and-paste',async page=>{
+    await tap(page,'New project');
+    await tap(page,'Workstations');
+    await tap(page,'Workstation Builder');
+    await page.getByRole('dialog').getByLabel('Device name').fill('Rehearsal observer station');
+    await tap(page,'Add DeckLink');
+    await tap(page,'Save as preset');await tap(page,'Save preset');
+    const preset=b(page,'Inspect profile Rehearsal observer station');
+    await preset.dragTo(canvas(page),{targetPosition:{x:295,y:260}});
+    await preset.dragTo(canvas(page),{targetPosition:{x:855,y:565}});
+    await tap(page,'Fit diagram');await idle(page);await wait(page,450);
+    await shot(page,'25-two-independent-preset-instances');
+    const head=page.locator('.device-card[data-device-id] .device-head').first();
+    await head.press('Enter');await page.keyboard.press('Control+c');
+    await tap(page,'Add page');
+    await page.keyboard.press('Control+v');
+    await page.locator('.device-card[data-device-id]').waitFor();
+    await tap(page,'Fit diagram');await idle(page);await wait(page,450);
+    await shot(page,'26-copy-paste-between-pages');
+    await page.locator('.page-scroll button').last().dblclick();
+    await page.getByLabel('Page name').fill('Observer Backup');
+    await page.getByLabel('Page name').press('Enter');
+    await wait(page,550);
+  },true);
+  await capture('F','08-endpoint-and-deselection',async page=>{
+    await tap(page,'Open Arena Signal Rehearsal');
+    await idle(page);
+    await page.locator('.wire-hit').first().press('Enter');
+    await tap(page,'Fit Connection');await idle(page);
+    await page.getByRole('button',{name:/Locate source/}).click();await idle(page);await wait(page,700);
+    await shot(page,'27-port-highlight-before-deselection');
+    await page.keyboard.press('Escape');
+    await page.getByText('Nothing selected',{exact:true}).waitFor();
+    await wait(page,450);
+    await shot(page,'28-port-highlight-cleared');
+    await tap(page,'Fit diagram');await idle(page);await wait(page,600);
+  },true);
   await writeFile(join(out,'visual-check-'+requested+'.json'),JSON.stringify({records,browser:browser.version(),url},null,2)+'\n');
 }finally{await browser.close();}

@@ -4,15 +4,16 @@
 |---|---|
 | Workspace | `D:\Main Repo Folder\Play Route` |
 | Active agent | Codex. Hermes onboarding deferred. |
-| Working stage | A.1 isolated Motion Design Lab, ready for owner review |
+| Working stage | A.2, M2.1, M2.2 and M3.1 integrated preview for owner review |
+| Active local branch | `feat/master-scope` |
 | Local lab branch | `lab/m1.4.2-motion-design` |
-| Normal editor | M1.4.1 on commit `5f97f59ec26d270ac9fea3f7a72ef15e3d640a9d`. [Editor](http://127.0.0.1:4317/) |
+| Normal editor | Local M3.1 preview. [Editor](http://127.0.0.1:4317/) |
 | Separate lab preview | [Motion Design Lab](http://127.0.0.1:4341/) · [Source and startup](labs/motion-design/README.md) |
-| Owner UAT | M1.4 12/15. M1.4.1 10/13, final approval pending. The three open items are glow/trail quality, Locate/Fit easing, and overall UI/motion quality. |
-| Verification | 69 baseline editor tests and 8 lab checks passed. [Baseline, decision and recommendation](docs/52_M1_4_2_MOTION_DESIGN_LAB.md) |
-| Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. Local lab checkpoint awaits separate push authorization. |
+| Owner UAT | Cinematic Motion Design Lab configuration approved. Evaluation of the integrated production preview is pending. Historical results were M1.4 12/15 and M1.4.1 10/13. |
+| Verification | [Integrated results, benchmark and owner checklist](docs/57_MASTER_SCOPE_VERIFICATION.md) · [Requirements matrix](data/master-scope-traceability.json) |
+| Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. The integrated branch remains local and requires separate push authorization. |
 
-The next action is owner review of the lab. Wait for `MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.`. After approval, work proceeds in order through A.2, M2.1, M2.2 and M3.1 within their stated scope.
+The next action is owner review of the integrated editor. Later product, infrastructure and commercial milestones retain their separate approval gates.
 
 ## Archived project status
 

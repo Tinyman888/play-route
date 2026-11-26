@@ -1,0 +1,12 @@
+{
+  "scope": "Play Route master scope",
+  "approvedLab": "9016c397d4630b96722c802ddae4681a8317ef61",
+  "stages": [
+    {"stage":"M1.4.2 A.2","briefSections":"Production motion, appearance, settings, inspector","evidence":["docs/53_STAGE_A2_CINEMATIC_AND_APPEARANCE.md","app/evidence/master-scope/stage-a.json","app/tests/browser/appearance.spec.ts"],"localStatus":"verified","ownerAcceptance":"pending"},
+    {"stage":"M2.1","briefSections":"29–40","evidence":["docs/54_STAGE_B_EQUIPMENT_WORKFLOW.md","app/evidence/master-scope/stage-b.json","app/tests/browser/workflow.spec.ts"],"localStatus":"verified","ownerAcceptance":"pending"},
+    {"stage":"M2.2","briefSections":"41–47","evidence":["docs/55_STAGE_C_CABLE_EDITING.md","app/evidence/master-scope/stage-c.json","app/tests/browser/cable-colors.spec.ts"],"localStatus":"verified","ownerAcceptance":"pending"},
+    {"stage":"M3.1","briefSections":"48–60","evidence":["docs/56_STAGE_D_INTELLIGENT_ROUTING.md","app/tests/router.test.ts","app/tests/browser/routing.spec.ts"],"localStatus":"verified","ownerAcceptance":"pending"},
+    {"stage":"Integrated delivery","briefSections":"61–72","evidence":["docs/57_MASTER_SCOPE_VERIFICATION.md"],"localStatus":"verified with performance and routing limits documented","ownerAcceptance":"pending"}
+  ],
+  "deferred":["full M2 editing and layout","manual routing constraints","equipment internals and end-to-end tracing","account and cloud features","public deployment","billing","Hermes onboarding"]
+}

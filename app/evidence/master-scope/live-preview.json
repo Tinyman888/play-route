@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:4317/",
+  "app": "PLAY_ROUTE_MASTER",
+  "sample": "18 devices\n·\n24 cables",
+  "blockedIndicator": true,
+  "remoteOrigins": [],
+  "runtimeErrors": []
+}

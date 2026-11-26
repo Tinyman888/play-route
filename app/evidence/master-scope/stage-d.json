@@ -1,0 +1,15 @@
+{
+  "stage": "M3.1 and integrated verification",
+  "build": "passed",
+  "typecheck": "passed",
+  "lockedInstall": "npm ci --offline passed in an isolated directory",
+  "unit": {"passed": 51, "failed": 0},
+  "browser": {"passed": 42, "failed": 0, "skipped": 0, "flaky": 0},
+  "migration": ["M1.4", "M1.4.1"],
+  "preview": "http://127.0.0.1:4317/",
+  "chrome": "158.0.8127.88",
+  "routingUnitCases": 12,
+  "routingBrowserCases": 2,
+  "stress": {"devices": 200, "cables": 400, "routed": 400, "initialRoutingMs": 20.4, "incrementalRoutingMs": 9.7, "recomputedAfterResize": 4},
+  "ownerAcceptance": "pending"
+}

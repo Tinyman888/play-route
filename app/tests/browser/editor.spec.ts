@@ -37,7 +37,7 @@ test('guest draws HDMI and SDI, rejects an invalid cable, then reloads both link
   await expect(page.getByRole('alert')).toContainText('cannot connect directly');
   await page.getByRole('button', text('Dismiss message')).click();
   await page.getByRole('button', text('DSP-01 HDMI IN')).click();
-  await expect(page.getByText('Preview route', { exact: true })).toBeVisible();
+  await expect(page.getByText('Routed', { exact: true })).toBeVisible();
   await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('Locate destination', { exact: true })).toBeVisible();
   await page.getByRole('button', text('CAM-01 SDI OUT')).focus();
   await page.keyboard.press('Enter');

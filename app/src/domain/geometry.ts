@@ -1,5 +1,6 @@
 import { type Cable, type Device, type Point, type Port, type Side, type Size, type View, WORLD_LIMIT } from './model';
 import { patchLayout } from './patch-layout';
+import { crossesBox, pathCrossesBox, routeBox, routeOrthogonal, type RouteBox, type RouteStatus } from './router';
 
 export const deviceWidth = 172;
 export const rowHeight = 23;
@@ -46,7 +47,7 @@ export function zoomAt(view: View, zoom: number, center: Point, anchor = unproje
   const factor = boundedView({ x: 0, y: 0, zoom }).zoom;
   return boundedView({ zoom: factor, x: center.x - anchor.x * factor, y: center.y - anchor.y * factor });
 }
-export type Wire = { cable: Cable; points: Point[] };
+export type Wire = { cable: Cable; points: Point[]; route?:RouteStatus };
 export function previewPath(from: Point, to: Point, out: Side, incoming: Side, offset = 0): Point[] {
   const step = (p: Point, side: Side) => ({ x: p.x + normals[side].x * 20, y: p.y + normals[side].y * 20 });
   const a = step(from, out);
@@ -63,26 +64,81 @@ export function previewPath(from: Point, to: Point, out: Side, incoming: Side, o
   }
   return [from, a, ...bends, b, to];
 }
-export function getWires(devices: Device[], cables: Cable[]): Wire[] {
-  const byId = new Map(devices.map(d => [d.id, d]));
-  return cables.flatMap((cable, index) => {
-    const from = byId.get(cable.from.deviceId);
-    const to = byId.get(cable.to.deviceId);
-    const a = from?.ports.find(p => p.id === cable.from.portId);
-    const b = to?.ports.find(p => p.id === cable.to.portId);
-    if (!from || !to || !a || !b) return [];
-    return [{ cable, points: previewPath(portAnchor(from, a), portAnchor(to, b), a.side, b.side, (index % 5 - 2) * 11) }];
+type CachedWire={signature:string;wire:Wire};
+export type RouteScene={boxes:Map<string,RouteBox>;byCable:Map<string,CachedWire>;wires:Wire[];elapsed:number;computed:number};
+
+export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteScene):RouteScene {
+  const started=performance.now();
+  const byId=new Map(devices.map(device=>[device.id,device]));
+  const boxes=new Map(devices.map(device=>[device.id,routeBox(device.id,device.at,deviceSize(device))]));
+  const obstacles=[...boxes.values()];
+  const changed=obstacles.filter(box=>{
+    const old=previous?.boxes.get(box.id);
+    return !old||old.left!==box.left||old.right!==box.right||old.top!==box.top||old.bottom!==box.bottom;
   });
+  const sceneChanged=changed.length>0||!!previous&&[...previous.boxes.keys()].some(id=>!boxes.has(id));
+  const lanes=new Map<string, {id:string;order:number;target:number}[]>();
+  const endpointPairs=cables.flatMap(cable=>{
+    const from=byId.get(cable.from.deviceId),to=byId.get(cable.to.deviceId);
+    const a=from?.ports.find(port=>port.id===cable.from.portId),b=to?.ports.find(port=>port.id===cable.to.portId);
+    if(!from||!to||!a||!b)return [];
+    const key=JSON.stringify([from.id,to.id,a.side,b.side]);
+    const neighbors=lanes.get(key)??[];
+    neighbors.push({id:cable.id,order:a.order,target:b.order});lanes.set(key,neighbors);
+    return [{cable,from,to,a,b,key}];
+  });
+  const positions=new Map<string, {index:number;count:number}>();
+  for(const group of lanes.values()){
+    group.sort((a,b)=>a.order-b.order||a.target-b.target||a.id.localeCompare(b.id));
+    group.forEach(({id},index)=>positions.set(id,{index,count:group.length}));
+  }
+  let computed=0;
+  const byCable=new Map<string,CachedWire>();
+  const wires=endpointPairs.map(({cable,from,to,a,b,key})=>{
+    const origin=portAnchor(from,a),destination=portAnchor(to,b);
+    const {index,count}=positions.get(cable.id)!;
+    const spread=(index-(count-1)/2)*8;
+    const signature=JSON.stringify([key,origin.x,origin.y,destination.x,destination.y,index,count]);
+    const old=previous?.byCable.get(cable.id);
+    if(old?.signature===signature){
+      const points=old.wire.points;
+      const invalid=old.wire.route?.state==='routed'?changed.some(box=>points.some((point,i)=>{
+        if(!i||i===1&&box.id===from.id||i===points.length-1&&box.id===to.id)return false;
+        return crossesBox(points[i-1]!,point,box);
+      })):sceneChanged;
+      if(!invalid){
+        const wire=old.wire.cable===cable?old.wire:{...old.wire,cable};
+        byCable.set(cable.id,{signature,wire});
+        return wire;
+      }
+    }
+    computed++;
+    const result=routeOrthogonal({id:from.id,point:origin,side:a.side},{id:to.id,point:destination,side:b.side},obstacles,index,spread);
+    const points=result.points??previewPath(origin,destination,a.side,b.side,Math.max(-26,Math.min(26,spread)));
+    const wire={cable,points,route:result.status};
+    byCable.set(cable.id,{signature,wire});
+    return wire;
+  });
+  return {boxes,byCable,wires,elapsed:performance.now()-started,computed};
 }
+
+export function getWires(devices:Device[],cables:Cable[]):Wire[] {
+  return getRouteScene(devices,cables).wires;
+}
+
 export function moveWires(wires:Wire[],device:Device,byId:Map<string,Device>,indices:Map<string,number>) {
+  const obstacle=routeBox(device.id,device.at,deviceSize(device));
+  const provisional:RouteStatus={state:'provisional',reason:'dragging'};
   return wires.map(wire=>{
     const {cable}=wire;
-    if(cable.from.deviceId!==device.id&&cable.to.deviceId!==device.id)return wire;
+    if(cable.from.deviceId!==device.id&&cable.to.deviceId!==device.id){
+      return wire.route?.state==='routed'&&pathCrossesBox(wire.points,obstacle)?{...wire,route:provisional}:wire;
+    }
     const from=cable.from.deviceId===device.id?device:byId.get(cable.from.deviceId);
     const to=cable.to.deviceId===device.id?device:byId.get(cable.to.deviceId);
     const a=from?.ports.find(p=>p.id===cable.from.portId),b=to?.ports.find(p=>p.id===cable.to.portId);
     if(!from||!to||!a||!b)return wire;
-    return {cable,points:previewPath(portAnchor(from,a),portAnchor(to,b),a.side,b.side,((indices.get(cable.id)??0)%5-2)*11)};
+    return {cable,points:previewPath(portAnchor(from,a),portAnchor(to,b),a.side,b.side,((indices.get(cable.id)??0)%5-2)*11),route:provisional};
   });
 }
 export type BoxBounds=Point&Size;

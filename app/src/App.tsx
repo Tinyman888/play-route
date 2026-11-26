@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, Circle
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
+import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
 import { validateLink, type Command } from './domain/commands';
@@ -21,6 +22,7 @@ import { DeviceBuilder } from './ui/DeviceBuilder';
 import { customCopy, readEquipment } from './domain/custom-equipment';
 import { productionDemo } from './domain/production-demo';
 import { esportsDemo } from './domain/esports-demo';
+import { rehearsalDemo } from './domain/rehearsal-demo';
 import { usePlayRoute } from './store';
 import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
 import { Equipment, workstationDrag } from './ui/Equipment';
@@ -80,8 +82,8 @@ function Header({ project, status, showPolicy, rename }: { project?: Project; st
   </header>;
 }
 
-function Home({ projects, create, demo, hardwareDemo, esports, upload, showPolicy, missing }: {
-  projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; esports:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
+function Home({ projects, create, demo, hardwareDemo, esports, rehearsal, upload, showPolicy, missing }: {
+  projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; esports:()=>void; rehearsal:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
 }) {
   const sorted = [...projects].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   return <main className="home">
@@ -94,7 +96,8 @@ function Home({ projects, create, demo, hardwareDemo, esports, upload, showPolic
           <div className="row"><button className="button primary" onClick={create}><Plus size={18}/> New project</button>
             <button className="button secondary" onClick={upload}><Upload size={16}/> Import project</button></div>
           <div className="row sample-actions"><button className="button tool hardware-demo" onClick={hardwareDemo}><Workflow size={16}/> Open Control Room sample <ArrowRight size={14}/></button>
-            <button className="button tool hardware-demo" onClick={esports}><Workflow size={16}/> Open Esports Lab sample <ArrowRight size={14}/></button></div>
+            <button className="button tool hardware-demo" onClick={esports}><Workflow size={16}/> Open Esports Lab sample <ArrowRight size={14}/></button>
+            <button className="button tool hardware-demo" onClick={rehearsal}><Workflow size={16}/> Open Arena Signal Rehearsal <ArrowRight size={14}/></button></div>
         </div>
         <button className="sample-preview" onClick={demo}>
           <div className="sample-canvas" aria-hidden="true">
@@ -156,6 +159,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
   const [selection, select] = useState<Selection>(null);
+  const [route,setRoute]=useState<{id:string;status:RouteStatus}|null>(null);
   const [mode, setMode] = useState<Mode>('select');
   const [source, setSource] = useState<Endpoint | null>(null);
   const [invalidPort, setInvalidPort] = useState<Endpoint | null>(null);
@@ -545,7 +549,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
-          onPlace={place} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice} onNodeMenu={(event,deviceId)=>openMenu(event,'diagram',deviceId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
+          onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice} onNodeMenu={(event,deviceId)=>openMenu(event,'diagram',deviceId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');
             else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
@@ -553,7 +557,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
         <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} close={() => setDrawer(null)}
-          mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} fitConnection={id=>canvasApi.current?.fitConnection(id)}
+          mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} routeStatus={route?.id===selection?.id?route?.status:undefined} fitConnection={id=>canvasApi.current?.fitConnection(id)}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
@@ -658,6 +662,7 @@ export function App() {
   };
   const hardwareDemo=()=>{try{nav(createProject(productionDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The control room sample could not open.','error');}};
   const esports=()=>{try{nav(createProject(esportsDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The Esports Lab sample could not open.','error');}};
+  const rehearsal=()=>{try{nav(createProject(rehearsalDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The rehearsal sample could not open.','error');}};
   const upload = () => input.current?.click();
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 6800); return () => window.clearTimeout(timer); }, [notice]);
   useEffect(() => { document.title = project ? project.title + ' · ' + identity.productName : identity.fullBrandName; }, [project?.title]);
@@ -680,7 +685,7 @@ export function App() {
     {!ready ? <><Header showPolicy={setPolicy}/><main className="app-loading" role="status">Opening local workspace…</main></> :
       project ? <Editor key={project.id + (viewer ? '/view' : '/edit')} project={project} viewer={viewer} openDemo={demo} create={blank} upload={upload} showPolicy={setPolicy} notify={notify}/> :
         <><Header showPolicy={setPolicy}/>{storageProblem && <div className="storage-banner" role="alert"><CloudOff size={16}/>{storageProblem}</div>}
-          <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} esports={esports} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
+          <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} esports={esports} rehearsal={rehearsal} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
     {policy && <Modal title={policies[policy].title} close={() => setPolicy(null)}>
       {policy === 'settings' ? <Settings cableLabels={project?(workspace.presentation?.[project.id]?.cableLabels??project.presentation?.cableLabels??true):undefined}
         setCableLabels={project?value=>{void present(project.id,{cableLabels:value}).catch(error=>notify(error.message,'error'));}:undefined}/>

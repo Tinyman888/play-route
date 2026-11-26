@@ -8,6 +8,7 @@ import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
 import { ColorEditor } from './ColorEditor';
+import type { RouteStatus } from '../domain/router';
 
 export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
 export function cableSelectionIds(selection:Selection):string[] {
@@ -129,8 +130,8 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
   </>;
 }
 
-export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, ...actions }: DeviceActions&{
-  located:Endpoint|null; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
+export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, ...actions }: DeviceActions&{
+  located:Endpoint|null; routeStatus?:RouteStatus; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
   remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
 }) {
   const [editColor,setEditColor]=useState<string|null>(null);
@@ -183,7 +184,16 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
         })}
       </section>
       <button type="button" className="button secondary" onClick={()=>fitConnection(c.id)}>Fit Connection</button>
-      <div className="route-notice"><Link2 size={16}/><div><strong>Preview route</strong><p>Orthogonal path for review.</p></div></div>
+      <div className={'route-notice'+(routeStatus?.state==='blocked'?' warning':'')} data-connection-route={routeStatus?.state}>
+        <Link2 size={16}/><div>
+          {routeStatus?.state==='routed'?<><strong>Routed</strong><p>Clear of equipment in this diagram.</p></>:
+           routeStatus?.state==='provisional'?<><strong>Preview route</strong><p>Routing updates when you finish moving or resizing.</p></>:
+           routeStatus?.state==='blocked'?<><strong>Route blocked</strong><p>{routeStatus.reason==='port-blocked'
+             ?('Port clearance is blocked by '+(page.devices.find(device=>device.id===routeStatus.blocker)?.name??'nearby equipment')+'.')
+             :'No clear path was found within the routing area.'} Move nearby equipment to retry.</p></>:
+           <strong>Checking route</strong>}
+        </div>
+      </div>
       {c.signal==='unknown'&&<div className="route-notice warning">The signal profile is unverified.</div>}
       {reachable(page,c.to.deviceId,c.from.deviceId,c.id)&&<div className="route-notice warning">This link participates in a loop.</div>}
       {editCable===c.id&&<TextAnnotation kind="Cable label" current={c.label} close={()=>setEditCable(null)} save={value=>actions.saveCableLabel(c.id,value)}/>}

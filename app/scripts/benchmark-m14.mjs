@@ -10,12 +10,19 @@ const upgraded=url;
 const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrade-performance.json');
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
+if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
+const master=release==='M3.1';
+const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
+const routeReadout=page=>stage(page).evaluate(canvas=>({
+  computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
+  routed:canvas.querySelectorAll('[data-route-state=routed]').length,blocked:canvas.querySelectorAll('[data-route-state=blocked]').length,
+}));
 
 function makeFixture(size,density) {
   const devices=Array.from({length:size},(_,i)=>{
     const lane=Math.floor(i/2),col=(lane%8)*2+i%2,row=Math.floor(lane/8);
     const ports=Array.from({length:8},(_,p)=>({id:'port-'+i+'-'+p,label:(p<4?'IN ':'OUT ')+(p%4+1),role:p<4?'input':'output',side:p<4?'left':'right',order:p%4,connector:'HDMI',capabilities:['hdmi'],capacity:1}));
-    return {id:'bench-'+i,name:'Production station '+i,templateId:'measure-local',category:'Computer',code:'BENCH-'+i,at:{x:col*340,y:row*202},ports};
+    return {id:'bench-'+i,name:'Production station '+i,templateId:'measure-local',category:'Computer',code:'BENCH-'+i,at:{x:col*(lanes?830:340),y:row*(lanes?345:202)},ports};
   });
   const per=density==='dense'?4:2;
   const cables=devices.flatMap((device,i)=>i%2?[]:Array.from({length:per},(_,p)=>({id:'bench-cable-'+i+'-'+p,
@@ -30,18 +37,18 @@ async function onPaint(page,action) {
     const c=document.querySelector('.canvas-stage');
     const bounds=c.getBoundingClientRect();
     const x=bounds.left+bounds.width*.35, y=bounds.top+bounds.height*.28;
-    let resizeStart;
+    let gestureStart;
     if(action==='pan'||action==='drag'||action==='resize') {
       const element=action==='resize'?document.querySelector('.node-resize-width'):action==='drag'?document.querySelector('.device-head'):c;
       if(!element) return null;
       const point=action==='drag'?element.getBoundingClientRect():{left:x,top:y};
-      if(action==='resize') resizeStart={x:point.left+5,y:point.top+5};
+      gestureStart={x:point.left+5,y:point.top+5};
       element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:55,pointerType:'mouse',clientX:point.left+5,clientY:point.top+5}));
     }
     for(let i=0;i<20;i++){
       const started=await new Promise(requestAnimationFrame);
       if(action==='zoom') c.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:i%2===0?24:-24,bubbles:true,cancelable:true}));
-      if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:resizeStart ? resizeStart.x+i*3 : x+5+i*3,clientY:resizeStart ? resizeStart.y : y+Math.sin(i)*7,bubbles:true}));
+      if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:gestureStart.x+i*3,clientY:gestureStart.y+(action==='resize'?0:Math.sin(i)*7),bubbles:true}));
       if(action==='selected') {
         const hit=document.querySelector('.wire-hit');
         if(!document.querySelector('.wire-selected')) hit?.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
@@ -74,6 +81,7 @@ async function one(browser,url,version,size,density) {
   await stage(page).waitFor();
   await page.waitForFunction(size=>document.querySelector('.canvas-count')?.textContent.includes(size+' devices'),size);
   const importMs=copy(performance.now()-started);
+  const initialRouting=master?await routeReadout(page):null;
   const input=page.getByLabel('Find equipment');
   const catalogBefore=performance.now();
   await input.fill('DeckLink Duo 2');
@@ -107,6 +115,51 @@ async function one(browser,url,version,size,density) {
     await page.locator('.device-head').first().evaluate(element=>element.click());
     result.resize=await onPaint(page,'resize');
     if(!result.resize) throw new Error('Expected resize handle in the updated build.');
+  }
+  if(master){
+    result.initialRouting=initialRouting;
+    await exact(page,'Settings').click();await exact(page,'Motion & Visual Effects').click();
+    await page.getByRole('radio',{name:'Standard',exact:true}).check();
+    await exact(page,'Close dialog').click();
+    const timed=async(action,settled)=>{
+      const at=performance.now();await action();await settled();
+      return copy(performance.now()-at);
+    };
+    result.multiSelectionMs=await timed(()=>page.evaluate(async()=>{
+      const hitTargets=[...document.querySelectorAll('.wire-hit')].slice(0,50);
+      for(const [index,hit] of hitTargets.entries()){
+        hit.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,shiftKey:index>0}));
+        await new Promise(requestAnimationFrame);
+      }
+    }),()=>page.waitForFunction(expected=>document.querySelectorAll('.wire-selected .wire-line').length===expected,Math.min(50,result.cables)));
+    result.multiSelectionAttempts=Math.min(50,result.cables);
+    result.multiCableMotion=await onPaint(page,'selected');
+    result.animatedSelectedCables=await page.locator('[data-wire-flow-path]').count();
+    await page.keyboard.press('Escape');
+    await exact(page,'Fit diagram').click();
+    await stage(page).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.canvas-stage')?.dataset.camera==='idle');
+    const first=page.locator('.device-head').first();
+    await first.evaluate(el=>el.click());
+    const head=page.locator('.node-resize-width').first();
+    await head.waitFor();
+    const getRevision=()=>page.locator('main[data-revision]').getAttribute('data-revision');
+    let revision=await getRevision();
+    const edited=()=>page.waitForFunction(value=>document.querySelector('main[data-revision]')?.dataset.revision!==value,revision);
+    result.incrementalEditMs=await timed(()=>head.press('Shift+ArrowRight'),edited);
+    result.incrementalRouting=await routeReadout(page);
+    let count=await page.locator('.device-card[data-device-id]').count();
+    const cards=amount=>page.waitForFunction(amount=>document.querySelectorAll('.device-card[data-device-id]').length===amount,amount);
+    const keyboard=p=>page.keyboard.press(p);
+    await first.evaluate(element=>element.click());
+    result.duplicateMs=await timed(()=>keyboard('Control+d'),()=>cards(++count));
+    await keyboard('Control+c');
+    result.pasteMs=await timed(()=>keyboard('Control+v'),()=>cards(++count));
+    result.dropMs=await timed(()=>exact(page,'Place HDMI Source').dragTo(stage(page),{targetPosition:{x:500,y:340}}),()=>cards(++count));
+    await exact(page,'Settings').click();
+    result.themeMs=await timed(()=>page.getByRole('radio',{name:'Slate Light',exact:true}).click(),()=>page.waitForFunction(()=>document.documentElement.dataset.theme==='light'));
+    result.typographyMs=await timed(()=>page.getByLabel('Font family').selectOption('Manrope'),()=>page.evaluate(()=>document.fonts.load('500 14px "Manrope"','Play Route')));
+    await exact(page,'Close dialog').click();
   }
   result.longTasks=await page.evaluate(()=>{
     const tasks=window.benchmarkLongTasks;
@@ -184,7 +237,7 @@ try {
     results.push(row);
     console.log(JSON.stringify(row));
   }
-  const result={date:new Date().toISOString(),release,browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures. Heap is Chromium estimated JS heap with a separate CDP post-GC reading. Long tasks cover the full workload from navigation, including import and resize where available. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
+  const result={date:new Date().toISOString(),release,layout:lanes?'separated rack lanes':'legacy compact grid',browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures from the same pointer origin. Multi-selection issues up to 50 keyboard actions, one per frame. Heap is Chromium estimated JS heap with a separate CDP post-GC reading. Long tasks cover the full workload from navigation, including import and resize where available. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
   await mkdir(resolve(destination,'..'),{recursive:true});
   await writeFile(destination,JSON.stringify(result,null,2));
 } finally {await browser.close();}

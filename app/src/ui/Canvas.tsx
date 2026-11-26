@@ -1,7 +1,7 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Box, Focus, Link2, Maximize, Maximize2, Minus, MoveHorizontal, Plus, Route, X } from 'lucide-react';
 import { deviceDomain, type Template } from '../domain/catalog';
-import { boundedView, deviceSize, fitView, getWires, labelPosition, moveWires, portAnchor, previewPath, projectPoint, unprojectPoint, zoomAt, type Wire } from '../domain/geometry';
+import { boundedView, deviceSize, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
 import { defaultView, domains, endpointPort, type Device, type Domain, type Endpoint, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
 import { validateLink } from '../domain/commands';
 import { templateDrag } from './Equipment';
@@ -15,6 +15,7 @@ import { PatchBody, type PortAnnotationActions } from './PatchBody';
 import { patchLayout, resizePatch } from '../domain/patch-layout';
 import { contrastInk, headerColorFor } from '../domain/header-color';
 import { FlowPulse, svgPath as path } from './WireFlow';
+import { roundedRoute, type RouteStatus } from '../domain/router';
 
 export type Mode = 'select' | 'connect' | 'pan';
 export type CanvasApi = { visibleHeight:()=>number; center: () => Point; focusDevice: (device: Device,portId?:string,connection?:boolean) => void; fitConnection:(id:string)=>void; fit: () => void; cancelDrag: () => boolean };
@@ -30,6 +31,7 @@ type Props = PortAnnotationActions&{
   shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
   onMove: (deviceId: string, at: Point) => void; onResize?: (deviceId: string, size: NodeSize) => void; onPlace: (templateId: string, at: Point) => void;
   onDropEquipment?:(templateId:string, at:Point)=>void; onDuplicate?:(deviceId:string,at:Point)=>void; onNodeMenu?:(event:ReactMouse,id?:string)=>void;
+  onRouteStatus?:(id:string|undefined,status:RouteStatus|undefined)=>void;
   openLibrary: () => void; openExample: () => void; choosePort: () => void; cancelAction: () => void;
 };
 const noHighlights:ReadonlySet<string>=new Set();
@@ -108,26 +110,27 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
   wire:Wire;index:number;picked:boolean;primary:boolean;emphasized:boolean;dim:boolean;glowLevel:number;endpointPulse:boolean;interactive:boolean;
   onPick:(id:string,shift:boolean,event?:React.MouseEvent<SVGPathElement>)=>void;
 }) {
-  const {cable,points}=wire;
-  const d=path(points);
+  const {cable,points,route}=wire;
+  const d=roundedRoute(points);
+  const state=route?.state??'provisional';
   const label=(signals[cable.signal]?.name??'Signal')+' cable '+(index+1);
-  return <g className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(primary?' wire-primary':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')} style={{'--glow-level':glowLevel/100,...(cable.color?{'--signal':cable.color,'--wire-contrast':contrastInk(cable.color)}:{})} as CSSProperties}>
+  return <g data-route-state={state} className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(primary?' wire-primary':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')} style={{'--glow-level':glowLevel/100,...(cable.color?{'--signal':cable.color,'--wire-contrast':contrastInk(cable.color)}:{})} as CSSProperties}>
     {cable.color&&<path className="wire-contrast" d={d} vectorEffect="non-scaling-stroke"/>}
-    {primary&&glowLevel>0&&<><path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/><path className="wire-glow-inner" d={d} vectorEffect="non-scaling-stroke"/></>}
+    {primary&&glowLevel>0&&state!=='blocked'&&<><path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/><path className="wire-glow-inner" d={d} vectorEffect="non-scaling-stroke"/></>}
     {endpointPulse&&[points[0]!,points.at(-1)!].map((point,index)=><circle key={index}
       className="wire-endpoint-halo" cx={point.x} cy={point.y} r={9} vectorEffect="non-scaling-stroke"/>)}
     <path d={d} vectorEffect="non-scaling-stroke" className="wire-line" data-wire-id={cable.id}/>
     <path d={d} vectorEffect="non-scaling-stroke" className="wire-hit" role="button" tabIndex={0} aria-label={label} aria-pressed={picked} data-hit-wire={cable.id}
       onPointerDown={event=>{if(interactive)event.stopPropagation();}} onClick={event=>{if(interactive)onPick(cable.id,event.shiftKey,event);}}
       onKeyDown={event=>{if(interactive&&(event.key===' '||event.key==='Enter')){event.preventDefault();event.stopPropagation();onPick(cable.id,event.shiftKey);}}}>
-      <title>{label+' · Shift-click to add or remove. Click again to cycle overlapping cables.'}</title>
+      <title>{label+' · '+(state==='routed'?'Routed':state==='blocked'?'Route blocked':'Preview route')+' · Shift-click to add or remove. Click again to cycle overlapping cables.'}</title>
     </path>
   </g>;
 });
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains,
-  onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, cableLabels=false,onCableLabels,
+  onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onRouteStatus, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, cableLabels=false,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
   const actions=useRef({onSelection,onPort,onLocate,onLabel,onNotes,onNodeMenu,selection});
@@ -195,12 +198,22 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     return moving ? {...original,at:moving.at} : {...original,nodeSize:resizing?.size};
   },[page.devices,draftDeviceId,moving,resizing]);
   const devices = useMemo(()=>draftNode ? page.devices.map(device=>device.id===draftNode.id ? draftNode : device) : page.devices,[page.devices,draftNode]);
-  const baseWires=useMemo(()=>getWires(page.devices,page.cables),[page.devices,page.cables]);
+  const previousRoutes=useRef<RouteScene>(undefined);
+  const routeScene=useMemo(()=>getRouteScene(page.devices,page.cables,previousRoutes.current),[page.devices,page.cables]);
+  useLayoutEffect(()=>{previousRoutes.current=routeScene;},[routeScene]);
+  const baseWires=routeScene.wires;
   const byId=useMemo(()=>new Map(page.devices.map(device=>[device.id,device])),[page.devices]);
   const indices=useMemo(()=>new Map(page.cables.map((cable,index)=>[cable.id,index])),[page.cables]);
   const wires=useMemo(()=>{
     return draftNode ? moveWires(baseWires,draftNode,byId,indices) : baseWires;
   },[draftNode,baseWires,byId,indices]);
+  const primaryId=selection?.kind==='cable'&&!selection.ids?selection.id:undefined;
+  const status=primaryId?wires.find(wire=>wire.cable.id===primaryId)?.route:undefined;
+  const reportStatus=useRef(onRouteStatus);
+  reportStatus.current=onRouteStatus;
+  useEffect(()=>{
+    reportStatus.current?.(primaryId,status?.state?{state:status.state,reason:status.reason,blocker:status.blocker}:undefined);
+  },[primaryId,status?.state,status?.reason,status?.blocker]);
   const writeRef = useRef(writeView);
   writeRef.current = writeView;
 
@@ -486,14 +499,19 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       dim={!!(settings.focus&&selection&&!emphasized)} glowLevel={settings.glow&&!reduced?settings.glowLevel:0} endpointPulse={primary&&settings.endpoints&&settings.strength>0&&!reduced&&!hidden}
       interactive={!space&&mode!=='pan'&&!source&&!placing} onPick={stable.wire}/>;
   }),[wires,shownDomains,selection,selectedIds,related,source,placing,settings.focus,settings.glow,settings.glowLevel,settings.endpoints,settings.strength,reduced,hidden,space,mode,stable.wire]);
+  const lastHighlights=useRef(new Map<string,ReadonlySet<string>>());
   const highlights=useMemo(()=>{
     const byDevice=new Map<string,Set<string>>();
     for(const end of related.endpoints) {
       const ports=byDevice.get(end.deviceId)??new Set();
       ports.add(end.portId);byDevice.set(end.deviceId,ports);
     }
-    return byDevice;
+    return new Map([...byDevice].map(([id,ports])=>{
+      const previous=lastHighlights.current.get(id);
+      return [id,previous?.size===ports.size&&[...ports].every(port=>previous.has(port))?previous:ports] as const;
+    }));
   },[related]);
+  useLayoutEffect(()=>{lastHighlights.current=highlights;},[highlights]);
   const motionPorts=useMemo(()=>{
     const result=new Map<string,Set<string>>();
     const primary=selection?.kind==='cable'?page.cables.find(cable=>cable.id===selection.id):undefined;
@@ -523,7 +541,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     snap={source&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
     onPort={stable.port} onMoveStart={startCard} onSelect={stable.select} onNodeMenu={stable.menu} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined}/>),
     [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,viewer,portMapping,highlights,motionPorts,invalidPort,locatedPort,snapAt,stable,startCard,!!onLocate,!!onLabel,!!onNotes]);
-  const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
+  const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&wire.route?.state!=='blocked'&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
   const flowInView=animated?.points.slice(1).some((point,index)=>{
     const a=projectPoint(view,animated.points[index]!);
     const b=projectPoint(view,point);
@@ -532,7 +550,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   const dual=animated&&endpointPort(page,animated.cable.from)?.role==='bidirectional'&&endpointPort(page,animated.cable.to)?.role==='bidirectional';
   return <>
     <div className={'canvas-stage ' + (resizing ? 'resizing ' : dragging ? 'dragging ' : '') + ((space || mode === 'pan') ? 'panning ' : '') + (placing ? 'placement' : '') + (dropOver?' library-drop-active':'')}
-      ref={stage} role="region" tabIndex={0} aria-label="Diagram canvas" data-mode={mode} data-camera={cameraActive ? 'moving' : 'idle'} data-zoom={view.zoom} data-view-x={view.x} data-view-y={view.y}
+      ref={stage} role="region" tabIndex={0} aria-label="Diagram canvas" data-mode={mode} data-camera={cameraActive ? 'moving' : 'idle'} data-route-ms={routeScene.elapsed.toFixed(2)} data-route-computed={routeScene.computed} data-zoom={view.zoom} data-view-x={view.x} data-view-y={view.y}
       style={{ '--grid-size': grid + 'px', '--grid-x': (gridOffset ? screenOrigin.x % grid : 0) + 'px', '--grid-y': (gridOffset ? screenOrigin.y % grid : 0) + 'px' } as CSSProperties}
       onPointerDown={startPan} onPointerMove={move} onPointerUp={finish}
       onPointerCancel={cancelDrag} onLostPointerCapture={event => { if (pointers.current.has(event.pointerId)) cancelDrag(); }}
@@ -565,8 +583,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
           {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
-            <FlowPulse key={animated.cable.id} d={path(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView}/>
-            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={path([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView}/>}
+            <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>
+            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>}
           </g>}
           {draft && <path d={path(draft)} className="draft-wire" vectorEffect="non-scaling-stroke"/>}
         </g>
@@ -585,7 +603,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     </div>
     <div className="canvas-status">
       <span className="canvas-count"><i/>{page.devices.length} {page.devices.length === 1 ? 'device' : 'devices'} <b>·</b> {page.cables.length} {page.cables.length === 1 ? 'cable' : 'cables'}</span>
-      {page.cables.length > 0 && <span className="route-key"><span/> Preview routes</span>}
+      {page.cables.length > 0 && <span className="route-key"><span/> Routed cables <b>·</b><span className="unresolved-key"/> Unresolved / preview</span>}
       {onCableLabels&&<label className="canvas-label-toggle" title="Show custom cable labels and names on the canvas"><input type="checkbox" aria-label="Cable Labels on Canvas" checked={cableLabels} onChange={event=>onCableLabels(event.target.checked)}/> Cable labels</label>}
       <div className="zoom-controls">
         <button className="icon-button" title="Fit diagram" aria-label="Fit diagram" onClick={fit}><Maximize size={16}/></button>
