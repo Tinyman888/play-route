@@ -1,0 +1,3 @@
+Parity formats agree: {'Confirmed available': 30, 'Blocked': 31, 'Authentication required': 6, 'Not yet investigated': 6, 'Documented behavior': 10, 'Unavailable in tested context': 1}
+Schema and six-device/five-cable fixture passed.
+All 27 docs, local links, 22 screenshots and 23 geometry result records passed.

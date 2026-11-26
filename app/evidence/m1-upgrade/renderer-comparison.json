@@ -1,0 +1,106 @@
+{
+  "browser": "158.0.8127.88",
+  "method": "Local Vite development harness, real Chrome, two requestAnimationFrame callbacks after each pointer move; includes display scheduling. This is a relative smoke test, not a product latency claim.",
+  "renderers": [
+    {
+      "renderer": "custom",
+      "anchorAlignment": [
+        {
+          "dpr": 1,
+          "zoom": 0.1,
+          "anchorErrorCssPx": 0.001
+        },
+        {
+          "dpr": 1,
+          "zoom": 1,
+          "anchorErrorCssPx": 0.013
+        },
+        {
+          "dpr": 1,
+          "zoom": 4,
+          "anchorErrorCssPx": 0.052
+        },
+        {
+          "dpr": 2,
+          "zoom": 0.1,
+          "anchorErrorCssPx": 0.001
+        },
+        {
+          "dpr": 2,
+          "zoom": 1,
+          "anchorErrorCssPx": 0.013
+        },
+        {
+          "dpr": 2,
+          "zoom": 4,
+          "anchorErrorCssPx": 0.052
+        }
+      ],
+      "keyboardPortAndWire": true,
+      "syntheticPan": [
+        {
+          "nodes": 100,
+          "edges": 150,
+          "samples": 36,
+          "p95TwoFrameMs": 12.8
+        },
+        {
+          "nodes": 250,
+          "edges": 400,
+          "samples": 36,
+          "p95TwoFrameMs": 27.2
+        }
+      ]
+    },
+    {
+      "renderer": "xyflow",
+      "anchorAlignment": [
+        {
+          "dpr": 1,
+          "zoom": 0.1,
+          "anchorErrorCssPx": 0
+        },
+        {
+          "dpr": 1,
+          "zoom": 1,
+          "anchorErrorCssPx": 0
+        },
+        {
+          "dpr": 1,
+          "zoom": 4,
+          "anchorErrorCssPx": 0
+        },
+        {
+          "dpr": 2,
+          "zoom": 0.1,
+          "anchorErrorCssPx": 0
+        },
+        {
+          "dpr": 2,
+          "zoom": 1,
+          "anchorErrorCssPx": 0
+        },
+        {
+          "dpr": 2,
+          "zoom": 4,
+          "anchorErrorCssPx": 0
+        }
+      ],
+      "keyboardPortAndWire": true,
+      "syntheticPan": [
+        {
+          "nodes": 100,
+          "edges": 150,
+          "samples": 36,
+          "p95TwoFrameMs": 14.3
+        },
+        {
+          "nodes": 250,
+          "edges": 400,
+          "samples": 36,
+          "p95TwoFrameMs": 8
+        }
+      ]
+    }
+  ]
+}

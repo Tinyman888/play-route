@@ -1,0 +1,70 @@
+# Routing engine specification
+
+**Decision.** Use a renderer-neutral in-house rectilinear routing worker. Begin Phase 2 with a reproducible comparison between a reference grid A* implementation and sparse orthogonal visibility-graph A*. Prefer the visibility-graph implementation if it meets quality and performance gates with stable off-grid results. Keep grid A* as test oracle/checking baseline within its representable domain. Use the public algorithms and original fixtures. [Release gates](34_TESTING_AND_RELEASE_GATES.md)
+
+The Phase 1 study ran 23 synthetic checks (including three expected unreachable cases). It tested step-4 grid, 8 DU clearance and bend cost 16. Its 100-obstacle sparse run with 60 short links measured about 1.20 ms p95 per route in Python. That number excludes worker overhead, drag interaction, complex corridor allocation and rendering. Phase 1.5 reran all 23 checks in scratch and reproduced the paths. Five workload sizes and exact input geometry remain reproducible. [Baseline results](../research/experiments/routing-results.json) · [Synthetic geometry](../data/test-fixtures/routing-cases.json)
+
+## Geometry and API contract
+
+| Item | Deterministic contract |
+| --- | --- |
+| Coordinates | DU, x right and y down, finite world bounds ±1,000,000. Normalize to 0.0001 DU at graph/model boundary. User grid default 8 DU, independent of anchor precision. Keep actual x/y tracks for ports and pins. Compare normalized coordinates as scaled integers in routing and deduplicate zero-length steps |
+| Anchor | `nodeId, portId, x, y, side, slotOrder, layer`. Position and normal emitted by the scene builder. Source leaves originally outward; sink enters on reverse normal. Create a perpendicular stub at least one inflated clearance to exit the card. Accept use of exact boundary |
+| Escape tunnel | Only local axis-aligned segment from anchor out of its owning obstacle plus approved clear lead. Preserve it end to end. Endpoint tunnel cannot intersect a different obstacle's inflated interior. Opposing ports with insufficient stub room either use legal detours or `ANCHOR_BLOCKED` |
+| Obstacles | Rectangles for visible equipment, collapsed proxy/rack outer rectangle, and explicit blocking zones. Expanded group borders and decorative annotations do not block. Inflate by 8 DU default per route style. Centerline may touch inflated boundary. Use inclusive candidate spatial queries and strict interior intersection tests |
+| User intent | Ordered list of immutable pin IDs. Point pins require exact pass-through. Span pins are two distinct off-grid points with shared axis and fixed position. Visit the full span, in declared direction if locked, otherwise evaluate both orientations. Do not modify, snap away or delete an invalid pin silently |
+| Input job | `projectId,pageId,graphRevision,geometryEpoch,intentEpoch,jobId,algorithmVersion,changedBounds,affectedEdgeIds,anchors,obstacles,edgeSpecs,priorOccupancy,previousRoutes,config`. Apply incremental geometry revisions or ask for snapshot on any gap |
+| Output job | Same identity tuple plus edge routes with vertices, protected anchors/stubs/pin IDs, corridor spans, crossing/span metrics, search window and counters, status, structured diagnostic and blocker IDs. Path derived and addressable by hash of canonical scene, graph revision, config, ordered prior state and algorithm version |
+| Status | `PENDING`, `PROVISIONAL`, `ROUTED`, `ROUTED_WITH_ADVISORY`, `CONSTRAINT_BLOCKED`, `UNROUTABLE`. Reason codes `ANCHOR_BLOCKED`, `PIN_INSIDE_OBSTACLE`, `PIN_SPAN_BLOCKED`, `MISSING_ANCHOR`, `OVERLAP`, `NO_PATH_IN_DOMAIN`, `WINDOW_EXHAUSTED`, `WORK_LIMIT`, `CORRIDOR_FULL` |
+
+Pending/provisional or stale geometry uses a dashed preview plus status. Constrained/unroutable keeps the design edge and attached endpoint roles, shows blocker markers and allows repair or reset. A selected diagnostic focuses the relevant anchor, obstacle or pin. If last valid path now intersects a barrier it is shown only as explicitly stale, never as normal geometry. Main renderer and common export scene follow the same status.
+
+## Route generation
+
+1. Build source/sink stubs. Expand obstacles via R-tree range query and build candidate work window around both terminals, pin bounding box and relevant route footprints. Begin with 128 DU padding and expand by factor 2 up to three times within the world. Disallow any accidental re-entry into endpoint rectangles beyond their allowed tunnel. Index pinned routes and ranked prior occupancy not being rerouted.
+2. Build sparse orthogonal visibility graph. Use anchors, pin endpoints, expanded obstacle corners and window bounds as critical seeds. Add projection points where rays hit visible obstacle/boundary tracks and at needed cross-track turns; connect nearest unobstructed neighbors on each common x/y. Deduplicate and sort by numeric coordinate and stable source ID. Split a reserved span into a constrained macro-edge. Keep reference exact small-scene Hanan grid search to check graph completeness and obstacle/tangent edge cases. If sparse graph misses known legal cases, add projections or use bounded exact-window fallback.
+3. Search A* over `vertexId, heading, nextConstraint, spanOrientationState`. Manhattan lower bound through outstanding points and minimum span choices, charging zero for nonnegative secondary costs, preserves admissibility when used with exact bounded state. Keep initial source-stub heading and target terminal heading. Cost defaults in integer units after normalization: distance + 16 DU per 90° bend, 32 DU per proper transverse crossing with reserved routes, 4 DU per DU of shared-track overlap outside terminal fan-out, 8 DU for changing an existing favored corridor. U-turns disallowed except explicit waypoint reversal through legal geometry, charge two bends. Soft prior bias optional and inputs explicit. Exclude touch at shared endpoint and terminal fanout from crossing penalties. Distinguish shared collinear physical length from crossings. Stable ties use total cost → bends → new crossings → coordinate → heading → nextConstraint → edge ID.
+4. Simplify consecutive collinear forward motion only while preserving anchors, stub endpoints, pins, corridor boundaries and required label positions. Validate every segment against independently implemented collision and orthogonality checks. Fallback search may use an exact grid/visibility representation and shares contract. A bounded graph exhaustion produces `WINDOW_EXHAUSTED` unless the searched domain is complete. Then use `NO_PATH_IN_DOMAIN`. Report explored-state limit separately.
+5. Route cohort in deterministic order (fixed pins, retained boundary assignment, then edge UUID order). Represent corridor as maximal shared-axis span with clear perpendicular interval. Split spans at every overlap boundary and junction. Preserve occupied ordered tracks for unaffected edges. For overlapping active spans, compute feasible track count with 6 DU default centerline spacing. Assign pins first, then previous lane where legal, then endpoint order with ID tie-break. Reserve space at bends, recalculate short doglegs, revalidate against obstacles, pin spans, port stubs and lane intersections. Partial overlap, unequal length and branch entry are explicit fixture classes.
+6. If corridors saturate, prefer legal detours for unpinned edges, with at most two local reallocation passes. Where no collision-free distinct lane exists, show diagnostic `CORRIDOR_FULL` and mark every affected edge. A collision-free coincident span may render as a visibly marked shared bundle with trace picker. Invalid overlaps with cards or pins remain unroutable. Preserve ordering on stable corridors across unrelated edits.
+
+```text
+job = queue.commit(page, revision, geometryEpoch, intentEpoch)
+affected = incidents(job.touchedNodes, job.touchedPorts, job.touchedEdges)
+affected += routeIndex.query(job.sweptExpandedBounds, clearance)
+affected += corridorIndex.cohort(affected)
+for edge in stablePriority(affected):
+    stubs = planLocalEscape(edge.anchors, obstacles)
+    for window in boundedWindows(stubs, edge.pins):
+        graph = buildOrthogonalGraph(window, obstacles, stubs, edge.constraints)
+        result = searchByHeading(graph, stubs, pins, occupiedCorridors, workBudget)
+        if result.hasPath or result.terminalDiagnostic: break
+    candidates[edge.id] = simplifyPreservingIntent(result)
+paths = allocateLanes(candidates, retainedOccupancy)
+validateAndPublish(paths, job.identity)
+```
+
+## Interaction, scheduling and invalidation
+
+- On drag, anchor endpoints to current transient scene, render a low-cost orthogonal path or dotted stale continuation and coalesce work to one frame. Never persist drag preview. Commit movement once and route incident links plus segments intersecting the swept old/new inflated bounding rectangle. Segment index retains obstacle dependencies for removals; corridor index adds affected neighbors. A remote improvement opportunity outside the swept range can use explicit Re-optimize page; unaffected routes remain stable.
+- Geometry epochs increment on placement, sizing, port reorder, collapsed proxy changes, layout, obstacle add/delete/move and geometry-affecting visibility. Intent epoch increments on pin/clearance/corridor changes. Cancel on page, drag epoch or view filter scope changes when they affect scene geometry. Session/job IDs monotonic with worker generation. The main thread accepts results only when project/page, all relevant versions and latest per-edge job ID match. Update path/corridor index as one batch; notify renderer with only changed edge IDs.
+- Worker owns obstacles, track graph, route, corridor and spatial indices. Main thread owns canonical project, scene, transient gesture and revision check. Use a module worker and bounded batches. Prioritize actively dragged/selected, visible, then remaining routes. Debounce/coalesce commit events, never mutate from worker callbacks.
+- Search work budgets are deterministic state ceilings, initially 75,000 expansions per edge on first attempt, 250,000 across expanded windows, plus 2 million per page job in cooperative slices. Yield between batches, soft UI deadline 120 ms signals Pending, and cancel changed generation. A 3 s page-job watchdog yields diagnostic/explicit retry even on weaker hardware. Determinism checks use expansion limits with watchdog disabled in a test worker so hardware timing does not choose path geometry; timed-out production work never returns a lower-quality path labeled fully routed.
+
+## Alternatives and license review
+
+| Approach | Role and tradeoff | Dependency and licensing |
+| --- | --- | --- |
+| Constant-grid A* | Simple deterministic bounded baseline. Dense/open windows expand many states. Requires explicit off-grid anchor adapters that preserve normals; coarse cells can close narrow gaps | Independently implement standard algorithm; original source and fixtures |
+| Sparse orthogonal visibility graph + A* | Preferred implementation candidate. Tracks preserve exact off-grid geometry. Requires reliable projection construction, independent validation and incremental updates | In-house TypeScript; public mathematical method. Any helper must pass dependency license review |
+| Direction-aware Dijkstra / exact Hanan grid | Small-scene correctness oracle without heuristic; too costly on large dense grids. Keep to deterministic bounded fixtures | In-house test only |
+| libavoid | Serious comparison for mature object-avoiding connectors. Browser integration requires pin and corridor adapter, C++/WASM distribution, deterministic ordering and source/notice review | Upstream includes LGPL 2.1 text, exact per-file and binding terms need review. Browser WASM distributions must satisfy applicable notice, source and replacement/relinking conditions. Compare internally only until packaging and compliance approved |
+| ELK Layered | Candidate for whole-page initial placement with port constraints. Evaluate separately from incremental single-wire routing. Worker and payload overhead require measurement | elkjs EPL-2.0. Include notices and assess source obligations for covered components when distributing. Initial layout baseline is an in-house SCC DAG ranker to avoid adding the dependency before results |
+
+[libavoid documentation](https://www.adaptagrams.org/documentation/libavoid.html) · [Upstream LGPL](https://github.com/mjwybrow/adaptagrams/blob/master/cola/libavoid/LICENSE.LGPL) · [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html) · [elkjs license](https://github.com/kieler/elkjs/blob/master/LICENSE.md)
+
+## Router acceptance benchmark
+
+Run A–G plus off-grid anchors on all four sides, close opposing stubs, impossible stubs, nested/overlapping obstacles, crowded/capacity-crossing corridors, pinned orthogonal constraints and dynamic drags. Publish ordered seeds, digest, route count, valid/unroutable categories, collision count, pin misses, interval overlap, crossing count, bend count and summed normalized length. No invalid path may be presented as routed. For legal noncrowded fixtures deterministic outputs must match 100 shuffled input runs. For feasible corridor capacity, every shared span keeps ≥6 DU centerline spacing excluding marked stubs. Exact small-scene oracle finds no unresolved feasible routed cases except documented scope/budget cases.
+
+For controlled hardware, at 100 devices/150 links target p95 worker incremental publish ≤120 ms when up to 20 links affected, and p95 full recompute ≤1,000 ms. At 250 devices/400 links, full p95 ≤3,000 ms with no UI freeze. p95 pointer-to-paint ≤33 ms at 100/150. Worker peak memory ≤128 MiB on 250/400. Report lower quality separately from no-path or timeout. If both prototypes pass, choose lower median crossing count first, then bends/length, then p95 runtime and implementation complexity, with no geometric regressions. If neither passes, profile sparse graph projections and routing cohorts before making a dependency decision. [Benchmark method](34_TESTING_AND_RELEASE_GATES.md)

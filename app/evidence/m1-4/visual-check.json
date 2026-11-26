@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:4317",
+  "browser": "158.0.8127.88",
+  "checked": [
+    {
+      "name": "01-signal-editing",
+      "viewport": {
+        "width": 1760,
+        "height": 1040
+      },
+      "errors": [],
+      "noHorizontalOverflow": true
+    },
+    {
+      "name": "02-full-and-modes",
+      "viewport": {
+        "width": 1760,
+        "height": 1250
+      },
+      "errors": [],
+      "noHorizontalOverflow": true
+    },
+    {
+      "name": "03-light",
+      "viewport": {
+        "width": 1760,
+        "height": 1040
+      },
+      "errors": [],
+      "noHorizontalOverflow": true
+    },
+    {
+      "name": "04-phone",
+      "viewport": {
+        "width": 390,
+        "height": 850
+      },
+      "errors": [],
+      "noHorizontalOverflow": true
+    }
+  ]
+}

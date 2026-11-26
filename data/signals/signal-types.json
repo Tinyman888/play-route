@@ -1,0 +1,77 @@
+{
+  "classification": "Proposed examples. Reference support has not been verified.",
+  "signals": [
+    {
+      "id": "sdi3g",
+      "name": "3G-SDI",
+      "domain": "video",
+      "transport": "SDI",
+      "medium": "copper",
+      "profile": "3G"
+    },
+    {
+      "id": "hdmi",
+      "name": "HDMI video",
+      "domain": "video",
+      "transport": "HDMI",
+      "medium": "copper",
+      "profile": "baseband"
+    },
+    {
+      "id": "st2110",
+      "name": "ST 2110-20 video",
+      "domain": "video",
+      "transport": "SMPTE ST 2110-20",
+      "medium": "fiber",
+      "profile": "example-fiber-path"
+    },
+    {
+      "id": "dante",
+      "name": "Dante audio",
+      "domain": "audio",
+      "transport": "Dante",
+      "medium": "copper",
+      "profile": "network-audio"
+    },
+    {
+      "id": "aes67",
+      "name": "AES67 audio",
+      "domain": "audio",
+      "transport": "AES67",
+      "medium": "copper",
+      "profile": "network-audio"
+    },
+    {
+      "id": "analog",
+      "name": "Balanced analog audio",
+      "domain": "audio",
+      "transport": "Analog",
+      "medium": "copper",
+      "profile": "balanced-mono"
+    },
+    {
+      "id": "srt",
+      "name": "SRT contribution",
+      "domain": "video",
+      "transport": "SRT",
+      "medium": "virtual",
+      "profile": "mpeg-ts"
+    },
+    {
+      "id": "ref",
+      "name": "Black burst",
+      "domain": "sync",
+      "transport": "Analog reference",
+      "medium": "copper",
+      "profile": "black-burst"
+    },
+    {
+      "id": "ethernet",
+      "name": "Ethernet link",
+      "domain": "network",
+      "transport": "Ethernet",
+      "medium": "copper",
+      "profile": "1000BASE-T"
+    }
+  ]
+}

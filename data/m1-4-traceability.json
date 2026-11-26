@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "historicalIndependentRequirements": 101,
+  "baseMatrix": "m1-upgrade-traceability.json",
+  "releaseGate": "M1.4 APPROVED. BEGIN M2.",
+  "items": [
+    {
+      "id": "M1.4-01",
+      "relatedRequirements": [
+        "CANVAS-007",
+        "PORT-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Node patch table with independent banks, all physical rows in Full",
+      "evidence": "patch-layout.test; patch-table.spec / exact reviewed inventories",
+      "limitations": "Full can overlap nearby nodes on dense legacy positions."
+    },
+    {
+      "id": "M1.4-02",
+      "relatedRequirements": [
+        "PORT-002",
+        "NODE-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Port-level Signal Label and plain notes with inline and accessible Inspector editing",
+      "evidence": "annotations.test; patch-table.spec / annotation, note and Undo scenarios",
+      "limitations": "Long table text may truncate, with full text available through Inspector and tooltip."
+    },
+    {
+      "id": "M1.4-03",
+      "relatedRequirements": [
+        "MAPPING-001",
+        "MAPPING-002"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Immediate inherited label and live port/device references. Click to Locate with accurate anchor",
+      "evidence": "patch-table.spec / Esports and reconnect scenarios",
+      "limitations": "No automatic through-device propagation."
+    },
+    {
+      "id": "M1.4-04",
+      "relatedRequirements": [
+        "EDGE-005"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Canvas cable captions preserve existing names and stable IDs. Visibility stored separately.",
+      "evidence": "annotations.test; patch-table.spec / caption controls and schema v4",
+      "limitations": "Full numbering, cable stock, length and routing remain deferred. Captions may be skipped under crowding."
+    },
+    {
+      "id": "M1.4-05",
+      "relatedRequirements": [
+        "NODE-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Per-instance header colors and automatic text contrast",
+      "evidence": "patch-table.spec / preferences, Light, undo, portable export and reset",
+      "limitations": "Template color supplies default when available."
+    },
+    {
+      "id": "M1.4-06",
+      "relatedRequirements": [
+        "PROJECT-007",
+        "PROJECT-009",
+        "PROJECT-011"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Safe v1–v4 reading, workspace preferences and round-trip",
+      "evidence": "same-origin-m14.json; annotations.test; patch-table.spec",
+      "limitations": "Older releases do not read version 4 documents. Advanced cross-tab sync remains out of scope."
+    },
+    {
+      "id": "M1.4-07",
+      "relatedRequirements": [
+        "MOTION-001",
+        "CANVAS-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Pulse follows updated rendered geometry, with tested reduced motion",
+      "evidence": "motion.spec; patch-table.spec; performance JSON",
+      "limitations": "Frame times vary with view scale, workload and browser."
+    },
+    {
+      "id": "M1.4-08",
+      "relatedRequirements": [
+        "PROJECT-014"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Independent Esports Lab diagram for owner acceptance",
+      "evidence": "esports.test; patch-table.spec and proof index",
+      "limitations": "Sample fixture only. Project template management remains deferred."
+    }
+  ]
+}

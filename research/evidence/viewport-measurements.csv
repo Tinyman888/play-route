@@ -1,0 +1,6 @@
+context,width,height,header_height,sidebar_x,sidebar_width,canvas_x,canvas_y,canvas_width,canvas_height,world_css_width_if_measured,world_css_height_if_measured,inspector_x,inspector_width,ttfb_ms,dom_ready_ms,load_ms,notes
+desktop,1280,720,57,0,240,240,57,790,663,,,1030.1,250,173,291,292,fresh context
+desktop,1920,1080,57,0,240,240,57,1430,1023,9600,7200,1670,250,26,78,78,consent dismissed and public pages visited
+desktop,2560,1440,57,0,240,240,57,2070,1383,,,2310,250,862,978,979,fresh context
+tablet,768,1024,95,-332.8,320,0,95,768,929,,,,,916,1038,1039,iPad Mini emulation
+phone,393,851,134,-332.8,320,0,134,393,717,,,405.8,320,82,198,199,Pixel 7 emulation

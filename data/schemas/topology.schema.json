@@ -1,0 +1,841 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Independent topology design bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "templates",
+    "signals"
+  ],
+  "properties": {
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EquipmentTemplate"
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SignalType"
+      }
+    },
+    "viewports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CanvasViewport"
+      }
+    },
+    "preferences": {
+      "$ref": "#/$defs/UserPreferences"
+    },
+    "users": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/User"
+      }
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProjectVersion"
+      }
+    },
+    "shares": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ShareLink"
+      }
+    }
+  },
+  "$defs": {
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "CanvasViewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pageId",
+        "translateX",
+        "translateY",
+        "zoom"
+      ],
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "translateX": {
+          "type": "number"
+        },
+        "translateY": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "UserPreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "theme",
+        "gridVisible",
+        "snapEnabled",
+        "gridStep",
+        "units",
+        "reducedMotion"
+      ],
+      "properties": {
+        "theme": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "gridVisible": {
+          "type": "boolean"
+        },
+        "snapEnabled": {
+          "type": "boolean"
+        },
+        "gridStep": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        },
+        "reducedMotion": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SignalType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "domain",
+        "transport",
+        "medium"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "domain": {
+          "enum": [
+            "video",
+            "audio",
+            "network",
+            "control",
+            "sync",
+            "power"
+          ]
+        },
+        "transport": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "medium": {
+          "enum": [
+            "copper",
+            "fiber",
+            "wireless",
+            "virtual"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "PortPrototype": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "direction",
+        "connector",
+        "side",
+        "order",
+        "capabilityIds"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "direction": {
+          "enum": [
+            "input",
+            "output",
+            "bidirectional"
+          ]
+        },
+        "connector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capabilityIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "inputLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outputLimit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "EquipmentTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "manufacturer",
+        "model",
+        "category",
+        "portPrototypes",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "portPrototypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortPrototype"
+          }
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "note"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "synthetic",
+                  "manufacturer"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "specifications": {
+          "type": "object"
+        }
+      }
+    },
+    "EquipmentTemplateRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "direction",
+        "connector",
+        "side",
+        "order",
+        "capabilityIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "direction": {
+          "enum": [
+            "input",
+            "output",
+            "bidirectional"
+          ]
+        },
+        "connector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capabilityIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "prototypeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outputLimit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "EquipmentInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "code",
+        "name",
+        "type",
+        "position",
+        "size",
+        "ports"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "template": {
+          "$ref": "#/$defs/EquipmentTemplateRef"
+        },
+        "groupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Port"
+          }
+        },
+        "properties": {
+          "type": "object"
+        }
+      }
+    },
+    "RoutingWaypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "point",
+        "mode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "mode": {
+          "enum": [
+            "point",
+            "segment-horizontal",
+            "segment-vertical"
+          ]
+        }
+      }
+    },
+    "Connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "signalId",
+        "waypoints"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "portId"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "portId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "portId"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "portId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "signalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutingWaypoint"
+          }
+        }
+      }
+    },
+    "Page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "groups",
+        "equipment",
+        "connections"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          }
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EquipmentInstance"
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Connection"
+          }
+        }
+      }
+    },
+    "Project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "title",
+        "revision",
+        "pages",
+        "updatedAt"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Page"
+          },
+          "minItems": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "ProjectVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectId",
+        "revision",
+        "createdAt",
+        "digest",
+        "snapshot"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/Project"
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "identitySubject",
+        "email",
+        "preferences"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "identitySubject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "preferences": {
+          "$ref": "#/$defs/UserPreferences"
+        }
+      }
+    },
+    "ShareLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "projectId",
+        "createdAt",
+        "mode",
+        "tokenDigest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revokedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "pinned"
+          ]
+        },
+        "pinnedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokenDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "pinned"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "pinnedRevision"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "pinnedRevision"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Project instructions
+
+This project is **Play Route by PlayMedia**. Use the [owner-approved product foundation](docs/35_PRODUCT_FOUNDATION.md) and [product configuration](data/product-config.json) for product policy, naming and future application metadata. Use the [product specification](docs/27_INDEPENDENT_PRODUCT_SPECIFICATION.md), [101 product requirements](data/product-requirements.json) and [build plan](docs/33_PHASE_2_BUILD_PLAN.md) as the engineering baseline. Work independently using original design, original implementation, synthetic fixtures and permitted official manufacturer documentation.
+
+Keep local core workflows available to guests and independent of subscriptions, account state and cloud availability. Keep optional telemetry disabled. Keep platform-specific storage and host adapters at the boundary of the shared document, graph, equipment, routing and reporting core. Treat proposed commercial features as separate owner decisions.
+
+Preserve Phase 1 documentation, fixture files, evidence and verification labels. Historical labels are observations and scope metadata. Product requirements describe independently designed behavior. Keep these authorities separate. The owner has ended reference scraping, reverse engineering and systematic extraction. Do not contact or automate the reference site for this project. Do not use its code, images, catalog, API or accounts.
+
+The owner authorized M1.4 only. M1.1–M1.3 owner acceptance is recorded as 14/14 in the M1.4 brief. The M1.4 preview is for owner review and the next gate is `M1.4 APPROVED. BEGIN M2.` See [Project status](PROJECT_STATUS.md), [M1.4 architecture](docs/46_M1_4_PATCH_TABLE_AND_ANNOTATIONS.md), [acceptance](docs/47_M1_4_OWNER_ACCEPTANCE.md), and [traceability](data/m1-4-traceability.json). External infrastructure, DNS, production connections, billing, purchases and deployment require separate authorization. Windows installer packaging remains deferred.

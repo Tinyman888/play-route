@@ -1,0 +1,525 @@
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer } from 'react';
+import { Box, Focus, Link2, Maximize, Minus, Plus, Route, X } from 'lucide-react';
+import { deviceDomain, type Template } from '../domain/catalog';
+import { boundedView, deviceSize, fitView, getWires, labelPosition, moveWires, portAnchor, previewPath, projectPoint, unprojectPoint, zoomAt, type Wire } from '../domain/geometry';
+import { defaultView, domains, endpointPort, type Device, type Domain, type Endpoint, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
+import { validateLink } from '../domain/commands';
+import { templateDrag } from './Equipment';
+import type { Selection } from './Inspector';
+import { EquipmentIcon } from './primitives';
+import { nearestMagnet, useMotion, useMotionContext } from '../motion';
+import { portText } from '../domain/hardware';
+import { cableCaption, deriveMapping, mappingFor, type Mapping } from '../domain/mapping';
+import { NodeHeading } from './NodeHeading';
+import { PatchBody, type PortAnnotationActions } from './PatchBody';
+import { patchLayout } from '../domain/patch-layout';
+import { contrastInk, headerColorFor } from '../domain/header-color';
+
+export type Mode = 'select' | 'connect' | 'pan';
+export type CanvasApi = { center: () => Point; focusDevice: (device: Device,portId?:string) => void; fit: () => void; cancelDrag: () => void };
+type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: boolean } |
+  { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point } |
+  { kind: 'pinch'; anchor: Point; distance: number; base: View };
+type Props = PortAnnotationActions&{
+  page: Page; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
+  viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
+  mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; onCableLabels?:(value:boolean)=>void;
+  shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
+  onMove: (deviceId: string, at: Point) => void; onPlace: (templateId: string, at: Point) => void;
+  openLibrary: () => void; openExample: () => void; choosePort: () => void; cancelAction: () => void;
+};
+const noHighlights:ReadonlySet<string>=new Set();
+const path=(points:Point[])=>points.map((p,index)=>(index?'L':'M')+p.x+' '+p.y).join(' ');
+
+const FlowPulse=memo(function FlowPulse({points,large,delay=0}:{points:Point[];large:boolean;delay?:number}) {
+  const dot=useRef<HTMLSpanElement>(null);
+  useLayoutEffect(()=>{
+    const node=dot.current;
+    if(!node)return;
+    let distance=0;
+    const stops=points.flatMap((point,index)=>{
+      const previous=points[index-1];
+      const segment=previous?Math.hypot(point.x-previous.x,point.y-previous.y):0;
+      distance+=segment;
+      return index===0||segment>0?[{point,distance}]:[];
+    });
+    if(!distance)return;
+    const flight=node.animate(stops.map(({point,distance:traveled})=>({offset:traveled/distance,transform:'translate3d('+point.x+'px,'+point.y+'px,0)'})),
+      {duration:1650,delay,iterations:Infinity,fill:'both'});
+    return ()=>flight.cancel();
+  },[points,delay]);
+  return <span ref={dot} className={'flow-dot'+(large?' flow-dot-large':'')} data-wire-flow-path={path(points)}/>;
+});
+
+const PortHandle=memo(function PortHandle({ device, port, source, page, viewer, trigger, highlighted, bad, magnetic, related, links, proxy, onNotes }: {
+  device: Device; port: Port; source: Endpoint | null; page: Page; viewer: boolean; trigger: (endpoint: Endpoint) => void; highlighted: boolean; bad: boolean; magnetic: boolean; related: boolean;
+  links:Mapping[]; proxy?:boolean; onNotes?:PortAnnotationActions['onNotes'];
+}) {
+  const [tip, setTip] = useState(false);
+  const endpoint = { deviceId: device.id, portId: port.id };
+  const selection = source && sameEndpoint(source, endpoint);
+  const checked = source && !selection&&!proxy ? validateLink(page, source, endpoint) : null;
+  const compatible = checked && (checked.ok || checked.code === 'loopback');
+  const position = portAnchor(device, port);
+  const occupied = links.length>0;
+  const domain = signals[port.capabilities[0] ?? '']?.domain ?? 'video';
+  const label = device.code + ' ' + port.label;
+  const reason = checked && !checked.ok && checked.code !== 'loopback' ? ' · ' + checked.message : '';
+  return <div className={'device-port port-' + port.side + ' domain-' + domain + (proxy?' port-proxy':'') + (compatible ? ' compatible' : '') + (selection ? ' source' : '') + (source && checked && !compatible && !bad ? ' incompatible' : '') + (highlighted ? ' endpoint-lit' : '') + (bad ? ' invalid' : '') + (magnetic ? ' magnetic' : '') + (related ? ' related' : '')}
+    style={{ left: position.x - device.at.x, top: position.y - device.at.y }}>
+    {!device.projection&&<span className="port-name" title={portText(port)}>{portText(port)}</span>}
+    {viewer||proxy||port.informational||port.logical ? <span data-port-id={port.id} title={portText(port)} className={'port-target inactive ' + (occupied ? 'connected' : '')}><span className="port-center"/></span> : <button className={'port-target ' + (occupied ? 'connected' : '')}
+      aria-label={label} aria-pressed={!!selection} aria-describedby={tip ? 'port-tip-' + port.id : undefined} onMouseEnter={() => setTip(true)} onMouseLeave={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)}
+      data-port-id={port.id} onPointerDown={event => event.stopPropagation()} onClick={() => trigger(endpoint)}
+      onContextMenu={onNotes?event=>{event.preventDefault();event.stopPropagation();onNotes(endpoint);}:undefined}>
+      <span className="port-center" aria-hidden="true"/>
+    </button>}
+    {tip && <span className="port-tooltip" role="tooltip" id={'port-tip-' + port.id}><strong>{portText(port)}</strong><span>{port.role} · {port.connector}</span><span>{port.capabilities.map(key => signals[key]?.name ?? key).join(', ')} · {occupied ? 'In use' : 'Available'}</span>{port.signalLabel&&<span>Signal Label · {port.signalLabel}</span>}{port.notes&&<span>Port Notes available</span>}{reason && <span>{reason.slice(3)}</span>}</span>}
+  </div>;
+});
+
+const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected,related,dim,lift,enter,bad,snap,located,highlights,mapping,onPort,onMoveStart,onSelect,onLabel,onNotes,onLocate}:PortAnnotationActions&{
+  device:Device;page:Page;source:Endpoint|null;viewer:boolean;selected:boolean;related:boolean;dim:boolean;lift:boolean;enter:boolean;
+  at:Point;
+  bad?:string;snap?:string;located?:string;highlights:ReadonlySet<string>;mapping:Map<string,Mapping[]>;
+  onPort:Props['onPort'];onMoveStart:(event:ReactPointer<HTMLElement>,device:Device)=>void;onSelect:Props['onSelection'];onLocate?:Props['onLocate'];
+}) {
+  const layout=patchLayout(device);
+  const box=deviceSize(device);
+  const header=headerColorFor(device);
+  const style={left:device.at.x,top:device.at.y,...box,'--patch-head-top':(layout?.headTop??0)+'px',
+    ...(at!==device.at?{translate:(at.x-device.at.x)+'px '+(at.y-device.at.y)+'px'}:{}),
+    ...(header?{'--node-header':header,'--node-header-ink':contrastInk(header)}:{})} as CSSProperties;
+  return <article className={'device-card domain-'+deviceDomain(device)+(layout?' patch-node':'')+(selected?' device-selected':'')+(related?' device-related':'')+(dim?' scene-dim':'')+(lift?' device-lifted':'')+(enter?' device-enter':'')}
+    data-device-id={device.id} data-world-x={at.x} data-world-y={at.y} data-display-mode={device.projection?.mode} style={style}>
+    <button className="device-head" aria-label={'Inspect '+device.name+' '+device.code} aria-pressed={selected}
+      onPointerDown={event=>onMoveStart(event,device)} onClick={event=>{if(event.detail===0)onSelect({kind:'device',id:device.id});}}><NodeHeading device={device}/></button>
+    {layout&&<PatchBody device={device} mapping={mapping} onLocate={onLocate} onLabel={viewer?undefined:onLabel} onNotes={onNotes}/>}
+    {device.ports.map(port=>{
+      const proxy=!!layout&&!layout.visible.has(port.id);
+      const links=mappingFor(mapping,device,port);
+      if(proxy&&!links.length&&located!==port.id)return null;
+      return <PortHandle key={port.id} device={device} port={port} source={source} page={page} viewer={viewer} trigger={onPort} related={related} links={links}
+        highlighted={located===port.id||highlights.has(port.id)} magnetic={snap===port.id} bad={bad===port.id} proxy={proxy} onNotes={onNotes}/>;
+    })}
+  </article>;
+});
+
+const CanvasWire=memo(function CanvasWire({wire,index,picked,emphasized,dim,glow,interactive,onPick}:{
+  wire:Wire;index:number;picked:boolean;emphasized:boolean;dim:boolean;glow:boolean;interactive:boolean;
+  onPick:(id:string,event?:React.MouseEvent<SVGPathElement>)=>void;
+}) {
+  const {cable,points}=wire;
+  const d=path(points);
+  const label=(signals[cable.signal]?.name??'Signal')+' cable '+(index+1);
+  return <g className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')}>
+    {glow&&<path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/>}
+    <path d={d} vectorEffect="non-scaling-stroke" className="wire-line" data-wire-id={cable.id}/>
+    <path d={d} vectorEffect="non-scaling-stroke" className="wire-hit" role="button" tabIndex={0} aria-label={label} data-hit-wire={cable.id}
+      onPointerDown={event=>{if(interactive)event.stopPropagation();}} onClick={event=>{if(interactive)onPick(cable.id,event);}}
+      onKeyDown={event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();event.stopPropagation();onPick(cable.id);}}}>
+      <title>{label+' · Preview route. Click again to cycle overlapping cables.'}</title>
+    </path>
+  </g>;
+});
+
+export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
+  page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains,
+  onSelection, onPort, onMove, onPlace, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, cableLabels=false,onCableLabels,
+}, api) {
+  const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
+  const actions=useRef({onSelection,onPort,onLocate,onLabel,onNotes,selection});
+  actions.current={onSelection,onPort,onLocate,onLabel,onNotes,selection};
+  const stable=useMemo(()=>({
+    select:(value:Selection)=>actions.current.onSelection(value),
+    port:(endpoint:Endpoint)=>actions.current.onPort(endpoint),
+    locate:(link:Mapping)=>actions.current.onLocate?.(link),
+    label:(endpoint:Endpoint,value:string)=>actions.current.onLabel?.(endpoint,value),
+    notes:(endpoint:Endpoint)=>actions.current.onNotes?.(endpoint),
+    wire:(id:string,event?:React.MouseEvent<SVGPathElement>)=>{
+      const ids=event?[...new Set(document.elementsFromPoint(event.clientX,event.clientY).map(node=>node.getAttribute('data-hit-wire')).filter(Boolean))]:[];
+      const selected=actions.current.selection;
+      const current=selected?.kind==='cable'?ids.indexOf(selected.id):-1;
+      actions.current.onSelection({kind:'cable',id:ids.length>1?ids[(current+1)%ids.length]??id:id});
+    },
+  }),[]);
+  const settings = useMotion(state => state.settings);
+  const { reduced, hidden } = useMotionContext(settings.intensity);
+  const stage = useRef<HTMLDivElement>(null);
+  const camera = useRef<number>(0);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [snapAt, setSnapAt] = useState<Endpoint | null>(null);
+  const liveIds = useRef(new Set(page.devices.map(device => device.id)));
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [departures, setDepartures] = useState<Device[]>([]);
+  const priorCards = useRef(page.devices);
+  useEffect(() => {
+    const old = priorCards.current;
+    const next = new Set(page.devices.map(device => device.id));
+    priorCards.current = page.devices;
+    if (!reduced) {
+      const added = page.devices.filter(device => !liveIds.current.has(device.id));
+      const removed = old.filter(device => !next.has(device.id));
+      if (added.length) setNewIds(new Set(added.map(device => device.id)));
+      if (removed.length) setDepartures(removed);
+    }
+    liveIds.current = next;
+  }, [page.devices, reduced]);
+  const viewRef = useRef(boundedView(initialView ?? defaultView));
+  const [view, setView] = useState(viewRef.current);
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const [moving, setMoving] = useState<{ id: string; at: Point } | null>(null);
+  const [cursor, setCursor] = useState<Point | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const pointers = useRef(new Map<number, Point>());
+  const active = useRef<Gesture | null>(null);
+  const wheelCommit = useRef<number>(undefined);
+  const initialFit = useRef(!initialView && page.devices.length > 0);
+  const devices = useMemo(() => moving ? page.devices.map(d => d.id === moving.id ? { ...d, at: moving.at } : d) : page.devices, [page.devices, moving]);
+  const baseWires=useMemo(()=>getWires(page.devices,page.cables),[page.devices,page.cables]);
+  const byId=useMemo(()=>new Map(page.devices.map(device=>[device.id,device])),[page.devices]);
+  const indices=useMemo(()=>new Map(page.cables.map((cable,index)=>[cable.id,index])),[page.cables]);
+  const wires=useMemo(()=>{
+    const moved=moving&&byId.get(moving.id);
+    return moved&&moving?moveWires(baseWires,{...moved,at:moving.at},byId,indices):baseWires;
+  },[moving,baseWires,byId,indices]);
+  const writeRef = useRef(writeView);
+  writeRef.current = writeView;
+
+  function update(next: View, persist = false) {
+    const safe = boundedView(next);
+    viewRef.current = safe;
+    setView(safe);
+    if (persist) writeRef.current(safe);
+  }
+  function stopCamera(persist = true) {
+    if (!camera.current) return;
+    cancelAnimationFrame(camera.current);
+    camera.current = 0;
+    setCameraActive(false);
+    if (persist) writeRef.current(viewRef.current);
+  }
+  function travel(goal: View) {
+    stopCamera(false);
+    const from = viewRef.current;
+    const target = boundedView(goal);
+    if (reduced || !settings.smooth || (Math.abs(from.x-target.x)+Math.abs(from.y-target.y)+Math.abs(from.zoom-target.zoom) < .001)) {
+      update(target, true); return;
+    }
+    const start = performance.now();
+    setCameraActive(true);
+    const advance = (time: number) => {
+      const t = Math.min(1, (time - start) / 310);
+      const step = 1 - (1-t) ** 3;
+      update({x:from.x+(target.x-from.x)*step,y:from.y+(target.y-from.y)*step,zoom:from.zoom+(target.zoom-from.zoom)*step},t===1);
+      if (t < 1) camera.current = requestAnimationFrame(advance);
+      else { camera.current = 0; setCameraActive(false); }
+    };
+    camera.current = requestAnimationFrame(advance);
+  }
+  useEffect(() => () => cancelAnimationFrame(camera.current), []);
+  useEffect(() => { if (reduced || hidden) stopCamera(); }, [reduced, hidden]);
+  function fit() { travel(fitView(devices, wires, size)); }
+  function cancelDrag() {
+    const gesture = active.current;
+    active.current = null;
+    pointers.current.clear();
+    if (gesture) update(gesture.base);
+    setMoving(null);
+    setDragging(false);
+  }
+  useImperativeHandle(api, () => ({
+    center: () => unprojectPoint(viewRef.current, { x: size.width / 2, y: size.height / 2 }),
+    focusDevice(device,portId) {
+      device=devices.find(candidate=>candidate.id===device.id)??device;
+      const box = deviceSize(device);
+      const zoom = Math.max(viewRef.current.zoom, .7);
+      const port=device.ports.find(port=>port.id===portId);
+      const at=port?portAnchor(device,port):{x:device.at.x+box.width/2,y:device.at.y+box.height/2};
+      const x=port?.side==='left'?size.width*.32:size.width/2;
+      travel({ zoom, x: x-at.x*zoom, y: size.height/2-at.y*zoom });
+    },
+    fit, cancelDrag,
+  }));
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    if (initialFit.current && size.width > 0 && size.height > 0) {
+      initialFit.current = false;
+      update(fitView(devices, wires, size), true);
+    }
+  });
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      stopCamera();
+      const bounds = el.getBoundingClientRect();
+      const previous = viewRef.current;
+      const center = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1);
+      update(zoomAt(previous, previous.zoom * Math.exp(-delta * .0018), center));
+      window.clearTimeout(wheelCommit.current);
+      wheelCommit.current = window.setTimeout(() => { wheelCommit.current = undefined; writeRef.current(viewRef.current); }, 120);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      if (wheelCommit.current !== undefined) {
+        window.clearTimeout(wheelCommit.current);
+        writeRef.current(viewRef.current);
+      }
+    };
+  }, []);
+
+  function coords(event: { clientX: number; clientY: number }) {
+    const bounds = stage.current!.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+  function capture(event: ReactPointer) {
+    try { stage.current?.setPointerCapture(event.pointerId); } catch { /* A completed pointer has nothing left to capture. */ }
+  }
+  function pair() {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? { center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) } : null;
+  }
+  const compatibleTargets = useMemo(() => source && settings.snap ? devices.flatMap(device => device.ports.flatMap(port => {
+    if(device.projection&&!device.projection.visible.includes(port.id)) return [];
+    const end = { deviceId: device.id, portId: port.id };
+    return validateLink(page, source, end).ok ? [{ at:portAnchor(device,port), end }] : [];
+  })) : [], [source, settings.snap, devices, page]);
+  function snap(point: Point) { return nearestMagnet(point, compatibleTargets.map(t => ({ ...t, at:projectPoint(viewRef.current,t.at) }))); }
+  function startPan(event: ReactPointer<HTMLDivElement>) {
+    if (event.button !== 0 && event.button !== 1) return;
+    stopCamera();
+    const at = coords(event);
+    const target = source && mode === 'connect' && !space && event.button === 0 ? snap(at) : undefined;
+    if (target) { onPort(target.end); return; }
+    pointers.current.set(event.pointerId, at);
+    const two = pair();
+    if (two && event.pointerType === 'touch') {
+      setMoving(null);
+      active.current = { kind: 'pinch', anchor: unprojectPoint(viewRef.current, two.center), distance: two.distance, base: viewRef.current };
+      setDragging(true);
+      capture(event);
+      return;
+    }
+    if (placing && !space && mode !== 'pan' && event.button === 0) {
+      pointers.current.delete(event.pointerId);
+      onPlace(placing.id, unprojectPoint(viewRef.current, at));
+      stage.current?.focus();
+      return;
+    }
+    active.current = { kind: 'pan', pointer: event.pointerId, start: at, base: viewRef.current, moved: false };
+    capture(event);
+    stage.current?.focus();
+  }
+  function startNode(event: ReactPointer<HTMLElement>, device: Device) {
+    if (event.button !== 0 && event.button !== 1) return;
+    event.stopPropagation();
+    if (mode === 'pan' || space || event.button === 1 || pointers.current.size >= 1) {
+      startPan(event as ReactPointer<HTMLDivElement>);
+      return;
+    }
+    stopCamera();
+    onSelection({ kind: 'device', id: device.id });
+    if (mode !== 'select' || viewer) return;
+    const at = coords(event);
+    pointers.current.set(event.pointerId, at);
+    active.current = { kind: 'node', pointer: event.pointerId, device, start: at, base: viewRef.current, moved: false, at: device.at };
+    capture(event);
+  }
+  function move(event: ReactPointer) {
+    const at = coords(event);
+    if (source) {
+      const candidate = snap(at);
+      setCursor(candidate?.at ?? at);
+      setSnapAt(prior => prior && candidate && sameEndpoint(prior,candidate.end) ? prior : candidate?.end ?? null);
+    }
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, at);
+    const gesture = active.current;
+    if (!gesture) return;
+    if (gesture.kind === 'pinch') {
+      const two = pair();
+      if (two) update(zoomAt(gesture.base, gesture.base.zoom * two.distance / gesture.distance, two.center, gesture.anchor));
+      return;
+    }
+    if (gesture.pointer !== event.pointerId) return;
+    const dx = at.x - gesture.start.x, dy = at.y - gesture.start.y;
+    if (Math.hypot(dx, dy) < 3 && !gesture.moved) return;
+    gesture.moved = true;
+    setDragging(true);
+    if (gesture.kind === 'pan') update({ ...gesture.base, x: gesture.base.x + dx, y: gesture.base.y + dy });
+    else {
+      gesture.at = { x: gesture.device.at.x + dx / gesture.base.zoom, y: gesture.device.at.y + dy / gesture.base.zoom };
+      setMoving({ id: gesture.device.id, at: gesture.at });
+    }
+  }
+  function finish(event: ReactPointer) {
+    if (!pointers.current.delete(event.pointerId)) return;
+    const gesture = active.current;
+    if (!gesture) return;
+    if (gesture.kind === 'pinch') {
+      update(viewRef.current, true);
+      const remainder = [...pointers.current.entries()][0];
+      active.current = remainder ? { kind: 'pan', pointer: remainder[0], start: remainder[1], base: viewRef.current, moved: true } : null;
+    } else if (gesture.pointer === event.pointerId) {
+      active.current = null;
+      if (gesture.kind === 'node' && gesture.moved) onMove(gesture.device.id, gesture.at);
+      if (gesture.kind === 'pan' && gesture.moved) update(viewRef.current, true);
+      if (gesture.kind === 'pan' && !gesture.moved && !source) onSelection(null);
+    }
+    setMoving(null);
+    setDragging(false);
+  }
+  function stepZoom(factor: number) {
+    update(zoomAt(viewRef.current, viewRef.current.zoom * factor, { x: size.width / 2, y: size.height / 2 }), true);
+  }
+  const draftDevice = source ? devices.find(device => device.id === source.deviceId) : undefined;
+  const draftPort = source ? endpointPort(page, source) : undefined;
+  const draft = draftDevice && draftPort && cursor ? previewPath(portAnchor(draftDevice, draftPort), unprojectPoint(view, cursor), draftPort.side, 'left') : null;
+  const fromText = draftDevice && draftPort ? draftDevice.code + ' · ' + draftPort.label : '';
+  const screenOrigin = projectPoint(view, { x: 0, y: 0 });
+  const grid = Math.max(11, 24 * view.zoom);
+  const gridOffset = ((view.zoom * 24) < 11) ? 0 : grid;
+  const nodeDown = useRef(startNode);
+  nodeDown.current = startNode;
+  const related = useMemo(() => {
+    const cables = placementRelations();
+    return { cables: new Set(cables.map(cable => cable.id)), devices: new Set([
+      ...cables.flatMap(cable => [cable.from.deviceId,cable.to.deviceId]),
+      ...(selection?.kind === 'device' ? [selection.id] : []),
+    ]), endpoints: cables.flatMap(cable => [cable.from,cable.to]) };
+    function placementRelations() {
+      if (selection?.kind === 'cable') return page.cables.filter(cable => cable.id === selection.id);
+      if (selection?.kind === 'device') return page.cables.filter(cable => cable.from.deviceId === selection.id || cable.to.deviceId === selection.id);
+      return [];
+    }
+  }, [selection,page.cables]);
+  const captions=useMemo(()=>{
+    if(!cableLabels)return [];
+    const named=wires.flatMap(wire=>{
+      const title=cableCaption(wire.cable,portMapping);
+      return title&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')?[{wire,title}]:[];
+    });
+    if(!named.length)return [];
+    const boxes=devices.map(device=>({...device.at,...deviceSize(device)}));
+    return named.flatMap(({wire,title})=>{
+      const text=[...title].length>31?[...title].slice(0,30).join('')+'…':title;
+      const width=Math.max(34,[...text].length*6.6+13);
+      const at=labelPosition(wire.points,width,boxes);
+      if(!at)return [];
+      // Reserve each accepted label so two captions do not occupy the same rectangle.
+      boxes.push({x:at.x-width/2,y:at.y-8,width,height:16});
+      return [{id:wire.cable.id,title,text,width,at}];
+    });
+  },[cableLabels,wires,portMapping,shownDomains,devices]);
+  const wireElements=useMemo(()=>wires.filter(({cable})=>shownDomains.has(signals[cable.signal]?.domain??'video')).map((wire,index)=>{
+    const {cable}=wire;
+    const picked=selection?.kind==='cable'&&selection.id===cable.id;
+    const emphasized=related.cables.has(cable.id);
+    return <CanvasWire key={cable.id} wire={wire} index={index} picked={picked} emphasized={emphasized}
+      dim={!!(settings.focus&&selection&&!emphasized)} glow={picked&&settings.glow}
+      interactive={!space&&mode!=='pan'} onPick={stable.wire}/>;
+  }),[wires,shownDomains,selection,related,settings,reduced,hidden,page,space,mode,stable.wire]);
+  const highlights=useMemo(()=>{
+    const byDevice=new Map<string,Set<string>>();
+    for(const end of related.endpoints) {
+      const ports=byDevice.get(end.deviceId)??new Set();
+      ports.add(end.portId);byDevice.set(end.deviceId,ports);
+    }
+    return byDevice;
+  },[related]);
+  const startCard=useRef((event:ReactPointer<HTMLElement>,device:Device)=>nodeDown.current(event,device)).current;
+  const cardElements=useMemo(()=>page.devices.map(device=><CanvasCard key={device.id} device={device} at={moving?.id===device.id?moving.at:device.at} page={page}
+    selected={selection?.kind==='device'&&selection.id===device.id} related={related.devices.has(device.id)}
+    dim={!!(settings.focus&&selection&&!related.devices.has(device.id))} lift={moving?.id===device.id}
+    enter={newIds.has(device.id)} source={source} viewer={viewer} mapping={portMapping} highlights={highlights.get(device.id)??noHighlights}
+    bad={invalidPort?.deviceId===device.id?invalidPort.portId:undefined}
+    located={locatedPort?.deviceId===device.id?locatedPort.portId:undefined}
+    snap={source&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
+    onPort={stable.port} onMoveStart={startCard} onSelect={stable.select} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined}/>),
+    [page,selection,related,settings.focus,moving,newIds,source,viewer,portMapping,highlights,invalidPort,locatedPort,snapAt,stable,startCard,!!onLocate,!!onLabel,!!onNotes]);
+  const animated=selection?.kind==='cable'&&settings.flow&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
+  const dual=animated&&endpointPort(page,animated.cable.from)?.role==='bidirectional'&&endpointPort(page,animated.cable.to)?.role==='bidirectional';
+  return <>
+    <div className={'canvas-stage ' + (dragging ? 'dragging ' : '') + ((space || mode === 'pan') ? 'panning ' : '') + (placing ? 'placement' : '')}
+      ref={stage} role="region" tabIndex={0} aria-label="Diagram canvas" data-mode={mode} data-camera={cameraActive ? 'moving' : 'idle'} data-zoom={view.zoom} data-view-x={view.x} data-view-y={view.y}
+      style={{ '--grid-size': grid + 'px', '--grid-x': (gridOffset ? screenOrigin.x % grid : 0) + 'px', '--grid-y': (gridOffset ? screenOrigin.y % grid : 0) + 'px' } as CSSProperties}
+      onPointerDown={startPan} onPointerMove={move} onPointerUp={finish}
+      onPointerCancel={cancelDrag} onLostPointerCapture={event => { if (pointers.current.has(event.pointerId)) cancelDrag(); }}
+      onDragOver={event => { if (!viewer && event.dataTransfer.types.includes(templateDrag)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }}
+      onDrop={event => { const template = event.dataTransfer.getData(templateDrag); if (template && !viewer) { event.preventDefault(); onPlace(template, unprojectPoint(viewRef.current, coords(event))); } }}
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' && placing) {
+          event.preventDefault();
+          onPlace(placing.id, unprojectPoint(viewRef.current, { x: size.width / 2, y: size.height / 2 }));
+        }
+        const offset: Record<string, Point> = { ArrowLeft: { x: 48, y: 0 }, ArrowRight: { x: -48, y: 0 }, ArrowUp: { x: 0, y: 48 }, ArrowDown: { x: 0, y: -48 } };
+        const delta = offset[event.key];
+        if (delta) { event.preventDefault(); update({ ...viewRef.current, x: viewRef.current.x + delta.x, y: viewRef.current.y + delta.y }, true); }
+      }}>
+      {page.devices.length === 0 && !placing && <div className="canvas-empty" onPointerDown={event => event.stopPropagation()}>
+        <div className="empty-symbol"><Route size={31} strokeWidth={1.5}/></div>
+        <h2>{viewer ? 'This diagram is empty' : 'Start your signal plan'}</h2>{!viewer && <><p>Add equipment from the library, then connect compatible ports.</p>
+        <div className="row centered"><button className="button primary" onClick={openLibrary}><Plus size={16}/> Add equipment</button>
+          <button className="button secondary" onClick={openExample}>Try sample</button></div></>}
+      </div>}
+      <svg className="wire-layer" aria-label="Diagram cables">
+        <g transform={'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')'}>
+          {wireElements}
+          {captions.map(({id,title,text,width,at})=><g key={'label-'+id} className={'wire-caption'+(settings.focus&&selection&&!related.cables.has(id)?' scene-dim':'')}
+            data-cable-label={id} aria-label={title} transform={`translate(${at.x} ${at.y})`}>
+            <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={3}/>
+            <text y={3.6} textAnchor="middle">{text}</text>
+          </g>)}
+          {draft && <path d={path(draft)} className="draft-wire" vectorEffect="non-scaling-stroke"/>}
+        </g>
+      </svg>
+      {animated&&<div className={'wire-motion-layer wire-flow wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')} aria-hidden="true"
+        style={{transform:'translate('+view.x+'px,'+view.y+'px) scale('+view.zoom+')'}}>
+        <FlowPulse points={animated.points} large={settings.intensity==='enhanced'}/>
+        {dual&&<FlowPulse points={[...animated.points].reverse()} large={false} delay={200}/>}
+      </div>}
+      <div className="device-layer" style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }}>
+        {cardElements}
+        {!reduced && departures.map(device => <div className="device-card device-exit" key={'exit-'+device.id} aria-hidden="true" style={{left:device.at.x,top:device.at.y,...deviceSize(device)}} onAnimationEnd={() => setDepartures(items => items.filter(item => item.id!==device.id))}/>) }
+      </div>
+      {(placing || source) && <div className="canvas-banner" onPointerDown={event => event.stopPropagation()} role="status">
+        {source ? <Link2 size={17}/> : <Box size={17}/>}
+        <div><strong>{source ? fromText : placing?.name}</strong><span>{source ? 'Choose an input port.' : 'Click the canvas to place it.'}</span></div>
+        {source && <button className="button secondary" onClick={choosePort}>Choose port</button>}
+        <button className="icon-button" aria-label="Cancel canvas action" onClick={cancelAction}><X size={17}/></button>
+      </div>}
+    </div>
+    <div className="canvas-status">
+      <span className="canvas-count"><i/>{page.devices.length} {page.devices.length === 1 ? 'device' : 'devices'} <b>·</b> {page.cables.length} {page.cables.length === 1 ? 'cable' : 'cables'}</span>
+      {page.cables.length > 0 && <span className="route-key"><span/> Preview routes</span>}
+      {onCableLabels&&<label className="canvas-label-toggle" title="Cable Labels on Canvas"><input type="checkbox" aria-label="Cable Labels on Canvas" checked={cableLabels} onChange={event=>onCableLabels(event.target.checked)}/> Cable labels</label>}
+      <div className="zoom-controls">
+        <button className="icon-button" title="Fit diagram" aria-label="Fit diagram" onClick={fit}><Maximize size={16}/></button>
+        <button className="icon-button" title="Zoom out" aria-label="Zoom out" onClick={() => stepZoom(1 / 1.2)}><Minus size={16}/></button>
+        <button className="zoom-readout" title="Reset to 100%" aria-label="Reset zoom to 100%"
+          onClick={() => travel(zoomAt(viewRef.current, 1, { x: size.width / 2, y: size.height / 2 }))}><Focus size={14}/>{Math.round(view.zoom * 100)}%</button>
+        <button className="icon-button" title="Zoom in" aria-label="Zoom in" onClick={() => stepZoom(1.2)}><Plus size={16}/></button>
+      </div>
+    </div>
+  </>;
+});
+
+export function SignalFilters({ shown, toggle }: { shown: ReadonlySet<Domain>; toggle: (domain: Domain) => void }) {
+  return <div className="signal-filters" aria-label="Signal domains">
+    {Object.entries(domains).map(([domain, label]) => <button key={domain} aria-pressed={shown.has(domain as Domain)}
+      className={'signal-filter domain-' + domain} onClick={() => toggle(domain as Domain)}><i aria-hidden="true"/>{label}</button>)}
+  </div>;
+}

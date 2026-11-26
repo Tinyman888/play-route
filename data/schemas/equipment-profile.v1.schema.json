@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Play Route standalone equipment profile",
+  "description": "Static shape. Runtime applies ID, cable, port-role and provenance validation and size limits.",
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "kind": {
+          "enum": [
+            "custom",
+            "manufacturer",
+            "workstation",
+            "software"
+          ]
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "domain": {
+          "enum": [
+            "video",
+            "audio",
+            "network",
+            "control",
+            "sync",
+            "power"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sockets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/socket"
+          },
+          "maxItems": 256
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "maxItems": 256
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "variant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "publisher": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://",
+              "maxLength": 1000
+            },
+            "panel": {
+              "type": "string",
+              "format": "uri"
+            },
+            "section": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "reviewed": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "scope": {
+              "enum": [
+                "reviewed-ports",
+                "documented",
+                "user-created"
+              ]
+            }
+          },
+          "required": [
+            "publisher",
+            "url",
+            "section",
+            "reviewed",
+            "scope"
+          ]
+        },
+        "internalLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fromKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "toKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "kind": {
+                "enum": [
+                  "fixed",
+                  "assignable"
+                ]
+              }
+            },
+            "required": [
+              "fromKey",
+              "toKey",
+              "kind"
+            ]
+          },
+          "maxItems": 256
+        },
+        "workstation": {
+          "type": "object"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 21
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "kind",
+        "manufacturer",
+        "model",
+        "category",
+        "domain",
+        "code",
+        "sockets"
+      ]
+    },
+    "socket": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "enum": [
+            "input",
+            "output",
+            "bidirectional"
+          ]
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "connector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "maxItems": 24
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "compatibility": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "technical": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "input",
+              "output",
+              "bidirectional"
+            ]
+          },
+          "maxItems": 3
+        },
+        "exclusive": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "informational": {
+          "type": "boolean"
+        },
+        "logical": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "role",
+        "side",
+        "order",
+        "connector",
+        "capabilities",
+        "capacity",
+        "group",
+        "function"
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 55
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "digits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "socket": {
+          "$ref": "#/$defs/socket"
+        }
+      },
+      "required": [
+        "id",
+        "quantity",
+        "prefix",
+        "start",
+        "digits",
+        "socket"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "play-route-equipment"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "profile": {
+      "$ref": "#/$defs/profile"
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "profile"
+  ]
+}

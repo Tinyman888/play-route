@@ -1,0 +1,618 @@
+{
+  "browser": "158.0.8127.88",
+  "observations": [
+    {
+      "name": "desktop-1920",
+      "status": 200,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "controls": [
+        "broadcast.topology",
+        "Feedback",
+        "Sign In",
+        "Get Free Access",
+        "Open the Editor",
+        "Get Free Access",
+        "Skip — try it without an account",
+        "Sign In",
+        "Sign Up",
+        "you@broadcast.co",
+        "min. 6 characters",
+        "Sign In",
+        "Continue with Google",
+        "broadcast.topology",
+        "Feedback",
+        "Privacy",
+        "Terms",
+        "Advertise",
+        "Built by Jidan · Broadcast Engineer",
+        "Open Editor",
+        "Privacy Policy",
+        "Decline",
+        "Accept"
+      ],
+      "text": "broadcast.topology\nFeedback\nSign In\nGet Free Access\nLIVE\n/\n54 devices, 79 signal links mapped\nWire it. Read it. Ship the show.\n\nThe topology editor built for the engineers who wire the show. Real device ports, signal types, and orthogonal routing.\n\nOpen the Editor\nGet Free Access\nSignal Topology / Live Map\n● LIVE\nCAM\nCAM-A1\nsony / sdi\nSW\nATEM 4ME\nswitcher\nMV\nMVIEW-1\nmultiview\n\nHOW IT WORKS\n\nLive diagram in three steps\n01\nDrag devices onto the canvas\nPick from 200+ pre-wired broadcast devices — cameras, switchers, recorders, routers — and drop them in place.\n02\nWire the ports\nClick an output port, drag to an input. Signal type and direction are tracked automatically with orthogonal routing.\n03\nExport or share\nDownload a production-ready PNG or PDF. Share a read-only link with directors and clients instantly.\nOne canvas. The whole signal chain.\nEQUIPMENT LIBRARY\nlive\n⌘ Search equipment…\n🎥\nCamera\n2\n›\n🎛\nSwitcher\n2\n›\n🔀\nDistribution\n2\n›\n📺\nMonitor\n2\n›\n💾\nRecorder\n1\n›\n🔊\nAudio\n1\n›\n\nDrag from the library onto the canvas. 200+ industry devices.\n\nROUTING\nOrthogonal auto-routing\n\nWires route around devices, snap to ports, and hold through layout changes. Drag a handle to nudge any segment.\n\nCLOUD\nSave and resume anywhere\n\nNamed cloud projects. Start on one laptop, finish on-site at rehearsal. Guest mode keeps work in the browser.\n\nSHARE\nInteractive view-only links\n\nSend a link to your director or client. They pan, zoom, and click devices for detail. They cannot edit.\n\nLIBRARY\nEquipment template library\n\nA catalog of real devices with true I/O counts. Drop a pre-wired ATEM, HyperDeck, or stage box in one click.\n\nRead the map at a glance.\nCAM / SDI\nCamera feeds\nPTZ, studio cameras, and SDI sources flowing in.\nPROGRAM IN\nSwitcher inputs\nEvery source landing on the desk, counted and named.\nPROGRAM OUT\nOutputs\nMultiview, record, transmit. Where the signal goes next.\n0\nDEVICES MAPPED\n0\nSIGNAL LINKS\n0\nSIGNAL DOMAINS\nPNG / PDF\nEXPORT\nATEM 4ME\nSONY PMW\nHYPERDECK\nROSS CARBONITE\nEVERTZ 7700\nSHURE AXIENT\nS16 STAGE BOX\nDANTE SWITCH\nRIEDEL MEDIORNET\nPTZ ROBOSCAN\nDEJERO LIVE+\nDECIMATOR MD-HX\nATEM 4ME\nSONY PMW\nHYPERDECK\nROSS CARBONITE\nEVERTZ 7700\nSHURE AXIENT\nS16 STAGE BOX\nDANTE SWITCH\nRIEDEL MEDIORNET\nPTZ ROBOSCAN\nDEJERO LIVE+\nDECIMATOR MD-HX\n\nUSED FOR LIVE PRODUCTIONS USING GEAR FROM\n\nBlackmagic Design\nAJA Video Systems\nRoss Video\nEvertz\nRiedel\nGrass Valley\nShure\nYamaha Pro Audio\nSave it. Share it. Pick up anywhere.\nNamed cloud projects, synced across devices\nView-only links for directors and clients\nThe full equipment template library\n\nFree. No credit card. Nothing to cancel.\n\nSkip — try it without an account\nOR SIGN IN\nSign In\nSign Up\nEmail\nPassword\nSign In\nOR\nContinue with Google\n\nDiagrams save locally in your browser.\n\nbroadcast.topology\nFor broadcast engineers. Built for live production.\nFeedback\nPrivacy\nTerms\nAdvertise\nBuilt by Jidan · Broadcast Engineer\nOpen Editor\n\nWe use functional cookies for authentication and cookieless analytics to measure reach. Privacy Policy\n\nDecline\nAccept",
+      "structures": [
+        [
+          "root",
+          null,
+          [
+            0,
+            0,
+            1920,
+            1080
+          ]
+        ],
+        [
+          null,
+          "lp-mock-svg",
+          [
+            1010.5,
+            158,
+            520.5,
+            320
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            1186,
+            1413.8,
+            321.4,
+            51.5
+          ]
+        ],
+        [
+          "lp-m1",
+          "lp-motif-wire cam",
+          [
+            1304.4,
+            1426.6,
+            84.6,
+            25.7
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            801.2,
+            1650,
+            704.2,
+            51.5
+          ]
+        ],
+        [
+          "auth",
+          "lp-auth-section",
+          [
+            0,
+            2716.9,
+            1920,
+            655
+          ]
+        ],
+        [
+          "lp-email",
+          null,
+          [
+            1107,
+            3005.9,
+            346,
+            40
+          ]
+        ],
+        [
+          "lp-password",
+          null,
+          [
+            1107,
+            3080.9,
+            346,
+            40
+          ]
+        ],
+        [
+          null,
+          "lp-footer",
+          [
+            0,
+            3371.9,
+            1920,
+            125
+          ]
+        ]
+      ],
+      "local": []
+    },
+    {
+      "name": "desktop-1280",
+      "status": 200,
+      "viewport": [
+        1280,
+        720
+      ],
+      "controls": [
+        "broadcast.topology",
+        "Feedback",
+        "Sign In",
+        "Get Free Access",
+        "Open the Editor",
+        "Get Free Access",
+        "Skip — try it without an account",
+        "Sign In",
+        "Sign Up",
+        "you@broadcast.co",
+        "min. 6 characters",
+        "Sign In",
+        "Continue with Google",
+        "broadcast.topology",
+        "Feedback",
+        "Privacy",
+        "Terms",
+        "Advertise",
+        "Built by Jidan · Broadcast Engineer",
+        "Open Editor",
+        "Privacy Policy",
+        "Decline",
+        "Accept"
+      ],
+      "text": "broadcast.topology\nFeedback\nSign In\nGet Free Access\nLIVE\n/\n54 devices, 79 signal links mapped\nWire it. Read it. Ship the show.\n\nThe topology editor built for the engineers who wire the show. Real device ports, signal types, and orthogonal routing.\n\nO",
+      "structures": [
+        [
+          "root",
+          null,
+          [
+            0,
+            0,
+            1280,
+            720
+          ]
+        ],
+        [
+          null,
+          "lp-mock-svg",
+          [
+            690.5,
+            160.8,
+            520.5,
+            320
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            866,
+            1413.8,
+            321.4,
+            51.5
+          ]
+        ],
+        [
+          "lp-m1",
+          "lp-motif-wire cam",
+          [
+            984.4,
+            1426.6,
+            84.6,
+            25.7
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            481.2,
+            1650,
+            704.2,
+            51.5
+          ]
+        ],
+        [
+          "auth",
+          "lp-auth-section",
+          [
+            0,
+            2716.9,
+            1280,
+            655
+          ]
+        ],
+        [
+          "lp-email",
+          null,
+          [
+            787,
+            3005.9,
+            346,
+            40
+          ]
+        ],
+        [
+          "lp-password",
+          null,
+          [
+            787,
+            3080.9,
+            346,
+            40
+          ]
+        ],
+        [
+          null,
+          "lp-footer",
+          [
+            0,
+            3371.9,
+            1280,
+            125
+          ]
+        ]
+      ],
+      "local": []
+    },
+    {
+      "name": "desktop-2560",
+      "status": 200,
+      "viewport": [
+        2560,
+        1440
+      ],
+      "controls": [
+        "broadcast.topology",
+        "Feedback",
+        "Sign In",
+        "Get Free Access",
+        "Open the Editor",
+        "Get Free Access",
+        "Skip — try it without an account",
+        "Sign In",
+        "Sign Up",
+        "you@broadcast.co",
+        "min. 6 characters",
+        "Sign In",
+        "Continue with Google",
+        "broadcast.topology",
+        "Feedback",
+        "Privacy",
+        "Terms",
+        "Advertise",
+        "Built by Jidan · Broadcast Engineer",
+        "Open Editor",
+        "Privacy Policy",
+        "Decline",
+        "Accept"
+      ],
+      "text": "broadcast.topology\nFeedback\nSign In\nGet Free Access\nLIVE\n/\n54 devices, 79 signal links mapped\nWire it. Read it. Ship the show.\n\nThe topology editor built for the engineers who wire the show. Real device ports, signal types, and orthogonal routing.\n\nO",
+      "structures": [
+        [
+          "root",
+          null,
+          [
+            0,
+            0,
+            2560,
+            1440
+          ]
+        ],
+        [
+          null,
+          "lp-mock-svg",
+          [
+            1330.5,
+            158,
+            520.5,
+            320
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            1504.3,
+            1393,
+            324.7,
+            52
+          ]
+        ],
+        [
+          "lp-m1",
+          "lp-motif-wire cam",
+          [
+            1623.9,
+            1406,
+            85.4,
+            26
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            1117.7,
+            1628.4,
+            711.3,
+            52
+          ]
+        ],
+        [
+          "auth",
+          "lp-auth-section",
+          [
+            0,
+            2716.9,
+            2560,
+            655
+          ]
+        ],
+        [
+          "lp-email",
+          null,
+          [
+            1427,
+            3005.9,
+            346,
+            40
+          ]
+        ],
+        [
+          "lp-password",
+          null,
+          [
+            1427,
+            3080.9,
+            346,
+            40
+          ]
+        ],
+        [
+          null,
+          "lp-footer",
+          [
+            0,
+            3371.9,
+            2560,
+            125
+          ]
+        ]
+      ],
+      "local": []
+    },
+    {
+      "name": "tablet",
+      "status": 200,
+      "viewport": [
+        768,
+        1024
+      ],
+      "controls": [
+        "broadcast.topology",
+        "Feedback",
+        "Sign In",
+        "Get Free Access",
+        "Open the Editor",
+        "Get Free Access",
+        "Skip — try it without an account",
+        "Sign In",
+        "Sign Up",
+        "you@broadcast.co",
+        "min. 6 characters",
+        "Sign In",
+        "Continue with Google",
+        "broadcast.topology",
+        "Feedback",
+        "Privacy",
+        "Terms",
+        "Advertise",
+        "Built by Jidan · Broadcast Engineer",
+        "Open Editor",
+        "Privacy Policy",
+        "Decline",
+        "Accept"
+      ],
+      "text": "broadcast.topology\nFeedback\nSign In\nGet Free Access\nLIVE\n/\n54 devices, 79 signal links mapped\nWire it. Read it. Ship the show.\n\nThe topology editor built for the engineers who wire the show. Real device ports, signal types, and orthogonal routing.\n\nO",
+      "structures": [
+        [
+          "root",
+          null,
+          [
+            0,
+            0,
+            768,
+            1024
+          ]
+        ],
+        [
+          null,
+          "lp-mock-svg",
+          [
+            21,
+            138.6,
+            726,
+            320
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            44.5,
+            1939.9,
+            306.9,
+            51.5
+          ]
+        ],
+        [
+          "lp-m1",
+          "lp-motif-wire cam",
+          [
+            155.7,
+            1952.8,
+            84.6,
+            25.7
+          ]
+        ],
+        [
+          null,
+          "lp-motif",
+          [
+            46.4,
+            2175.5,
+            675.2,
+            51.5
+          ]
+        ],
+        [
+          "auth",
+          "lp-auth-section",
+          [
+            0,
+            3505.7,
+            768,
+            655
+          ]
+        ],
+        [
+          "lp-email",
+          null,
+          [
+            367,
+            3794.7,
+            346,
+            40
+          ]
+        ],
+        [
+          "lp-password",
+          null,
+          [
+            367,
+            3869.7,
+            346,
+            40
+          ]
+        ],
+        [
+          null,
+          "lp-footer",
+          [
+            0,
+            4160.7,
+            768,
+            125
+          ]
+        ]
+      ],
+      "local": []
+    },
+    {
+      "name": "mobile",
+      "status": 200,
+      "viewport": [
+        393,
+        851
+      ],
+      "controls": [
+        "broadcast.topology",
+        "Open menu",
+        "Open the Editor",
+        "Get Free Access",
+        "Skip — try it without an account",
+        "Sign In",
+        "Sign Up",
+        "you@broadcast.co",
+        "min. 6 characters",
+        "Sign In",
+        "Continue with Google",
+        "broadcast.topology",
+        "Feedback",
+        "Privacy",
+        "Terms",
+        "Advertise",
+        "Built by Jidan · Broadcast Engineer",
+        "Open Editor",
+        "Privacy Policy",
+        "Decline",
+        "Accept"
+      ],
+      "text": "broadcast.topology\nLIVE\n/\n54 devices, 79 signal links mapped\nWire it. Read it. Ship the show.\n\nThe topology editor built for the engineers who wire the show. Real device ports, signal types, and orthogonal routing.\n\nOpen the Editor\nGet Free Access\nSi",
+      "structures": [
+        [
+          "root",
+          null,
+          [
+            0,
+            0,
+            393,
+            851
+          ]
+        ],
+        [
+          null,
+          "lp-mock-svg",
+          [
+            19,
+            130.4,
+            355,
+            320
+          ]
+        ],
+        [
+          "lp-m1",
+          "lp-motif-wire cam",
+          [
+            56.9,
+            2791.9,
+            91.1,
+            27.7
+          ]
+        ],
+        [
+          "auth",
+          "lp-auth-section",
+          [
+            0,
+            4599.5,
+            393,
+            833.9
+          ]
+        ],
+        [
+          "lp-email",
+          null,
+          [
+            45,
+            5091.4,
+            303,
+            40
+          ]
+        ],
+        [
+          "lp-password",
+          null,
+          [
+            45,
+            5166.4,
+            303,
+            40
+          ]
+        ],
+        [
+          null,
+          "lp-footer",
+          [
+            0,
+            5433.4,
+            393,
+            233
+          ]
+        ]
+      ],
+      "local": []
+    }
+  ]
+}

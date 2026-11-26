@@ -1,0 +1,518 @@
+{
+  "provenance": "Synthetic geometry authored for this independent offline study. Terminal points stand in for the tips of port stubs.",
+  "cases": [
+    {
+      "id": "A-basic",
+      "obstacles": [],
+      "links": [
+        {
+          "name": "horizontal",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "vertical",
+          "points": [
+            [
+              116,
+              24
+            ],
+            [
+              116,
+              148
+            ]
+          ]
+        },
+        {
+          "name": "diagonal",
+          "points": [
+            [
+              24,
+              40
+            ],
+            [
+              208,
+              116
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "B-obstacle",
+      "obstacles": [
+        [
+          92,
+          56,
+          152,
+          100
+        ]
+      ],
+      "links": [
+        {
+          "name": "around obstacle",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "C-dynamic",
+      "obstacles": [
+        [
+          84,
+          52,
+          148,
+          104
+        ]
+      ],
+      "links": [
+        {
+          "name": "original endpoints",
+          "points": [
+            [
+              28,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "moved destination",
+          "points": [
+            [
+              28,
+              80
+            ],
+            [
+              208,
+              32
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "D-parallel",
+      "obstacles": [
+        [
+          100,
+          68,
+          144,
+          104
+        ]
+      ],
+      "links": [
+        {
+          "name": "link 1",
+          "points": [
+            [
+              24,
+              60
+            ],
+            [
+              212,
+              60
+            ]
+          ]
+        },
+        {
+          "name": "link 2",
+          "points": [
+            [
+              24,
+              76
+            ],
+            [
+              212,
+              76
+            ]
+          ]
+        },
+        {
+          "name": "link 3",
+          "points": [
+            [
+              24,
+              92
+            ],
+            [
+              212,
+              92
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "E-production",
+      "obstacles": [
+        [
+          20,
+          20,
+          60,
+          40
+        ],
+        [
+          20,
+          58,
+          60,
+          78
+        ],
+        [
+          20,
+          96,
+          60,
+          116
+        ],
+        [
+          112,
+          50,
+          160,
+          94
+        ],
+        [
+          208,
+          18,
+          248,
+          42
+        ],
+        [
+          208,
+          76,
+          248,
+          104
+        ],
+        [
+          208,
+          124,
+          248,
+          144
+        ],
+        [
+          112,
+          130,
+          160,
+          154
+        ]
+      ],
+      "links": [
+        {
+          "name": "cam 1 - switcher",
+          "points": [
+            [
+              68,
+              32
+            ],
+            [
+              104,
+              60
+            ]
+          ]
+        },
+        {
+          "name": "cam 2 - switcher",
+          "points": [
+            [
+              68,
+              68
+            ],
+            [
+              104,
+              72
+            ]
+          ]
+        },
+        {
+          "name": "cam 3 - switcher",
+          "points": [
+            [
+              68,
+              104
+            ],
+            [
+              104,
+              84
+            ]
+          ]
+        },
+        {
+          "name": "switcher - monitor",
+          "points": [
+            [
+              168,
+              60
+            ],
+            [
+              200,
+              28
+            ]
+          ]
+        },
+        {
+          "name": "switcher - recorder",
+          "points": [
+            [
+              168,
+              72
+            ],
+            [
+              200,
+              88
+            ]
+          ]
+        },
+        {
+          "name": "switcher - encoder",
+          "points": [
+            [
+              168,
+              84
+            ],
+            [
+              200,
+              136
+            ]
+          ]
+        },
+        {
+          "name": "audio - encoder",
+          "points": [
+            [
+              168,
+              140
+            ],
+            [
+              200,
+              140
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        280,
+        184
+      ]
+    },
+    {
+      "id": "F-waypoint",
+      "obstacles": [
+        [
+          92,
+          56,
+          152,
+          100
+        ]
+      ],
+      "links": [
+        {
+          "name": "pinned route",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "destination moved, pin retained",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              124
+            ]
+          ]
+        },
+        {
+          "name": "waypoint inside obstacle",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              80
+            ],
+            [
+              208,
+              124
+            ]
+          ],
+          "reachable": false
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "G-difficult",
+      "obstacles": [
+        [
+          96,
+          0,
+          144,
+          64
+        ],
+        [
+          96,
+          72,
+          144,
+          168
+        ]
+      ],
+      "links": [
+        {
+          "name": "clearance closes gap",
+          "points": [
+            [
+              24,
+              68
+            ],
+            [
+              216,
+              68
+            ]
+          ],
+          "reachable": false
+        },
+        {
+          "name": "reversed endpoints, same side",
+          "points": [
+            [
+              88,
+              116
+            ],
+            [
+              24,
+              44
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    },
+    {
+      "id": "G-overlap",
+      "obstacles": [
+        [
+          88,
+          48,
+          144,
+          96
+        ],
+        [
+          124,
+          76,
+          160,
+          124
+        ]
+      ],
+      "links": [
+        {
+          "name": "detour from overlapping obstacles",
+          "points": [
+            [
+              24,
+              88
+            ],
+            [
+              216,
+              88
+            ]
+          ]
+        },
+        {
+          "name": "endpoint covered",
+          "points": [
+            [
+              100,
+              80
+            ],
+            [
+              212,
+              80
+            ]
+          ],
+          "reachable": false
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ]
+    }
+  ]
+}

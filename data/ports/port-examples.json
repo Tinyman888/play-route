@@ -1,0 +1,41 @@
+{
+  "classification": "Synthetic. A physical connector can expose several capability IDs.",
+  "ports": [
+    {
+      "key": "net",
+      "name": "Network A",
+      "direction": "bidirectional",
+      "connector": "RJ45",
+      "side": "left",
+      "order": 1,
+      "capabilityIds": [
+        "dante",
+        "aes67",
+        "ethernet"
+      ]
+    },
+    {
+      "key": "output-1",
+      "name": "SDI output 1",
+      "direction": "output",
+      "connector": "BNC",
+      "side": "right",
+      "order": 0,
+      "capabilityIds": [
+        "sdi3g"
+      ]
+    },
+    {
+      "key": "hdmi-in",
+      "name": "HDMI in",
+      "direction": "input",
+      "connector": "HDMI",
+      "side": "left",
+      "order": 0,
+      "capabilityIds": [
+        "hdmi"
+      ],
+      "inputLimit": 1
+    }
+  ]
+}

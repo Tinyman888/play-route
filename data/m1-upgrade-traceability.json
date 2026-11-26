@@ -1,0 +1,1092 @@
+{
+  "schemaVersion": 1,
+  "originalRequirementCount": 101,
+  "included": [
+    {
+      "id": "UI-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Fresh profile opens a canvas in two clicks or fewer. Reopen from Recent and compare project ID and title. Deny storage and check the persistence warning.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "UI-002",
+      "originalMilestone": null,
+      "stage": "Unscheduled",
+      "status": "excluded",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Record app requests in a fresh guest session. Observe zero analytics requests, analytics storage keys or banner blocking the workspace.",
+      "evidence": "Product foundation",
+      "limitation": "Preserved from the independent specification."
+    },
+    {
+      "id": "UI-003",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "implemented",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open each link from desktop and phone without sign-in. Return and confirm the current project ID and selected page persist.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md",
+      "limitation": "Coverage is limited to shipped local behavior."
+    },
+    {
+      "id": "UI-004",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Enter category and text, cancel a discard, then close and restore focus to Feedback without sending.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "UI-005",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Simulate timeout then retry. Exactly one support record exists and payload has only confirmed fields. Invalid address stays local.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "UI-006",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Keyboard-select each mode, observe correct visual mode and checked state, and assert zero project revisions created.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "UI-007",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Restart in Dark and compare first rendered frame. Change simulated OS palette and verify only System follows it.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "UI-008",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "At 390 CSS px, open and dismiss by Escape and touch. Tab reaches every link and no horizontal page scroll appears.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "UI-009",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "At 390, 768 and 1440 CSS px, add a node, connect by tap or keyboard, inspect a cable and change pages without clipping or losing edits.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "UI-010",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Rename event, switch pages, reload and reopen by project ID. Assert one change in history and no revision on Escape.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "AUTH-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "In a signed-out browser open and edit a draft with zero auth calls. After M2 caching, repeat offline and export the project.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "AUTH-002",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Navigate Home → Sign in → Create account → Back. Assert safe route recovery and ignore an external return URL.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-003",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "With an unsaved cable preview, open and cancel sign-in. Committed graph remains intact. On success, prompt before uploading a guest draft.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-004",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "In the test provider, verify pending → verified → signed-in. Fail wrong-password and unverified login, preserve draft and return intent.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-005",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Run consent success, cancel and absent-config cases with an isolated test client. Assert one entry and correct return to the initial draft.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-006",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Two tabs sign out from one. Other tab pauses sync promptly and reopening cannot display the previous account cloud list.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-007",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Complete reset once, reject token reuse, and confirm old password fails. Compare nonexistent-account and existing-account responses.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "AUTH-008",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Copy two drafts, interrupt after first, retry and observe exactly two cloud projects and two intact local originals.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open fresh browser, inspect zero nodes and cables, switch away and reload to the same project ID, then add one device.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PROJECT-002",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Set a 120-character Unicode title and reopen locally and from portable export. Invalid 121 characters preserve old title.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PROJECT-003",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Create Page 2 from Page 1, enter data on both, switch back and confirm each scene and viewport remain intact.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PROJECT-004",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Reorder with keyboard, duplicate a connected page, reject last-page delete, then undo another page's deletion and compare its elements and portal links.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-005",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open menu by keyboard and pointer, verify actions available for guest and viewer, and dismiss without resetting workspace.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PROJECT-006",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Create/edit two drafts and reopen each. Cancel Clear, then confirm and undo. No cross-project state changes.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-007",
+      "originalMilestone": "M2",
+      "stage": "M1 / M1.3",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Read v1/v2 and preserve valid graph through v3 export/import.",
+      "evidence": "editor.spec and custom-equipment.test",
+      "limitation": "Imported projects intentionally receive a new project ID."
+    },
+    {
+      "id": "PROJECT-008",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "As two accounts, test role matrix and 101-item pagination without duplicates. Trash and restore preserve diagrams, permanent delete removes viewer access.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-009",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Kill browser after commit and restore last committed revision. Inject quota error and export the in-memory draft. Confirm failure never shows Saved.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PROJECT-010",
+      "originalMilestone": "M2",
+      "stage": "M1 / M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Local preview and recovery run without remote requests.",
+      "evidence": "editor.spec and device-builder.spec",
+      "limitation": "Installable cache and service worker remain pending."
+    },
+    {
+      "id": "PROJECT-011",
+      "originalMilestone": "M2",
+      "stage": "M1 / M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Local revision conflicts warn without overwriting and local viewport restores.",
+      "evidence": "editor.spec and custom-equipment.test",
+      "limitation": "Live updates across open tabs remain pending."
+    },
+    {
+      "id": "PROJECT-012",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Race two clients on one base revision. A single winner advances, no duplicate after lost response, and rejected device edits remain recoverable.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Place cards near four world quadrants and verify exact world positions after zoom, save and reopen. Blank canvas has finite view transform.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "CANVAS-002",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Pan 200 CSS px in test at two scales, touch-pan while inspector open and verify devices' world positions are unchanged.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "CANVAS-003",
+      "originalMilestone": "M1",
+      "stage": "M1.1",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Fit and interruptible camera transitions.",
+      "evidence": "editor.spec and motion recording",
+      "limitation": "Headless timings vary with measure and density."
+    },
+    {
+      "id": "CANVAS-004",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Run world → screen → world property tests at both zoom limits and DPR 1 and 2. Focal anchor drifts at most 1 CSS px absent a clamp.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "CANVAS-005",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Place a far-off device and confirm it appears in minimap before panning. View rectangle stays aligned after zoom and resize.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-006",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Center on an offscreen card via click and keyboard. Hide minimap, reload, show again and compare world bounds and zoom.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-007",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Compact, Connected and Full on equipment, page through large banks without graph changes.",
+      "evidence": "hardware.spec and 16–18 screenshot series",
+      "limitation": "No global density toggle. Per-node display settings reset on reload."
+    },
+    {
+      "id": "CANVAS-008",
+      "originalMilestone": "M2",
+      "stage": "M1.1",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "14px port snap and compatibility feedback.",
+      "evidence": "motion.spec and 05-magnetic-snap.png",
+      "limitation": "Grid/device resize and layout preview remain outside this release."
+    },
+    {
+      "id": "CANVAS-009",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "On branch plus cycle fixture, preview twice yields same coordinates and moved-count. Locked devices unchanged, accept commits exactly one revision.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-010",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Marquee three nodes including one locked. Move, now two share identical delta, then cancel a second move and verify unchanged document.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-011",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Keyboard-align three cards and bring one label front; assert expected coordinates and one undo per command. Viewer has inspection actions only.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "CANVAS-012",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Start Connect, change page and assert draft cancelled. Create one edge by keyboard and assert a single graph operation.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "NODE-001",
+      "originalMilestone": "M2",
+      "stage": "M1.3",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Build a synthetic switcher with 22 physical interfaces and reuse it.",
+      "evidence": "device-builder.spec and custom-equipment.test",
+      "limitation": "Technical notes are free form."
+    },
+    {
+      "id": "NODE-002",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Put a node at negative world coordinates then drag. Compare wire anchors every sampled frame. Release adds one history entry; Escape adds zero.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "NODE-003",
+      "originalMilestone": "M2",
+      "stage": "M1.2–M1.3",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Inspect, rename, reconfigure and remove safely.",
+      "evidence": "editor.spec, hardware.spec and device-builder.spec",
+      "limitation": "Hardware edits use explicit impact review."
+    },
+    {
+      "id": "NODE-004",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Copy two connected devices and one external cable; paste yields two nodes and internal cable with new IDs. Undo removes only pasted subgraph.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "NODE-005",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Collapsing port groups in Inspector and compact equipment mode.",
+      "evidence": "hardware.spec and catalog recording",
+      "limitation": "Device grouping and locking remain deferred."
+    },
+    {
+      "id": "PORT-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Wire one HDMI fixture by mouse, touch and keyboard in independent sessions. Cancel a draft and verify zero new cables or history entries.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PORT-002",
+      "originalMilestone": "M2",
+      "stage": "M1.3",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Edit a port alias or change groups in a template, then apply an explicit revision.",
+      "evidence": "hardware.spec and device-builder.spec",
+      "limitation": "Only listed configuration paths create project-level edits."
+    },
+    {
+      "id": "PORT-003",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Calculate expected anchors on all four sides with non-grid bounds. At 10%, 100% and 400% maximum deviation is 1 CSS px.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "PORT-004",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Physical occupancy and shared channel limits use the graph.",
+      "evidence": "hardware.test",
+      "limitation": "Advanced resource and transport allocations remain outside this release."
+    },
+    {
+      "id": "PORT-005",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Test each invalid pair and self endpoint, then build a three-device cycle. Validation warns and trace visits each directed arc at most once.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "SIGNAL-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Using mixed fixtures, filter Video and Audio independently. Graph checksum stays stable and contrast checks pass in both themes.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "SIGNAL-002",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Fill an input, mute a logical layer, then open its warning and jump to exact element. Correct it and assert its warning disappears.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SIGNAL-003",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Reject HDMI→BNC and SDI→reference despite common BNC; accept common rates only; run explicit adapter fixture to verify role correctness.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "SIGNAL-004",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Parameterized table includes allowed, capacity, mismatch, unknown and cycle cases. Mouse, keyboard and import use the same code or explicitly documented legacy handling.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "EDGE-001",
+      "originalMilestone": "M1",
+      "stage": "M1 regression",
+      "status": "verified",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Create two independent links, inspect endpoints and status and refresh. Each link has a stable ID and exactly one add command.",
+      "evidence": "40_M1_ENGINEERING_AND_TESTS.md / packaged regression suite",
+      "limitation": "See baseline test scope and related upgrade items."
+    },
+    {
+      "id": "EDGE-002",
+      "originalMilestone": "M2",
+      "stage": "M1.2–M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Delete a cable, undo or remap it explicitly during a device upgrade.",
+      "evidence": "hardware.spec and device-builder.spec",
+      "limitation": "No dedicated direct cable drag-to-reconnect workflow."
+    },
+    {
+      "id": "EDGE-003",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open Trace from a selected port, switch direction and close by Escape. Focus returns to originating item and graph revision remains identical.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EDGE-004",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Multicamera fixture reaches intended monitor and recorder for configured program arc; a loop closes once, an unknown switch stops, and off-page jump lands on pair.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-001",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Re-run each A–G case with permuted input order 100 times. Confirm identical route digest and valid anchor and axis checks.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-002",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "For obstacle and reversed port fixtures, verify each segment against inflated rectangles and allow exactly the local endpoint exemptions.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-003",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Move an unrelated obstacle through a wire at 100 nodes/150 links. Confirm it reroutes, unaffected IDs digest unchanged and late jobs are discarded.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-004",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Drag a horizontal span and confirm stored horizontal constraint. Keyboard nudges 1 DU or grid snap. Escape leaves saved intent unchanged.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-005",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Route eight links through a corridor with capacity six. Detect two unresolved lanes or legal detours, no hidden overlap. Repeat with added room and verify minimum gap.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-006",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Add two pins, move endpoint and reload. Confirm both unchanged. Cover a pin with a device, see explicit conflict, Undo returns to routed.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "ROUTE-007",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Use enclosed endpoint, blocked pin, overlapping geometry and work limit cases. Each returns the expected reason, app remains interactive, no normal cable implied.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "LIBRARY-001",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Search, filters, shortlist and keyboard access over local inventory.",
+      "evidence": "hardware.spec and catalog recording",
+      "limitation": "No reference catalog dependency."
+    },
+    {
+      "id": "LIBRARY-002",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "The bundled catalog is available locally and never waits on vendor pages.",
+      "evidence": "device-builder.spec and source register",
+      "limitation": "Remote cache, async sync and retry states are pending."
+    },
+    {
+      "id": "LIBRARY-003",
+      "originalMilestone": "M4",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "28 model profiles with port-level sources across initial manufacturers.",
+      "evidence": "hardware.test and manufacturer source register",
+      "limitation": "Additional published models in the documented backlog."
+    },
+    {
+      "id": "LIBRARY-004",
+      "originalMilestone": "M2",
+      "stage": "M1.2",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Inspect profile by model before placing it.",
+      "evidence": "hardware.spec and catalog recording",
+      "limitation": "Vendor drawings referenced by source, not bundled."
+    },
+    {
+      "id": "LIBRARY-005",
+      "originalMilestone": "M2",
+      "stage": "M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Create or duplicate a template from My Equipment or a manufacturer profile.",
+      "evidence": "device-builder.spec and custom-equipment.test",
+      "limitation": "Direct saving of an existing canvas instance as a separate profile is pending."
+    },
+    {
+      "id": "EXPORT-001",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open via toolbar and command palette with selection and no selection. Change export settings and confirm viewport and project remain identical.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EXPORT-002",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Export same revision at 50 and 200% zoom, compare crop and graph path coordinates. Validate PDF paper, text, embedded fonts and PNG alpha at specified resolution.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EXPORT-003",
+      "originalMilestone": "M2",
+      "stage": "M1 / M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Portable project and hardware profile JSON.",
+      "evidence": "editor.spec and device-builder.spec",
+      "limitation": "Standalone SVG is pending."
+    },
+    {
+      "id": "EXPORT-004",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "On empty project each report count is zero, then one cable adds exactly expected schedule, patch and label rows.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EXPORT-005",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Multicamera bundle yields five cable schedule rows and expected patch rows, with two label ends per physical link. BOM counts sum to six devices. Compare PDF and CSV record IDs.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHARE-001",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open guest Share, dismiss and compare draft. Export local file. Sign in and verify link exists only after consent in share dialog.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHARE-002",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Open viewer signed out, inspect allowed page and trace. Confirm hidden page and private note absent from response; no edit create routes available in role.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHARE-003",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Create live and pinned links, update source revision, compare outputs, revoke, then observe viewer invalidated within 60 s while online. Test expired unavailability.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHORTCUT-001",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Compare configured help entries with command registry on Windows and macOS simulations. Verify Undo tooltip first-run and focus behavior.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHORTCUT-002",
+      "originalMilestone": "M2",
+      "stage": "M1 / M1.3",
+      "status": "verified",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Undo/redo restores cable changes and hardware edit together.",
+      "evidence": "editor.spec and device-builder.spec",
+      "limitation": "History is per session."
+    },
+    {
+      "id": "SHORTCUT-003",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Use each shortcut in canvas, text input, dialog and viewer contexts. Assert exact selection or graph change only where allowed by focus and mode.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHORTCUT-004",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Nudge locked and unlocked selected nodes and compare coordinates. Repeat Arrow for one logical undo. Navigate port list without moving node.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PORT-006",
+      "originalMilestone": "M4",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Select supported DeckLink input and output modes without duplicating connectors.",
+      "evidence": "hardware.spec and hardware.test",
+      "limitation": "Paired DeckLink driver profiles remain unverified."
+    },
+    {
+      "id": "PORT-007",
+      "originalMilestone": "M4",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Record multiple GPUs and DeckLink cards and audio as installed hardware.",
+      "evidence": "hardware.spec and hardware.test",
+      "limitation": "Generic modular chassis and physical slot constraints are pending."
+    },
+    {
+      "id": "SIGNAL-005",
+      "originalMilestone": "M3",
+      "stage": "M1.2–M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Logical or reference ports are represented separately from patchable sockets.",
+      "evidence": "hardware.test and custom-equipment.test",
+      "limitation": "No logical flow carriage engine."
+    },
+    {
+      "id": "SIGNAL-006",
+      "originalMilestone": "M4",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Reviewed sync/tally/timecode interfaces use named signal profiles.",
+      "evidence": "hardware.test and manufacturer registry",
+      "limitation": "Model-specific format, voltage and timing checks remain unverified."
+    },
+    {
+      "id": "SIGNAL-007",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Bind three 300 Mbps flows on 1 Gbps path and see >80% warning; unknown bitrate shows incomplete estimate and never counted as zero. Viewer payload excludes address fields.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SIGNAL-008",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Wire two panel sides, trace across one mapped pair, add patch under declared normal mode and see expected changed trace; reports count the physical cables individually.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EDGE-005",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Number ten edges, undo and redo, duplicate a subset and export. Unique numbers remain, all edited lengths retain units and both endpoint labels match schedule IDs.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EDGE-006",
+      "originalMilestone": "M3",
+      "stage": "M1.2–M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Profile snapshots can carry fixed/assignable internal relation metadata.",
+      "evidence": "equipment schema and custom-equipment.test",
+      "limitation": "Manufacturer crosspoint editing and multi-device trace are deferred."
+    },
+    {
+      "id": "EDGE-007",
+      "originalMilestone": "M3",
+      "stage": "M3",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Create source on page A and sink on page B. Trace jumps pages, schedule counts each real cable once, delete with confirmation and Undo restores pair.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EDGE-008",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Verify a cable, repatch it and check previous verification preserved in audit while current status changes. Filter issues without altering graph routes.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-013",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Save three revisions, restore first and assert monotonic revision and preservation of later history. Live link moves, pinned link stays.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "PROJECT-014",
+      "originalMilestone": "M4",
+      "stage": "M1.2",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Built-in Control Room 11-device independent fixture.",
+      "evidence": "device-builder.spec",
+      "limitation": "General project template management remains pending."
+    },
+    {
+      "id": "CANVAS-013",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Export a mixed annotation fixture. Verify z-order, legend and scope at two zooms. A regular zone never reroutes; enabling block status does.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "LIBRARY-006",
+      "originalMilestone": "M4",
+      "stage": "M1.2–M1.3",
+      "status": "partially-implemented",
+      "ownerBasis": "M1 upgrade instruction",
+      "scope": "Version snapshots, profile file validation and explicit instance upgrade.",
+      "evidence": "device-builder.spec and custom-equipment.test",
+      "limitation": "Central publisher workflow and cross-version migration history are pending."
+    },
+    {
+      "id": "EXPORT-006",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Print model 2×4 grid, measure cell pitch within 0.5 mm in PDF points, verify label IDs and front/back endpoint text.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "EXPORT-007",
+      "originalMilestone": "M4",
+      "stage": "M4",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "Fixture with bound and unbound flows yields expected paths, status and units. Export shared variant and confirm sensitive fields absent.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "SHARE-004",
+      "originalMilestone": "M6",
+      "stage": "M6",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "With owner, editor, viewer and unrelated test users, validate read/write/share/role matrix. Revoke editor and verify subsequent save denied and local fork recoverable.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    },
+    {
+      "id": "UI-011",
+      "originalMilestone": "M2",
+      "stage": "M2",
+      "status": "deferred",
+      "ownerBasis": "Approved independent requirements",
+      "scope": "At phone and desktop sizes, run Add Device via keyboard search and open help offline. Viewer cannot find a mutating command as available.",
+      "evidence": "Original approved roadmap",
+      "limitation": "Not in this authorized preview."
+    }
+  ],
+  "additionalUpgradeRequirements": [
+    {
+      "id": "MOTION-001",
+      "stage": "M1.1",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Animate selected modeled cable direction and respect reduced motion.",
+      "evidence": "motion.spec and recording 01",
+      "limitation": "Simultaneous animation limited to selected cable."
+    },
+    {
+      "id": "MOTION-002",
+      "stage": "M1.1",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Persist individual motion, glow and Focus controls.",
+      "evidence": "motion.spec and 03-motion-settings.png",
+      "limitation": "OS Reduced Motion overrides local settings."
+    },
+    {
+      "id": "MOTION-003",
+      "stage": "M1.1",
+      "status": "partially-implemented",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Stage motion for invalid feedback, node placement, movement, fit and removal.",
+      "evidence": "editor.spec and recording 01",
+      "limitation": "Full visual regression, camera interruption and overlap keyboard behavior have limited coverage."
+    },
+    {
+      "id": "MAPPING-001",
+      "stage": "M1.2",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Derive live Source/Destination labels directly on nodes and in Inspector.",
+      "evidence": "hardware.spec and Control Room fixture",
+      "limitation": "First mapped endpoint plus count on canvas when a socket has multiple endpoints."
+    },
+    {
+      "id": "MAPPING-002",
+      "stage": "M1.2",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Click a mapping to reveal and highlight its exact connected endpoint and cable.",
+      "evidence": "hardware.spec, device-builder.spec, 02-focus-pulse-and-locate.png",
+      "limitation": "The port location navigates the planned graph."
+    },
+    {
+      "id": "PROFILE-001",
+      "stage": "M1.3",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Export, securely parse, preview and save standalone hardware profiles.",
+      "evidence": "device-builder.spec and custom-equipment.test",
+      "limitation": "No automatic merge on identity/name collision."
+    },
+    {
+      "id": "PROFILE-002",
+      "stage": "M1.3",
+      "status": "verified",
+      "ownerBasis": "Master Product Upgrade M1.1 + M1.2 + M1.3",
+      "scope": "Confirm remap or explicit disconnection before applying incompatible hardware changes.",
+      "evidence": "hardware.spec and device-builder.spec",
+      "limitation": "Remap choices are validated against existing graph."
+    }
+  ],
+  "reviewGate": "M1 UPGRADE APPROVED. BEGIN M2."
+}

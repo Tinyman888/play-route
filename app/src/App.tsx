@@ -1,0 +1,539 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Sun, Undo2, Upload, Workflow, X } from 'lucide-react';
+import productConfig from './product-config.json';
+import { catalog, newDevice, type Template } from './domain/catalog';
+import { deviceSize } from './domain/geometry';
+import { demoProject, downloadProject, fromFile } from './domain/portable';
+import { validateLink, type Command } from './domain/commands';
+import { domains, endpointPort, sameEndpoint, signals, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
+import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
+import { deriveMapping, type Mapping } from './domain/mapping';
+import { defaultDisplayMode, projectPorts } from './domain/port-view';
+import type { DisplayMode } from './domain/hardware';
+import { PortNoteEditor } from './ui/AnnotationDialogs';
+import { standaloneAudio } from './domain/workstation';
+import { HardwareDetail } from './ui/HardwareDetail';
+import { WorkstationBuilder } from './ui/WorkstationBuilder';
+import { DeviceImpact } from './ui/DeviceImpact';
+import { DeviceBuilder } from './ui/DeviceBuilder';
+import { customCopy, readEquipment } from './domain/custom-equipment';
+import { productionDemo } from './domain/production-demo';
+import { esportsDemo } from './domain/esports-demo';
+import { usePlayRoute } from './store';
+import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
+import { Equipment } from './ui/Equipment';
+import { Inspector, type Selection } from './ui/Inspector';
+import { Modal, Popover } from './ui/primitives';
+import { MotionControls, useMotion } from './motion';
+
+const identity = productConfig.identity;
+const themes: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const policies = {
+  motion: { title: 'Motion & Visual Effects', paragraphs: [] },
+  help: { title: 'Play Route help', paragraphs: [
+    'Choose a library item and click the canvas to place it. Use the plus beside a template to add it at the center. Drag a card header to move it.',
+    'Select an output port and then an input. The editor explains mismatched ports. Press Escape to cancel an action. On a small screen, tap Choose port for a list of destinations.',
+    'Scroll or pinch to zoom. Drag the background or hold Space to pan. Use Fit to see the full diagram. V selects, C connects and H pans.',
+    'Projects save in this browser at this local address. Use Project → Download project for a portable backup. Import opens a separate copy.',
+  ] },
+  privacy: { title: 'Privacy in this preview', paragraphs: [
+    'The M1 preview runs locally. It stores your project and view in this browser using IndexedDB, and your theme preference in local storage.',
+    'The preview has no account, cloud synchronization or optional telemetry. A backup is a file that you choose to download. Browser data clearing can remove locally stored projects.',
+  ] },
+  terms: { title: 'M1 preview terms', paragraphs: [
+    'This preview is for the product review. Generic templates are planning examples. Confirm equipment models, ports and site constraints before using any diagram for installation.',
+    'The cable display is a preview. It does not calculate physical clearance or certify a route. Keep a JSON backup of work you wish to retain.',
+  ] },
+};
+type Policy = keyof typeof policies;
+type Notify = (message: string, kind?: 'info' | 'error') => void;
+const nav = (projectId?: string, viewer = false) => {
+  window.location.hash = projectId ? '#/project/' + encodeURIComponent(projectId) + (viewer ? '/view' : '') : '#/';
+};
+function listenHash(callback: () => void) {
+  window.addEventListener('hashchange', callback);
+  return () => window.removeEventListener('hashchange', callback);
+}
+function getHash() { return window.location.hash; }
+
+function ThemeMenu() {
+  const theme = usePlayRoute(state => state.theme);
+  const setTheme = usePlayRoute(state => state.setTheme);
+  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
+  return <Popover label="Appearance" alignment="right" button={<><Icon size={16}/><span className="theme-text">{themes[theme]}</span><ChevronDown size={13}/></>}>
+    {close => <div role="radiogroup" aria-label="Color theme">
+      {(Object.keys(themes) as Theme[]).map(key => {
+        const Glyph = key === 'dark' ? Moon : key === 'light' ? Sun : Monitor;
+        return <button className="menu-row" role="radio" aria-checked={theme === key} key={key} onClick={() => { setTheme(key); close(); }}>
+          <Glyph size={16}/>{themes[key]}{theme === key && <Check size={15} className="last"/>}
+        </button>;
+      })}
+    </div>}
+  </Popover>;
+}
+
+function Header({ project, status, showPolicy, rename }: { project?: Project; status?: string; showPolicy: (policy: Policy) => void; rename?: () => void }) {
+  return <header className="topbar">
+    <a href="#/" className="brand" aria-label="Play Route home"><img src="./mark.svg" alt="" width="34" height="34"/>
+      <span><strong>{identity.productName}</strong><small>by {identity.parentBrand}</small></span>
+    </a>
+    {project && <div className="header-project"><span/>
+      {rename ? <button className="header-title" onClick={rename} title="Rename project" aria-label="Edit project title"><Folder size={15}/><span>{project.title}</span><Pencil size={13}/></button>
+        : <div className="header-title"><Folder size={15}/><span>{project.title}</span></div>}</div>}
+    <div className="topbar-end">
+      {status && <span data-save={status} className={'save-status ' + (status === 'Memory only' ? 'warn' : '')} role="status"><i/>{status}</span>}
+      <ThemeMenu/>
+      <button className="icon-button button tool" title="Motion & Visual Effects" aria-label="Motion & Visual Effects" onClick={() => showPolicy('motion')}><Workflow size={17}/></button>
+      <div className="top-help"><button className="icon-button button tool" aria-label="Help" title="Help" onClick={() => showPolicy('help')}><CircleHelp size={19}/></button></div>
+      {!project && <div className="phone-nav"><Popover label="Menu" alignment="right" button={<><Menu size={18}/><span>Menu</span></>}>
+        {close => (Object.entries(policies) as [Policy, (typeof policies)[Policy]][]).map(([key, policy]) =>
+          <button key={key} className="menu-row" onClick={() => { close(); showPolicy(key); }}><span>{policy.title}</span></button>)}
+      </Popover></div>}
+    </div>
+  </header>;
+}
+
+function Home({ projects, create, demo, hardwareDemo, esports, upload, showPolicy, missing }: {
+  projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; esports:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
+}) {
+  const sorted = [...projects].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return <main className="home">
+    <div className="home-inner">
+      {missing && <div className="home-warning" role="alert">This local project was not found. Open a project below or import its backup.</div>}
+      <div className="home-intro">
+        <div className="home-copy"><span className="home-context"><i/> LOCAL WORKSPACE</span>
+          <h1>Plan your<br/>signal flow.</h1>
+          <p>Build a broadcast diagram with equipment, ports, and cable connections. Your work saves in this browser.</p>
+          <div className="row"><button className="button primary" onClick={create}><Plus size={18}/> New project</button>
+            <button className="button secondary" onClick={upload}><Upload size={16}/> Import project</button></div>
+          <div className="row sample-actions"><button className="button tool hardware-demo" onClick={hardwareDemo}><Workflow size={16}/> Open Control Room sample <ArrowRight size={14}/></button>
+            <button className="button tool hardware-demo" onClick={esports}><Workflow size={16}/> Open Esports Lab sample <ArrowRight size={14}/></button></div>
+        </div>
+        <button className="sample-preview" onClick={demo}>
+          <div className="sample-canvas" aria-hidden="true">
+            <div className="sample-line a"/><div className="sample-line b"/><div className="sample-line c"/>
+            <div className="sample-node a"><Box size={17}/><span>CAM 01</span></div>
+            <div className="sample-node b"><Box size={17}/><span>CAM 02</span></div>
+            <div className="sample-node c"><Workflow size={18}/><span>SW 01</span></div>
+            <div className="sample-node d"><Monitor size={17}/><span>MON 01</span></div>
+          </div>
+          <div className="sample-footer"><span><strong>Studio A sample</strong><small>6 devices · 5 cables</small></span><span>Open sample <ArrowRight size={16}/></span></div>
+        </button>
+      </div>
+      <section className="recent"><div className="recent-title"><h2><Folder size={20}/> Local projects</h2><span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span></div>
+        {sorted.length ? <div className="recent-list">{sorted.map(project => <button key={project.id} className="recent-item" onClick={() => nav(project.id)}>
+          <FolderOpen size={18}/><strong>{project.title}</strong><span>{project.pages.length} {project.pages.length === 1 ? 'page' : 'pages'}</span>
+          <span><Clock3 size={14}/>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(project.updatedAt))}</span><ArrowRight size={16}/>
+        </button>)}</div> : <p className="recent-empty">Start a new project or open the sample to explore the editor.</p>}
+      </section>
+      <footer className="home-footer"><span>Play Route by PlayMedia</span><div><button onClick={() => showPolicy('help')}>Help</button><button onClick={() => showPolicy('privacy')}>Privacy</button><button onClick={() => showPolicy('terms')}>Preview terms</button></div></footer>
+    </div>
+  </main>;
+}
+
+function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: () => void; onSubmit: (name: string) => void }) {
+  const [text, setText] = useState(title);
+  const [error, setError] = useState('');
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    try { onSubmit(text); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not rename project.'); }
+  }
+  return <Modal title="Rename project" close={onClose}>
+    <form className="modal-content" onSubmit={submit}>
+      <label className="field">Project title<input autoFocus value={text} aria-invalid={!!error} onChange={event => { setText(event.target.value); setError(''); }} /></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <footer className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" type="submit">Save title</button></footer>
+    </form>
+  </Modal>;
+}
+
+type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
+
+function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify }: {
+  project: Project; viewer: boolean; openDemo: () => void; create: () => void; upload: () => void; showPolicy: (policy: Policy) => void; notify: Notify;
+}) {
+  const workspace = usePlayRoute(state => state.workspace);
+  const commit = usePlayRoute(state => state.command);
+  const choosePage = usePlayRoute(state => state.choosePage);
+  const storeView = usePlayRoute(state => state.view);
+  const present=usePlayRoute(state=>state.present);
+  const status = usePlayRoute(state => state.badges[project.id]);
+  const detail = usePlayRoute(state => state.failures[project.id]);
+  const history = usePlayRoute(state => state.history[project.id]);
+  const personal=usePlayRoute(state=>state.equipment);
+  const projects=usePlayRoute(state=>state.projects);
+  const writeEquipment=usePlayRoute(state=>state.writeEquipment);
+  const rewind = usePlayRoute(state => state.rewind);
+  const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
+  const [selection, select] = useState<Selection>(null);
+  const [mode, setMode] = useState<Mode>('select');
+  const [source, setSource] = useState<Endpoint | null>(null);
+  const [invalidPort, setInvalidPort] = useState<Endpoint | null>(null);
+  const [placing, setPlacing] = useState<Template | HardwareProfile | null>(null);
+  const [profile, setProfile] = useState<HardwareProfile|null>(null);
+  const [buildWorkstation,setBuildWorkstation]=useState<Device|'new'|null>(null);
+  const [editHardware,setEditHardware]=useState<Device|null>(null);
+  const [builder,setBuilder]=useState<{initial?:HardwareProfile; editing?:boolean; importing?:boolean}|null>(null);
+  const importEquipment=useRef<HTMLInputElement>(null);
+  const [impact,setImpact]=useState<{before:Device; device:Device}|null>(null);
+  const [located,setLocated]=useState<Endpoint|null>(null);
+  const [note,setNote]=useState<Endpoint|null>(null);
+  const localPresentation=workspace.presentation?.[project.id];
+  const layouts=useMemo(()=>({...project.presentation?.modes,...localPresentation?.modes}),[project.presentation?.modes,localPresentation?.modes]);
+  const showCableLabels=localPresentation?.cableLabels??project.presentation?.cableLabels??true;
+  const mapping=useMemo(()=>deriveMapping(page),[page]);
+  const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
+    const preferred=layouts[device.id];
+    const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
+    return {...device,projection:projectPorts(device,display,mapping,located??source)};
+  })}),[page,layouts,mapping,located,source]);
+  const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
+  const [space, setSpace] = useState(false);
+  const [vis, setVis] = useState<ReadonlySet<Domain>>(() => new Set(Object.keys(domains) as Domain[]));
+  const [rename, setRename] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [choice, setChoice] = useState<LinkChoice | null>(null);
+  const [removal, setRemoval] = useState<NonNullable<Selection> | null>(null);
+  const canvasApi = useRef<CanvasApi>(null);
+  const small = () => window.matchMedia('(max-width: 1050px)').matches;
+  const badge = viewer ? 'Read-only preview' : status === 'saving' ? 'Saving…' : status === 'memory' ? 'Memory only' : 'Saved locally';
+
+  useEffect(() => {
+    if (!drawer || !window.matchMedia('(max-width: 1050px)').matches) return;
+    const previous = document.activeElement;
+    const panel = document.querySelector('.side-panel.is-open');
+    panel?.querySelector<HTMLButtonElement>('.drawer-close')?.focus();
+    return () => {
+      if (panel?.contains(document.activeElement) && previous instanceof HTMLElement) previous.focus();
+    };
+  }, [drawer]);
+
+  function command(action: Command) {
+    if (viewer) return project;
+    return commit(project.id, action);
+  }
+  function switchPage(target: Page) {
+    canvasApi.current?.cancelDrag();
+    setSource(null);
+    setPlacing(null);
+    select(null);
+    setPicker(false);
+    setChoice(null);
+    setLocated(null);
+    setNote(null);
+    setDrawer(null);
+    choosePage(project.id, target.id);
+  }
+  function tellError(error: unknown) { notify(error instanceof Error ? error.message : 'The action could not be completed.', 'error'); }
+  function saveFile() { try { downloadProject({...project,presentation:{modes:layouts,cableLabels:showCableLabels}}); } catch (error) { tellError(error); } }
+  function selectItem(value: Selection) {
+    setLocated(null);
+    select(value);
+    if (value && small() && !source) setDrawer('inspector');
+  }
+  function cancelAction() {
+    canvasApi.current?.cancelDrag();
+    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);
+  }
+  function chooseMode(next: Mode) {
+    if (viewer && next === 'connect') return;
+    cancelAction();
+    setMode(next);
+  }
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      const target = event.target as HTMLElement | null;
+      if (event.key === 'Escape') {
+        if (source || placing) cancelAction();
+        else { canvasApi.current?.cancelDrag(); setDrawer(null); }
+        return;
+      }
+      if (target?.closest('input,textarea,select,[contenteditable]')) return;
+      if (event.code === 'Space' && !target?.closest('button,a,[role=button]')) {
+        event.preventDefault();
+        setSpace(true);
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !viewer) {
+        event.preventDefault(); rewind(project.id, !event.shiftKey);
+      } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === 'v') chooseMode('select');
+        if (key === 'c') chooseMode('connect');
+        if (key === 'h') chooseMode('pan');
+        if (key === 'f') canvasApi.current?.fit();
+        if (event.key === 'Delete' && selection && !viewer) setRemoval(selection);
+      }
+    };
+    const up = (event: KeyboardEvent) => { if (event.code === 'Space') setSpace(false); };
+    const blur = () => setSpace(false);
+    window.addEventListener('keydown', keys);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => { window.removeEventListener('keydown', keys); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
+  });
+
+  function place(templateId: string, center: Point) {
+    const template = placing?.id===templateId?placing:catalog.find(item => item.id === templateId);
+    if (!template || viewer) return;
+    const codes=project.pages.flatMap(item=>item.devices.map(d=>d.code));
+    const device = 'sockets' in template?instantiate(template,center,codes):newDevice(template, center, codes);
+    const box = deviceSize({...device,projection:projectPorts(device,defaultDisplayMode(device),mapping)});
+    device.at = { x: center.x - box.width / 2, y: center.y - box.height / 2 };
+    const audio='sockets' in template&&template.workstation?standaloneAudio(template.workstation):undefined;
+    const companion=audio?instantiate(audio,{x:device.at.x+box.width+105,y:device.at.y},[...codes,device.code]):undefined;
+    try { command({ type: 'add-device', pageId: page.id, device, companion }); } catch (error) { tellError(error); return; }
+    setPlacing(null);
+    select({ kind: 'device', id: device.id });
+  }
+  function placeAtCenter(template: Template) {
+    const center = canvasApi.current?.center() ?? { x: 0, y: 0 };
+    const offset = page.devices.filter(device => Math.abs(device.at.x + deviceSize(device).width / 2 - center.x) < 130 &&
+      Math.abs(device.at.y + deviceSize(device).height / 2 - center.y) < 125).length;
+    setDrawer(null);
+    place(template.id, { x: center.x + (offset % 6) * 24, y: center.y + (offset % 6) * 22 });
+  }
+  function pick(template: Template | HardwareProfile) {
+    if (viewer) return;
+    cancelAction();
+    setMode('select');
+    setPlacing(template);
+    if (small()) setDrawer(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.canvas-stage')?.focus());
+  }
+  function viewPorts(device:Device,mode:DisplayMode) {void present(project.id,{modes:{[device.id]:mode}}).catch(tellError);setLocated(null);}
+  function showEndpoint(endpoint:Endpoint, cableId?:string) {
+    const found=page.devices.find(device=>device.id===endpoint.deviceId);
+    const port=found?.ports.find(value=>value.id===endpoint.portId);
+    if(!found||!port) return;
+    setLocated(endpoint);
+    select({kind:cableId?'cable':'device',id:cableId??found.id});
+    if(small()) setDrawer(null);
+    requestAnimationFrame(()=>canvasApi.current?.focusDevice(found,port.id));
+  }
+  const locate=(link:Mapping)=>showEndpoint(link.other,link.cable.id);
+  function changeHardware(before:Device,next:HardwareProfile) {setImpact({before,device:reviseDevice(before,next)});}
+  const latest=selection?.kind==='device'?page.devices.find(device=>device.id===selection.id)?.hardware:undefined;
+  const available=latest&&personal.find(item=>item.id===latest.profileId&&item.version>latest.version);
+  function copyToBuilder(value:HardwareProfile,importing=false) {
+    setProfile(null);setBuilder({initial:customCopy(value,personal.map(item=>item.name),importing),importing});
+  }
+  function completeLink(link: LinkChoice, signal: string) {
+    try {
+      const updated = command({ type: 'connect', pageId: page.id, from: link.from, to: link.to, signal, acknowledged: link.loop });
+      const newCable = updated.pages.find(p => p.id === page.id)?.cables.at(-1);
+      setChoice(null); setPicker(false); setSource(null); setMode('select');
+      if (newCable) select({ kind: 'cable', id: newCable.id });
+      if (link.cycle) notify('Cable added. This connection creates a loop.');
+      else if (link.provisional) notify('Cable added with an unverified signal profile.');
+    } catch (error) { tellError(error); }
+  }
+  function connect(target: Endpoint) {
+    if (viewer) return;
+    setInvalidPort(null);
+    const port = endpointPort(page, target);
+    if (!port) return;
+    if (!source) {
+      if (port.informational||port.logical) {notify('This interface is recorded for reference.', 'error'); return;}
+      if (port.modes?.length&&!port.modes.includes(port.role)) {notify('Assign an operating mode in Configure hardware first.', 'error');return;}
+      if (port.role === 'input') { setInvalidPort(target); notify('Start at an output port, then choose this input.', 'error'); return; }
+      setSource(target); setPlacing(null); setMode('connect');
+      if (small()) setDrawer(null);
+      return;
+    }
+    if (sameEndpoint(source, target)) { notify('A port cannot connect to itself.', 'error'); return; }
+    const first = validateLink(page, source, target);
+    const loop = !first.ok && first.code === 'loopback';
+    const result = loop ? validateLink(page, source, target, true) : first;
+    if (!result.ok) { setInvalidPort(target); notify(result.message, 'error'); return; }
+    const link: LinkChoice = { from: source, to: target, loop, choices: result.choices, cycle: result.cycle, provisional: result.provisional };
+    setPicker(false);
+    if (loop || link.choices.length > 1) setChoice(link);
+    else completeLink(link, link.choices[0]!);
+  }
+  const viewKey = project.id + ':' + page.id;
+  const visibleSelections = viewer ? 'viewport viewer-workspace' : 'viewport';
+  return <>
+    <input type="file" className="hidden" accept=".json,application/json" ref={importEquipment} aria-label="Import equipment profile file" onChange={async event=>{
+      const file=event.target.files?.[0];event.target.value='';
+      if(file) try {copyToBuilder(await readEquipment(file),true);} catch(error) {tellError(error);}
+    }}/>
+    <Header project={project} status={badge} showPolicy={showPolicy} rename={viewer ? undefined : () => setRename(true)}/>
+    <div className="phone-project-title">
+      {viewer ? <span>{project.title}</span> : <button aria-label="Edit project title" onClick={() => setRename(true)}><Folder size={14}/><span>{project.title}</span><Pencil size={12}/></button>}
+    </div>
+    {status === 'memory' && <div className="storage-banner" role="alert"><CloudOff size={16}/><span>{detail ?? 'This draft is in memory. Download it before closing this tab.'}</span>
+      <button className="button secondary" onClick={saveFile}><ArrowDownToLine size={15}/> Download recovery copy</button></div>}
+    <div className="projectbar">
+      <div className="projectbar-left">
+        <button className="button tool back-home" title="Back to local projects" onClick={() => nav()} aria-label="Back to local projects"><ArrowLeft size={16}/></button>
+        <Popover label="Project menu" button={<><Folder size={16}/><span>Project</span><ChevronDown size={14}/></>}>
+          {close => <>
+            <button className="menu-row" onClick={() => { close(); nav(); }}><FolderOpen size={16}/> Local projects</button>
+            {!viewer && <button className="menu-row" onClick={() => { close(); create(); }}><Plus size={16}/> New project</button>}
+            {!viewer && <button className="menu-row" onClick={() => { close(); setRename(true); }}><Pencil size={16}/> Rename project</button>}
+            {!viewer && <button className="menu-row" onClick={() => { close(); upload(); }}><Upload size={16}/> Import project</button>}
+            <button className="menu-row" onClick={() => { close(); saveFile(); }}><ArrowDownToLine size={16}/> Download project</button>
+            <button className="menu-row" onClick={() => { close(); nav(project.id, !viewer); }}><Monitor size={16}/>{viewer ? 'Back to editing' : 'Open read-only preview'}</button>
+            <hr/>
+            <button className="menu-row" onClick={() => { close(); showPolicy('help'); }}>Help</button>
+            <button className="menu-row" onClick={() => { close(); showPolicy('privacy'); }}>Privacy</button>
+            <button className="menu-row" onClick={() => { close(); showPolicy('terms'); }}>Preview terms</button>
+          </>}
+        </Popover>
+        <button className="button tool drawer-button" aria-pressed={drawer === 'library'} onClick={() => setDrawer(drawer === 'library' ? null : 'library')} hidden={viewer}><Box size={16}/> <span>Equipment</span></button>
+      </div>
+      <div className="toolbox" aria-label="Diagram tools">
+        {([{ value: 'select', name: 'Select', Icon: MousePointer2, key: 'V' }, { value: 'connect', name: 'Connect', Icon: Link2, key: 'C' }, { value: 'pan', name: 'Pan', Icon: Hand, key: 'H' }] as const)
+          .filter(entry => !viewer || entry.value !== 'connect').map(({ value, name, Icon, key }) =>
+            <button key={value} className="button mode-button" aria-pressed={mode === value} aria-label={name} title={name + ' (' + key + ')'} onClick={() => chooseMode(value)}><Icon size={16}/><span>{name}</span></button>)}
+        {!viewer && <div className="history-controls">
+          <button className="icon-button" title="Undo" aria-label="Undo" disabled={!history?.past.length} onClick={() => { cancelAction(); rewind(project.id, true); }}><Undo2 size={16}/></button>
+          <button className="icon-button" title="Redo" aria-label="Redo" disabled={!history?.future.length} onClick={() => { cancelAction(); rewind(project.id, false); }}><Redo2 size={16}/></button>
+        </div>}
+      </div>
+      <div className="projectbar-right"><button className="button tool drawer-button" aria-pressed={drawer === 'inspector'} onClick={() => setDrawer(drawer === 'inspector' ? null : 'inspector')}><Crosshair size={17}/><span>Inspector</span></button>
+        <button className="button secondary quick-download" title="Download project" aria-label="Download project JSON" onClick={saveFile}><ArrowDownToLine size={16}/><span>Download</span></button></div>
+    </div>
+    <main className={visibleSelections} aria-label="Play Route editor" data-project-id={project.id} data-revision={project.revision} data-current-page={page.id}>
+      {drawer && <button className="drawer-scrim" aria-label="Close side panel" onClick={() => setDrawer(null)}/>}
+      <aside className={'side-panel library-side ' + (drawer === 'library' ? 'is-open' : '')} aria-label="Equipment panel" hidden={viewer}>
+        <Equipment devices={page.devices} placing={placing?.id ?? null} pick={pick} center={placeAtCenter}
+          inspectProfile={setProfile} workstation={()=>setBuildWorkstation('new')} personal={personal}
+          newCustom={()=>setBuilder({})} manageCustom={value=>setBuilder({initial:value,editing:true})} importCustom={()=>importEquipment.current?.click()}
+          reveal={device => { canvasApi.current?.focusDevice(device); selectItem({ kind: 'device', id: device.id }); }} close={() => setDrawer(null)}/>
+      </aside>
+      <section className="diagram-panel" aria-label="Diagram workspace">
+        <div className="diagram-bar">
+          <div className="page-scroll" aria-label="Diagram pages">{project.pages.map(target => <button key={target.id} title={target.title} aria-pressed={page.id === target.id} onClick={() => switchPage(target)}>{target.title}</button>)}</div>
+          {!viewer && <button className="icon-button" title="Add page" aria-label="Add page" onClick={() => {
+            try { switchPage(command({ type: 'add-page' }).pages.at(-1)!); } catch (error) { tellError(error); }
+          }}><Plus size={17}/></button>}
+          <div className="signal-area">
+            <div className="signal-inline"><SignalFilters shown={vis} toggle={domain => setVis(previous => { const next = new Set(previous); if (next.has(domain)) next.delete(domain); else next.add(domain); return next; })}/></div>
+            <div className="signal-menu"><Popover label="Signal filters" alignment="right" button={<><span>Signals</span><ChevronDown size={13}/></>}>
+              {() => <SignalFilters shown={vis} toggle={domain => setVis(previous => { const next = new Set(previous); if (next.has(domain)) next.delete(domain); else next.add(domain); return next; })}/>}
+            </Popover></div>
+          </div>
+        </div>
+        <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
+          viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={placing} shownDomains={vis}
+          cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
+          onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
+          onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
+          onPlace={place} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
+          openLibrary={() => {
+            if (small()) setDrawer('library');
+            else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
+          }}/>
+      </section>
+      <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
+        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={select} remove={setRemoval} close={() => setDrawer(null)}
+          mapping={mapping} locate={locate} showEndpoint={showEndpoint} layouts={layouts} viewPorts={viewPorts}
+          editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
+          saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
+          saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
+          saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
+          configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
+          upgrade={available?device=>changeHardware(device,available):undefined} nextVersion={available?.version}/>
+      </aside>
+    </main>
+    {note&&endpointPort(page,note)&&<PortNoteEditor port={endpointPort(page,note)!} viewer={viewer} close={()=>setNote(null)} save={value=>{
+      command({type:'annotate-port',pageId:page.id,endpoint:note,field:'notes',value});setNote(null);
+    }}/>}
+    {profile&&<HardwareDetail key={profile.id} profile={profile} close={()=>setProfile(null)} place={value=>{setProfile(null);pick(value);}}
+      copy={profile.kind==='software'?undefined:value=>copyToBuilder(value)}/>}
+    {builder&&<DeviceBuilder key={builder.initial?.id??'new'} initial={builder.initial} editing={builder.editing} importing={builder.importing} close={()=>setBuilder(null)}
+      inUse={!!builder.initial&&projects.some(project=>project.pages.some(item=>item.devices.some(device=>device.hardware?.profileId===builder.initial?.id)))}
+      remove={builder.editing&&builder.initial?async()=>{
+        await writeEquipment({id:builder.initial!.id,expected:builder.initial!.version});setBuilder(null);notify('Local equipment profile deleted.');
+      }:undefined}
+      save={async(value,placeNow)=>{
+        await writeEquipment({profile:value,expected:builder.editing?builder.initial!.version:null});
+        setBuilder(null);notify(value.name+' saved to My Equipment.');if(placeNow) pick(value);
+      }}/>} 
+    {buildWorkstation&&<WorkstationBuilder initial={buildWorkstation==='new'?undefined:buildWorkstation.hardware?.profile} close={()=>setBuildWorkstation(null)} submit={value=>{
+      if(buildWorkstation==='new') pick(value); else changeHardware(buildWorkstation,value);
+      setBuildWorkstation(null);
+    }}/>}
+    {editHardware?.hardware&&<HardwareDetail key={editHardware.id} profile={editHardware.hardware.profile} editing close={()=>setEditHardware(null)} place={value=>{
+      changeHardware(editHardware,value);setEditHardware(null);
+    }}/>}
+    {impact&&<DeviceImpact before={impact.before} device={impact.device} page={page} close={()=>setImpact(null)} save={(remap,confirmedDisconnect)=>{
+      command({type:'edit-device',pageId:page.id,device:impact.device,remap,confirmedDisconnect});setImpact(null);
+    }}/>}
+    {rename && <RenameDialog title={project.title} onClose={() => setRename(false)} onSubmit={title => { command({ type: 'rename', title }); }}/>}
+    {picker && source && <Modal title="Choose an input port" close={() => setPicker(false)}>
+      <div className="modal-content port-picker">
+        {page.devices.flatMap(device => device.ports.map(port => {
+          const end = { deviceId: device.id, portId: port.id }, verdict = validateLink(page, source, end);
+          if (sameEndpoint(source, end) || port.role === 'output') return null;
+          const allowed = verdict.ok || verdict.code === 'loopback';
+          return <button className="picker-row" disabled={!allowed} key={device.id + port.id} onClick={() => connect(end)}>
+            <span><strong>{device.code} · {port.label}</strong><small>{allowed ? device.name + ' · ' + port.connector : verdict.message}</small></span>
+            {allowed && <ArrowRight size={15}/>}
+          </button>;
+        }))}
+        {!page.devices.some(device => device.ports.some(port => port.role !== 'output' && !sameEndpoint(source, { deviceId: device.id, portId: port.id }))) && <p>No input ports on this page.</p>}
+      </div>
+    </Modal>}
+    {choice && <Modal title={choice.loop ? 'Confirm device loopback' : 'Choose a signal profile'} close={() => setChoice(null)}>
+      <div className="modal-content"><p>{choice.loop ? 'Both ports belong to the same device. Choose a profile to confirm the loopback.' : 'These ports share more than one profile.'}</p>
+        {choice.choices.map(signal => <button className="picker-row" key={signal} onClick={() => completeLink(choice, signal)}>{signals[signal]?.name ?? signal}<ArrowRight size={15}/></button>)}
+      </div>
+    </Modal>}
+    {removal && <Modal title={'Remove ' + removal.kind + '?'} close={() => setRemoval(null)}>
+      <div className="modal-content"><p>{removal.kind === 'device' ? 'Cables connected to this device will also be removed.' : 'The two ports will be disconnected.'}</p>
+        <footer className="modal-actions"><button className="button secondary" onClick={() => setRemoval(null)}>Cancel</button>
+          <button className="button danger" onClick={() => {
+            try { command({ type: 'remove', pageId: page.id, kind: removal.kind, id: removal.id }); select(null); } catch (error) { tellError(error); }
+            setRemoval(null);
+          }}>Remove {removal.kind}</button></footer>
+      </div>
+    </Modal>}
+  </>;
+}
+
+export function App() {
+  const hash = useSyncExternalStore(listenHash, getHash, getHash);
+  const ready = usePlayRoute(state => state.ready);
+  const projects = usePlayRoute(state => state.projects);
+  const storageProblem = usePlayRoute(state => state.storageProblem);
+  const createProject = usePlayRoute(state => state.createProject);
+  const intensity = useMotion(state => state.settings.intensity);
+  const [policy, setPolicy] = useState<Policy | null>(null);
+  const [notice, setNotice] = useState<{ message: string; kind: 'info' | 'error' } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const match = hash.match(/^#\/project\/([^/]+)(\/view)?$/);
+  const project = match ? projects.find(item => encodeURIComponent(item.id) === match[1]) : undefined;
+  const viewer = !!match?.[2];
+  const notify: Notify = (message, kind = 'info') => setNotice({ message, kind });
+  const blank = () => nav(createProject().id);
+  const demo = () => {
+    try { nav(createProject(demoProject()).id); } catch (error) { notify(error instanceof Error ? error.message : 'Sample could not open.', 'error'); }
+  };
+  const hardwareDemo=()=>{try{nav(createProject(productionDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The control room sample could not open.','error');}};
+  const esports=()=>{try{nav(createProject(esportsDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The Esports Lab sample could not open.','error');}};
+  const upload = () => input.current?.click();
+  useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 6800); return () => window.clearTimeout(timer); }, [notice]);
+  useEffect(() => { document.title = project ? project.title + ' · ' + identity.productName : identity.fullBrandName; }, [project?.title]);
+
+  return <div className="app" data-motion={intensity}>
+    <input ref={input} type="file" accept=".json,application/json" className="hidden" aria-label="Import project file" onChange={async event => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      try { const imported = await fromFile(file); nav(createProject(imported).id); notify('Project imported as a local copy.'); }
+      catch (error) { notify(error instanceof Error ? error.message : 'Import failed.', 'error'); }
+    }}/>
+    {!ready ? <><Header showPolicy={setPolicy}/><main className="app-loading" role="status">Opening local workspace…</main></> :
+      project ? <Editor key={project.id + (viewer ? '/view' : '/edit')} project={project} viewer={viewer} openDemo={demo} create={blank} upload={upload} showPolicy={setPolicy} notify={notify}/> :
+        <><Header showPolicy={setPolicy}/>{storageProblem && <div className="storage-banner" role="alert"><CloudOff size={16}/>{storageProblem}</div>}
+          <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} esports={esports} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
+    {policy && <Modal title={policies[policy].title} close={() => setPolicy(null)}>
+      {policy === 'motion' && <MotionControls/>}
+      <div className="modal-content">{policies[policy].paragraphs.map(text => <p key={text}>{text}</p>)}</div>
+    </Modal>}
+    {notice && <div className={'toast ' + notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}><span>{notice.message}</span>
+      <button className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss message"><X size={16}/></button></div>}
+  </div>;
+}

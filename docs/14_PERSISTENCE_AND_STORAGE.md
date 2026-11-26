@@ -1,0 +1,7 @@
+# Persistence and storage
+
+**OBSERVED.** A landing Decline action dismissed the banner. One guest-context editor snapshot showed localStorage key `bt-cookie-consent` with a value length of eight characters. Fresh context snapshots contained no local/session keys relevant to a project, and no IndexedDB databases were listed in the snapshots. No guest diagram edit was made. E01, E06, E15.
+
+**DOCUMENTED.** Landing copy states guest work is kept in the browser and named cloud projects can be resumed across devices. Store type, write cadence, multi-tab behavior, offline sync, conflict policies, data recovery, viewport, manual routes and undo durability need authorized tests. E01, E09.
+
+**PROPOSED.** Store guest documents, outbox entries and periodic checkpoints in IndexedDB transactions. Coalesce drag previews and persist only committed commands. Track sync state as local-only, pending, synchronized, conflict or failed. On restart replay a validated outbox. Cross-tab broadcasts are advisory and persisted revision checks determine the winner. Cloud uses optimistic concurrency via ETag, an idempotency key per submit and an explicit conflict workflow. Persist view preferences per page and user. Retain tombstones for configured recovery and storage limits. On quota failure keep a recoverable in-memory draft and offer portable export. [IndexedDB reference](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)

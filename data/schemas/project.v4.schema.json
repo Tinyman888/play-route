@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Play Route local project v4",
+  "description": "Portable project v4. The app reads v1–v4 and applies graph compatibility and document limits independently.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 4
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740990
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pages": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "templateId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "at": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ]
+                },
+                "ports": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 150
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "role": {
+                        "enum": [
+                          "input",
+                          "output",
+                          "bidirectional"
+                        ]
+                      },
+                      "side": {
+                        "enum": [
+                          "left",
+                          "right",
+                          "top",
+                          "bottom"
+                        ]
+                      },
+                      "order": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 256
+                      },
+                      "connector": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "capabilities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 96
+                        },
+                        "maxItems": 24
+                      },
+                      "capacity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 32
+                      },
+                      "group": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "function": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "alias": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "component": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      },
+                      "compatibility": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "technical": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 240
+                      },
+                      "modes": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "input",
+                            "output",
+                            "bidirectional"
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "exclusive": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "informational": {
+                        "type": "boolean"
+                      },
+                      "logical": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 96
+                      },
+                      "signalLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "notes": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "role",
+                      "side",
+                      "order",
+                      "connector",
+                      "capabilities",
+                      "capacity"
+                    ]
+                  },
+                  "maxItems": 256
+                },
+                "hardware": {
+                  "type": "object",
+                  "properties": {
+                    "profileId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
+                    },
+                    "profile": {
+                      "$ref": "equipment-profile.v1.schema.json#/$defs/profile"
+                    }
+                  },
+                  "required": [
+                    "profileId",
+                    "version",
+                    "profile"
+                  ]
+                },
+                "headerColor": {
+                  "type": "string",
+                  "pattern": "^#[a-fA-F0-9]{6}$"
+                }
+              },
+              "required": [
+                "id",
+                "templateId",
+                "name",
+                "code",
+                "category",
+                "at",
+                "ports"
+              ]
+            },
+            "maxItems": 1000
+          },
+          "cables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "deviceId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    },
+                    "portId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    }
+                  },
+                  "required": [
+                    "deviceId",
+                    "portId"
+                  ]
+                },
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "deviceId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    },
+                    "portId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    }
+                  },
+                  "required": [
+                    "deviceId",
+                    "portId"
+                  ]
+                },
+                "signal": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "acknowledgedLoopback": {
+                  "const": true
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "id",
+                "from",
+                "to",
+                "signal"
+              ]
+            },
+            "maxItems": 2000
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "devices",
+          "cables"
+        ]
+      },
+      "maxItems": 50
+    },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "cableLabels": {
+          "type": "boolean"
+        },
+        "modes": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "compact",
+              "connected",
+              "full"
+            ]
+          },
+          "maxProperties": 5000
+        }
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "revision",
+    "updatedAt",
+    "pages"
+  ]
+}

@@ -1,0 +1,12 @@
+Source direction,Target direction,Source connector,Target connector,Source capability,Target capability,Independent expectation,Reference status
+output,input,BNC,BNC,sdi3g,sdi3g,Allow with free input,Unknown
+input,input,BNC,BNC,sdi3g,sdi3g,Reject direction,Unknown
+output,output,BNC,BNC,sdi3g,sdi3g,Reject direction,Unknown
+output,input,HDMI,BNC,hdmi,sdi3g,Explicit conversion required,Unknown
+output,input,BNC,BNC,sdi3g,ref,Reject incompatible transport,Unknown
+bidirectional,bidirectional,RJ45,RJ45,dante,aes67,Need declared common mode,Unknown
+bidirectional,bidirectional,RJ45,RJ45,ethernet,ethernet,Allow resolved endpoint roles,Unknown
+output,input,virtual,virtual,srt,srt,Allow logical connection,Unknown
+output,input,BNC,BNC,sdi3g,sdi3g,Reject if input limit already reached,Unknown
+output,input,BNC,BNC,sdi3g,sdi3g,New target allowed by output fan-out policy,Unknown
+output,input,BNC,BNC,sdi3g,sdi3g,Reject duplicate endpoint pair unless explicit policy,Unknown

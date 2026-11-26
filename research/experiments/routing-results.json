@@ -1,0 +1,1062 @@
+{
+  "parameters": {
+    "grid": 4,
+    "bendPenalty": 16,
+    "clearance": 8
+  },
+  "cases": [
+    {
+      "id": "A-basic",
+      "obstacles": [],
+      "links": [
+        {
+          "name": "horizontal",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "vertical",
+          "points": [
+            [
+              116,
+              24
+            ],
+            [
+              116,
+              148
+            ]
+          ]
+        },
+        {
+          "name": "diagonal",
+          "points": [
+            [
+              24,
+              40
+            ],
+            [
+              208,
+              116
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "horizontal",
+          "path": [
+            [
+              24,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ],
+          "ms": 0.686,
+          "expanded": 47,
+          "clearance": 8,
+          "length": 184,
+          "bends": 0
+        },
+        {
+          "name": "vertical",
+          "path": [
+            [
+              116,
+              24
+            ],
+            [
+              116,
+              148
+            ]
+          ],
+          "ms": 0.246,
+          "expanded": 32,
+          "clearance": 8,
+          "length": 124,
+          "bends": 0
+        },
+        {
+          "name": "diagonal",
+          "path": [
+            [
+              24,
+              40
+            ],
+            [
+              24,
+              116
+            ],
+            [
+              208,
+              116
+            ]
+          ],
+          "ms": 13.087,
+          "expanded": 1821,
+          "clearance": 8,
+          "length": 260,
+          "bends": 1
+        }
+      ]
+    },
+    {
+      "id": "B-obstacle",
+      "obstacles": [
+        [
+          92,
+          56,
+          152,
+          100
+        ]
+      ],
+      "links": [
+        {
+          "name": "around obstacle",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "around obstacle",
+          "path": [
+            [
+              24,
+              80
+            ],
+            [
+              24,
+              108
+            ],
+            [
+              208,
+              108
+            ],
+            [
+              208,
+              80
+            ]
+          ],
+          "ms": 9.801,
+          "expanded": 1479,
+          "clearance": 8,
+          "length": 240,
+          "bends": 2
+        }
+      ]
+    },
+    {
+      "id": "C-dynamic",
+      "obstacles": [
+        [
+          84,
+          52,
+          148,
+          104
+        ]
+      ],
+      "links": [
+        {
+          "name": "original endpoints",
+          "points": [
+            [
+              28,
+              80
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "moved destination",
+          "points": [
+            [
+              28,
+              80
+            ],
+            [
+              208,
+              32
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "original endpoints",
+          "path": [
+            [
+              28,
+              80
+            ],
+            [
+              28,
+              112
+            ],
+            [
+              208,
+              112
+            ],
+            [
+              208,
+              80
+            ]
+          ],
+          "ms": 10.298,
+          "expanded": 1484,
+          "clearance": 8,
+          "length": 244,
+          "bends": 2
+        },
+        {
+          "name": "moved destination",
+          "path": [
+            [
+              28,
+              80
+            ],
+            [
+              28,
+              32
+            ],
+            [
+              208,
+              32
+            ]
+          ],
+          "ms": 3.21,
+          "expanded": 451,
+          "clearance": 8,
+          "length": 228,
+          "bends": 1
+        }
+      ]
+    },
+    {
+      "id": "D-parallel",
+      "obstacles": [
+        [
+          100,
+          68,
+          144,
+          104
+        ]
+      ],
+      "links": [
+        {
+          "name": "link 1",
+          "points": [
+            [
+              24,
+              60
+            ],
+            [
+              212,
+              60
+            ]
+          ]
+        },
+        {
+          "name": "link 2",
+          "points": [
+            [
+              24,
+              76
+            ],
+            [
+              212,
+              76
+            ]
+          ]
+        },
+        {
+          "name": "link 3",
+          "points": [
+            [
+              24,
+              92
+            ],
+            [
+              212,
+              92
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "link 1",
+          "path": [
+            [
+              24,
+              60
+            ],
+            [
+              212,
+              60
+            ]
+          ],
+          "ms": 0.607,
+          "expanded": 48,
+          "clearance": 8,
+          "length": 188,
+          "bends": 0
+        },
+        {
+          "name": "link 2",
+          "path": [
+            [
+              24,
+              76
+            ],
+            [
+              24,
+              60
+            ],
+            [
+              212,
+              60
+            ],
+            [
+              212,
+              76
+            ]
+          ],
+          "ms": 7.731,
+          "expanded": 962,
+          "clearance": 8,
+          "length": 220,
+          "bends": 2
+        },
+        {
+          "name": "link 3",
+          "path": [
+            [
+              24,
+              92
+            ],
+            [
+              24,
+              112
+            ],
+            [
+              212,
+              112
+            ],
+            [
+              212,
+              92
+            ]
+          ],
+          "ms": 7.978,
+          "expanded": 1158,
+          "clearance": 8,
+          "length": 228,
+          "bends": 2
+        }
+      ]
+    },
+    {
+      "id": "E-production",
+      "obstacles": [
+        [
+          20,
+          20,
+          60,
+          40
+        ],
+        [
+          20,
+          58,
+          60,
+          78
+        ],
+        [
+          20,
+          96,
+          60,
+          116
+        ],
+        [
+          112,
+          50,
+          160,
+          94
+        ],
+        [
+          208,
+          18,
+          248,
+          42
+        ],
+        [
+          208,
+          76,
+          248,
+          104
+        ],
+        [
+          208,
+          124,
+          248,
+          144
+        ],
+        [
+          112,
+          130,
+          160,
+          154
+        ]
+      ],
+      "links": [
+        {
+          "name": "cam 1 - switcher",
+          "points": [
+            [
+              68,
+              32
+            ],
+            [
+              104,
+              60
+            ]
+          ]
+        },
+        {
+          "name": "cam 2 - switcher",
+          "points": [
+            [
+              68,
+              68
+            ],
+            [
+              104,
+              72
+            ]
+          ]
+        },
+        {
+          "name": "cam 3 - switcher",
+          "points": [
+            [
+              68,
+              104
+            ],
+            [
+              104,
+              84
+            ]
+          ]
+        },
+        {
+          "name": "switcher - monitor",
+          "points": [
+            [
+              168,
+              60
+            ],
+            [
+              200,
+              28
+            ]
+          ]
+        },
+        {
+          "name": "switcher - recorder",
+          "points": [
+            [
+              168,
+              72
+            ],
+            [
+              200,
+              88
+            ]
+          ]
+        },
+        {
+          "name": "switcher - encoder",
+          "points": [
+            [
+              168,
+              84
+            ],
+            [
+              200,
+              136
+            ]
+          ]
+        },
+        {
+          "name": "audio - encoder",
+          "points": [
+            [
+              168,
+              140
+            ],
+            [
+              200,
+              140
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        280,
+        184
+      ],
+      "results": [
+        {
+          "name": "cam 1 - switcher",
+          "path": [
+            [
+              68,
+              32
+            ],
+            [
+              68,
+              60
+            ],
+            [
+              104,
+              60
+            ]
+          ],
+          "ms": 1.487,
+          "expanded": 148,
+          "clearance": 8,
+          "length": 64,
+          "bends": 1
+        },
+        {
+          "name": "cam 2 - switcher",
+          "path": [
+            [
+              68,
+              68
+            ],
+            [
+              68,
+              72
+            ],
+            [
+              104,
+              72
+            ]
+          ],
+          "ms": 0.648,
+          "expanded": 32,
+          "clearance": 8,
+          "length": 40,
+          "bends": 1
+        },
+        {
+          "name": "cam 3 - switcher",
+          "path": [
+            [
+              68,
+              104
+            ],
+            [
+              68,
+              84
+            ],
+            [
+              104,
+              84
+            ]
+          ],
+          "ms": 1.488,
+          "expanded": 110,
+          "clearance": 8,
+          "length": 56,
+          "bends": 1
+        },
+        {
+          "name": "switcher - monitor",
+          "path": [
+            [
+              168,
+              60
+            ],
+            [
+              168,
+              28
+            ],
+            [
+              200,
+              28
+            ]
+          ],
+          "ms": 1.54,
+          "expanded": 150,
+          "clearance": 8,
+          "length": 64,
+          "bends": 1
+        },
+        {
+          "name": "switcher - recorder",
+          "path": [
+            [
+              168,
+              72
+            ],
+            [
+              168,
+              88
+            ],
+            [
+              200,
+              88
+            ]
+          ],
+          "ms": 0.996,
+          "expanded": 80,
+          "clearance": 8,
+          "length": 48,
+          "bends": 1
+        },
+        {
+          "name": "switcher - encoder",
+          "path": [
+            [
+              168,
+              84
+            ],
+            [
+              168,
+              136
+            ],
+            [
+              200,
+              136
+            ]
+          ],
+          "ms": 2.368,
+          "expanded": 233,
+          "clearance": 8,
+          "length": 84,
+          "bends": 1
+        },
+        {
+          "name": "audio - encoder",
+          "path": [
+            [
+              168,
+              140
+            ],
+            [
+              200,
+              140
+            ]
+          ],
+          "ms": 0.108,
+          "expanded": 9,
+          "clearance": 8,
+          "length": 32,
+          "bends": 0
+        }
+      ]
+    },
+    {
+      "id": "F-waypoint",
+      "obstacles": [
+        [
+          92,
+          56,
+          152,
+          100
+        ]
+      ],
+      "links": [
+        {
+          "name": "pinned route",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              80
+            ]
+          ]
+        },
+        {
+          "name": "destination moved, pin retained",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              124
+            ]
+          ]
+        },
+        {
+          "name": "waypoint inside obstacle",
+          "points": [
+            [
+              24,
+              80
+            ],
+            [
+              104,
+              80
+            ],
+            [
+              208,
+              124
+            ]
+          ],
+          "reachable": false
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "pinned route",
+          "path": [
+            [
+              24,
+              80
+            ],
+            [
+              24,
+              128
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              128
+            ],
+            [
+              208,
+              80
+            ]
+          ],
+          "ms": 7.95,
+          "expanded": 935,
+          "clearance": 8,
+          "length": 280,
+          "bends": 2
+        },
+        {
+          "name": "destination moved, pin retained",
+          "path": [
+            [
+              24,
+              80
+            ],
+            [
+              24,
+              128
+            ],
+            [
+              104,
+              128
+            ],
+            [
+              208,
+              128
+            ],
+            [
+              208,
+              124
+            ]
+          ],
+          "ms": 6.637,
+          "expanded": 736,
+          "clearance": 8,
+          "length": 236,
+          "bends": 2
+        },
+        {
+          "name": "waypoint inside obstacle",
+          "path": null,
+          "ms": 0.009,
+          "expanded": 0,
+          "clearance": 8,
+          "length": 0,
+          "bends": 0
+        }
+      ]
+    },
+    {
+      "id": "G-difficult",
+      "obstacles": [
+        [
+          96,
+          0,
+          144,
+          64
+        ],
+        [
+          96,
+          72,
+          144,
+          168
+        ]
+      ],
+      "links": [
+        {
+          "name": "clearance closes gap",
+          "points": [
+            [
+              24,
+              68
+            ],
+            [
+              216,
+              68
+            ]
+          ],
+          "reachable": false
+        },
+        {
+          "name": "reversed endpoints, same side",
+          "points": [
+            [
+              88,
+              116
+            ],
+            [
+              24,
+              44
+            ]
+          ]
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "clearance closes gap",
+          "path": null,
+          "ms": 29.425,
+          "expanded": 3825,
+          "clearance": 8,
+          "length": 0,
+          "bends": 0
+        },
+        {
+          "name": "reversed endpoints, same side",
+          "path": [
+            [
+              88,
+              116
+            ],
+            [
+              88,
+              44
+            ],
+            [
+              24,
+              44
+            ]
+          ],
+          "ms": 5.343,
+          "expanded": 616,
+          "clearance": 8,
+          "length": 136,
+          "bends": 1
+        }
+      ]
+    },
+    {
+      "id": "G-overlap",
+      "obstacles": [
+        [
+          88,
+          48,
+          144,
+          96
+        ],
+        [
+          124,
+          76,
+          160,
+          124
+        ]
+      ],
+      "links": [
+        {
+          "name": "detour from overlapping obstacles",
+          "points": [
+            [
+              24,
+              88
+            ],
+            [
+              216,
+              88
+            ]
+          ]
+        },
+        {
+          "name": "endpoint covered",
+          "points": [
+            [
+              100,
+              80
+            ],
+            [
+              212,
+              80
+            ]
+          ],
+          "reachable": false
+        }
+      ],
+      "bounds": [
+        0,
+        0,
+        240,
+        168
+      ],
+      "results": [
+        {
+          "name": "detour from overlapping obstacles",
+          "path": [
+            [
+              24,
+              88
+            ],
+            [
+              24,
+              132
+            ],
+            [
+              216,
+              132
+            ],
+            [
+              216,
+              88
+            ]
+          ],
+          "ms": 19.8,
+          "expanded": 2390,
+          "clearance": 8,
+          "length": 280,
+          "bends": 2
+        },
+        {
+          "name": "endpoint covered",
+          "path": null,
+          "ms": 0.009,
+          "expanded": 0,
+          "clearance": 8,
+          "length": 0,
+          "bends": 0
+        }
+      ]
+    }
+  ],
+  "sparse_workloads": [
+    {
+      "rectangles": 10,
+      "links": 6,
+      "p50_ms": 0.269,
+      "p95_ms": 0.42,
+      "total_route_ms": 1.754
+    },
+    {
+      "rectangles": 25,
+      "links": 14,
+      "p50_ms": 0.393,
+      "p95_ms": 0.608,
+      "total_route_ms": 5.763
+    },
+    {
+      "rectangles": 50,
+      "links": 30,
+      "p50_ms": 0.51,
+      "p95_ms": 0.9,
+      "total_route_ms": 16.879
+    },
+    {
+      "rectangles": 100,
+      "links": 60,
+      "p50_ms": 0.724,
+      "p95_ms": 1.197,
+      "total_route_ms": 50.234
+    },
+    {
+      "rectangles": 200,
+      "links": 120,
+      "p50_ms": 1.213,
+      "p95_ms": 1.762,
+      "total_route_ms": 155.615
+    }
+  ]
+}

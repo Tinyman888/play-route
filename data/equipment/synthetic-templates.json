@@ -1,0 +1,286 @@
+{
+  "classification": "Fictional engineering fixtures",
+  "templates": [
+    {
+      "id": "camera",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo camera",
+      "category": "camera",
+      "portPrototypes": [
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "switcher",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo switcher",
+      "category": "switcher",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-2",
+          "name": "SDI input 2",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 1,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-3",
+          "name": "SDI input 3",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 2,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-4",
+          "name": "SDI input 4",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 3,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "output-2",
+          "name": "SDI output 2",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 1,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo monitor",
+      "category": "monitor",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "recorder",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo recorder",
+      "category": "recorder",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "mixer",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo digital audio desk",
+      "category": "audio",
+      "portPrototypes": [
+        {
+          "key": "mic-1",
+          "name": "Mic 1",
+          "direction": "input",
+          "connector": "XLR",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "analog"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "net",
+          "name": "Network A",
+          "direction": "bidirectional",
+          "connector": "RJ45",
+          "side": "left",
+          "order": 1,
+          "capabilityIds": [
+            "dante",
+            "aes67",
+            "ethernet"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "encoder",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo encoder",
+      "category": "encoder",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "net-out",
+          "name": "Contribution",
+          "direction": "output",
+          "connector": "virtual",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "srt"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "converter",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo HDMI-to-SDI converter",
+      "category": "converter",
+      "portPrototypes": [
+        {
+          "key": "hdmi-in",
+          "name": "HDMI in",
+          "direction": "input",
+          "connector": "HDMI",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "hdmi"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    }
+  ]
+}

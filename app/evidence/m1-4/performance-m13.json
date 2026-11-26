@@ -1,0 +1,187 @@
+{
+  "date": "2026-11-26T15:34:46.881Z",
+  "release": "M1.3",
+  "browser": "158.0.8127.88",
+  "environment": "Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900",
+  "method": "Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures. Heap is Chromium estimated JS heap. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.",
+  "results": [
+    {
+      "version": "M1.3",
+      "size": 10,
+      "density": "sparse",
+      "cables": 10,
+      "entryMs": 147.6,
+      "importMs": 238.4,
+      "catalogSearchMs": 29.1,
+      "insertionMs": 230.8,
+      "insertionAndSaveMs": 242.8,
+      "selectionMs": 27.1,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "framesSelected": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 10.8,
+      "framesReduced": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "M1.3",
+      "size": 50,
+      "density": "dense",
+      "cables": 100,
+      "entryMs": 172.8,
+      "importMs": 219.1,
+      "catalogSearchMs": 34.4,
+      "insertionMs": 114.1,
+      "insertionAndSaveMs": 133.5,
+      "selectionMs": 50.1,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 13.9,
+        "longestMs": 18
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 7.1
+      },
+      "jsHeapMiB": 22.3,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "M1.3",
+      "size": 100,
+      "density": "dense",
+      "cables": 200,
+      "entryMs": 164.3,
+      "importMs": 306.7,
+      "catalogSearchMs": 73.4,
+      "insertionMs": 137.6,
+      "insertionAndSaveMs": 152.9,
+      "selectionMs": 79.7,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7.2,
+        "longestMs": 14.1
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 7.1
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 27.8,
+        "longestMs": 31.9
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 13.9,
+        "longestMs": 14
+      },
+      "jsHeapMiB": 26.6,
+      "framesReduced": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "M1.3",
+      "size": 200,
+      "density": "dense",
+      "cables": 400,
+      "entryMs": 162.7,
+      "importMs": 551,
+      "catalogSearchMs": 122.7,
+      "insertionMs": 321.5,
+      "insertionAndSaveMs": 374.5,
+      "selectionMs": 271.7,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 13.8,
+        "longestMs": 34.3
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 47.3,
+        "longestMs": 55.5
+      },
+      "framesSelected": {
+        "medianMs": 20.8,
+        "p95Ms": 27.9,
+        "longestMs": 40.3
+      },
+      "jsHeapMiB": 18.4,
+      "framesReduced": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      }
+    }
+  ],
+  "hardware": {
+    "hardwareSample": {
+      "fullModeMs": 60.4,
+      "visibleAtemPortHandles": 17,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 13.8,
+        "longestMs": 13.9
+      },
+      "labels": 30
+    },
+    "annotateMs": null,
+    "preview80PortsMs": 25.7,
+    "connectMs": 103.5,
+    "connectAndSaveMs": 109
+  }
+}

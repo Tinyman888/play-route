@@ -1,0 +1,381 @@
+{
+  "date": "2026-11-26T14:29:30.623Z",
+  "browser": "158.0.8127.88",
+  "environment": "Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900",
+  "method": "One fresh browser context per observation. Input timings include Playwright wall time. Adjacent animation frame intervals during 20 controlled inputs; JS heap is approximate Chromium usedJSHeapSize, not total memory. Same v2 fixtures in both builds. Hardware and Builder timings exist only in the upgraded build.",
+  "results": [
+    {
+      "version": "before",
+      "size": 10,
+      "density": "sparse",
+      "cables": 10,
+      "entryMs": 151.4,
+      "importMs": 183.2,
+      "catalogSearchMs": 24.3,
+      "insertionMs": 155.2,
+      "insertionAndSaveMs": 238.3,
+      "selectionMs": 20.1,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 13.9
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 7.1
+      },
+      "drag": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 9.5
+    },
+    {
+      "version": "after",
+      "size": 10,
+      "density": "sparse",
+      "cables": 10,
+      "entryMs": 296.7,
+      "importMs": 115.2,
+      "catalogSearchMs": 19.2,
+      "insertionMs": 66.7,
+      "insertionAndSaveMs": 72.6,
+      "selectionMs": 24.5,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 13.8
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 7.1
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "framesSelected": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 10.8,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "before",
+      "size": 50,
+      "density": "dense",
+      "cables": 100,
+      "entryMs": 147.9,
+      "importMs": 177.1,
+      "catalogSearchMs": 28.6,
+      "insertionMs": 69.2,
+      "insertionAndSaveMs": 78,
+      "selectionMs": 32,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 13.8
+      },
+      "framesSelected": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 14.1
+    },
+    {
+      "version": "after",
+      "size": 50,
+      "density": "dense",
+      "cables": 100,
+      "entryMs": 182.9,
+      "importMs": 216.9,
+      "catalogSearchMs": 40.8,
+      "insertionMs": 106.7,
+      "insertionAndSaveMs": 128,
+      "selectionMs": 53.8,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 13.9
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 13.9
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 18.1,
+        "longestMs": 20.9
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 21.4,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      }
+    },
+    {
+      "version": "after",
+      "size": 100,
+      "density": "sparse",
+      "cables": 100,
+      "entryMs": 162,
+      "importMs": 272.9,
+      "catalogSearchMs": 63.2,
+      "insertionMs": 140.6,
+      "insertionAndSaveMs": 166.2,
+      "selectionMs": 88.3,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 14,
+        "longestMs": 14
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7.1,
+        "longestMs": 7.2
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 27.8,
+        "longestMs": 28
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 14,
+        "longestMs": 14
+      },
+      "jsHeapMiB": 17.6,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "before",
+      "size": 100,
+      "density": "sparse",
+      "cables": 100,
+      "entryMs": 150.9,
+      "importMs": 243.7,
+      "catalogSearchMs": 43.8,
+      "insertionMs": 108.3,
+      "insertionAndSaveMs": 120.2,
+      "selectionMs": 47.3,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 11.1,
+        "longestMs": 13.9
+      },
+      "framesSelected": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      },
+      "jsHeapMiB": 8.5
+    },
+    {
+      "version": "before",
+      "size": 100,
+      "density": "dense",
+      "cables": 200,
+      "entryMs": 149.2,
+      "importMs": 250.8,
+      "catalogSearchMs": 44.7,
+      "insertionMs": 95,
+      "insertionAndSaveMs": 105,
+      "selectionMs": 68.4,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 13.8,
+        "longestMs": 13.9
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 13.8,
+        "longestMs": 25
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "jsHeapMiB": 11.9
+    },
+    {
+      "version": "after",
+      "size": 100,
+      "density": "dense",
+      "cables": 200,
+      "entryMs": 166.1,
+      "importMs": 307,
+      "catalogSearchMs": 69.1,
+      "insertionMs": 138.6,
+      "insertionAndSaveMs": 161.5,
+      "selectionMs": 110.2,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 13.9,
+        "longestMs": 20.8
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 13.9
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 22.3,
+        "longestMs": 27.8
+      },
+      "framesSelected": {
+        "medianMs": 7,
+        "p95Ms": 14,
+        "longestMs": 14
+      },
+      "jsHeapMiB": 24.7,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7.1
+      }
+    },
+    {
+      "version": "before",
+      "size": 200,
+      "density": "dense",
+      "cables": 400,
+      "entryMs": 149.7,
+      "importMs": 456.5,
+      "catalogSearchMs": 106.6,
+      "insertionMs": 153.5,
+      "insertionAndSaveMs": 174,
+      "selectionMs": 132.2,
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "zoom": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "longestMs": 19.4
+      },
+      "framesSelected": {
+        "medianMs": 6.9,
+        "p95Ms": 7.1,
+        "longestMs": 20.9
+      },
+      "jsHeapMiB": 18.1
+    },
+    {
+      "version": "after",
+      "size": 200,
+      "density": "dense",
+      "cables": 400,
+      "entryMs": 142,
+      "importMs": 488.2,
+      "catalogSearchMs": 121,
+      "insertionMs": 197.2,
+      "insertionAndSaveMs": 263.4,
+      "selectionMs": 239.4,
+      "pan": {
+        "medianMs": 6.9,
+        "p95Ms": 13.8,
+        "longestMs": 13.8
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "drag": {
+        "medianMs": 7,
+        "p95Ms": 54.2,
+        "longestMs": 76.4
+      },
+      "framesSelected": {
+        "medianMs": 13.9,
+        "p95Ms": 34.7,
+        "longestMs": 41.8
+      },
+      "jsHeapMiB": 18.2,
+      "framesReduced": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      }
+    }
+  ],
+  "upgradedOnly": {
+    "hardwareSample": {
+      "pan": {
+        "medianMs": 7,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "zoom": {
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "longestMs": 7
+      },
+      "labels": 19
+    },
+    "preview80PortsMs": 24.6,
+    "connectMs": 97.3,
+    "connectAndSaveMs": 100.6
+  }
+}

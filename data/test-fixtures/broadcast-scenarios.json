@@ -1,0 +1,170 @@
+{
+  "provenance": "Hand-authored scenario descriptions. Fixture device classes are fictional. Named products in the workflow brief are examples and require independent manufacturer verification.",
+  "scenarios": [
+    {
+      "id": "A",
+      "name": "Basic multicamera",
+      "input": "multicamera.project.json",
+      "nodes": 6,
+      "edges": 5,
+      "assertions": [
+        "Three cameras feed separate input ports on a switcher.",
+        "Program and monitor branches trace to the intended destination.",
+        "Deleting one camera removes one cable then undo restores both."
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Esports program",
+      "components": [
+        [
+          "Observer PC",
+          2
+        ],
+        [
+          "Game PC",
+          3
+        ],
+        [
+          "Production PC with capture",
+          1
+        ],
+        [
+          "Replay PC",
+          1
+        ],
+        [
+          "Hardware switcher",
+          1
+        ],
+        [
+          "Caster desk and audio mixer",
+          2
+        ],
+        [
+          "Intercom",
+          1
+        ],
+        [
+          "Encoder",
+          1
+        ],
+        [
+          "Multiview display",
+          1
+        ]
+      ],
+      "requiredLinks": [
+        "Observer and replay feeds to production or switcher",
+        "Program audio to encoder",
+        "Producer and caster intercom paths",
+        "Switch output to multiview and program encoder"
+      ],
+      "assertions": [
+        "Capture port occupancy matches the chosen interface sheet.",
+        "Trace replay and program audio independently.",
+        "A label report matches cable IDs."
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Hybrid field contribution",
+      "components": [
+        [
+          "SDI camera",
+          2
+        ],
+        [
+          "HDMI graphics source",
+          1
+        ],
+        [
+          "Converter",
+          1
+        ],
+        [
+          "Field encoder",
+          1
+        ],
+        [
+          "Production decoder",
+          1
+        ],
+        [
+          "Audio mixer",
+          1
+        ],
+        [
+          "Network switch",
+          1
+        ],
+        [
+          "Program switcher",
+          1
+        ],
+        [
+          "Recorder",
+          1
+        ],
+        [
+          "LED processor",
+          1
+        ]
+      ],
+      "requiredLinks": [
+        "HDMI via converter into SDI system",
+        "Contribution via logical SRT path",
+        "Recorder and LED processor on distinct outputs",
+        "Mix and network distribution with physical ports"
+      ],
+      "assertions": [
+        "Reject a direct connection across incompatible connector and transport.",
+        "Distinguish physical patch export from logical contribution.",
+        "Keep lanes readable after a device move."
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Large production infrastructure",
+      "scales": [
+        10,
+        25,
+        50,
+        100,
+        200
+      ],
+      "components": [
+        [
+          "Camera cluster",
+          24
+        ],
+        [
+          "Audio stage box",
+          12
+        ],
+        [
+          "Router/patch group",
+          20
+        ],
+        [
+          "Multiview or monitor",
+          12
+        ],
+        [
+          "Recorder or gateway",
+          12
+        ],
+        [
+          "Other endpoints",
+          20
+        ]
+      ],
+      "baseline": "Use fixed random seeds with 100 device and 150 cable acceptance target.",
+      "assertions": [
+        "Search named devices and keep dense bundles traceable.",
+        "Drag across obstacles without broken route state.",
+        "Save/reopen, export and render a shared view of the same graph."
+      ]
+    }
+  ]
+}

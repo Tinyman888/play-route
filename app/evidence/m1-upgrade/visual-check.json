@@ -1,0 +1,55 @@
+{
+  "browser": "158.0.8127.88",
+  "results": [
+    {
+      "name": "01-motion",
+      "mode": "dark",
+      "viewport": {
+        "width": 1680,
+        "height": 980
+      },
+      "errors": [],
+      "noOverflow": true
+    },
+    {
+      "name": "02-katalog",
+      "mode": "dark",
+      "viewport": {
+        "width": 1680,
+        "height": 980
+      },
+      "errors": [],
+      "noOverflow": true
+    },
+    {
+      "name": "03-builder",
+      "mode": "dark",
+      "viewport": {
+        "width": 1680,
+        "height": 980
+      },
+      "errors": [],
+      "noOverflow": true
+    },
+    {
+      "name": "04-light",
+      "mode": "light",
+      "viewport": {
+        "width": 1680,
+        "height": 980
+      },
+      "errors": [],
+      "noOverflow": true
+    },
+    {
+      "name": "05-ponsel",
+      "mode": "dark",
+      "viewport": {
+        "width": 390,
+        "height": 850
+      },
+      "errors": [],
+      "noOverflow": true
+    }
+  ]
+}
