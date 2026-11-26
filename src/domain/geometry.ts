@@ -1,4 +1,5 @@
 import { type Cable, type Device, type Point, type Port, type Side, type Size, type View, WORLD_LIMIT } from './model';
+import { patchLayout } from './patch-layout';
 
 export const deviceWidth = 172;
 export const rowHeight = 23;
@@ -10,32 +11,17 @@ export const ordered = (device: Device, side: Side) =>
   device.ports.filter(p => p.side === side).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
 export function deviceSize(device: Device): Size {
-  if (device.projection) {
-    const visible = new Set(device.projection.visible);
-    const rows = Math.max(...(['left','right'] as const).map(side=>ordered(device,side).filter(port=>visible.has(port.id)).length));
-    const columns=Math.max(...(['top','bottom'] as const).map(side=>ordered(device,side).filter(port=>visible.has(port.id)).length));
-    return {width:Math.max(device.projection.mode==='compact'?225:344,(columns+1)*86),height:Math.max(108,92+rows*(device.projection.mapped?43:23))};
-  }
+  const layout=patchLayout(device);
+  if(layout)return {width:layout.width,height:layout.height};
   const rows = Math.max(ordered(device, 'left').length, ordered(device, 'right').length);
   const columns = Math.max(ordered(device, 'top').length, ordered(device, 'bottom').length);
   return { width: Math.max(deviceWidth, (columns + 1) * 22), height: Math.max(minHeight, firstPortY + rows * rowHeight + 4) };
 }
 
 export function portAnchor(device: Device, port: Port): Point {
+  const anchor=patchLayout(device)?.anchors.get(port.id);
+  if(anchor)return {x:device.at.x+anchor.x,y:device.at.y+anchor.y};
   const siblings = ordered(device, port.side);
-  const projection=device.projection;
-  if (projection) {
-    const {width,height}=deviceSize(device);
-    const visible=siblings.filter(item=>projection.visible.includes(item.id));
-    if(port.side==='left'||port.side==='right') {
-      const i=visible.findIndex(p=>p.id===port.id);
-      const hidden=siblings.filter(p=>!projection.visible.includes(p.id));
-      const row=i>=0 ? 77+i*(projection.mapped?43:23) : height-9-(hidden.findIndex(p=>p.id===port.id)%8)*2;
-      return {x:device.at.x+(port.side==='left'?0:width),y:device.at.y+row};
-    }
-    const column=visible.findIndex(p=>p.id===port.id);
-    return {x:device.at.x+(column>=0?width*(column+1)/(visible.length+1):width-12),y:device.at.y+(port.side==='top'?0:height)};
-  }
   const index = Math.max(0, siblings.findIndex(p => p.id === port.id));
   const { width, height } = deviceSize(device);
   if (port.side === 'left' || port.side === 'right') {
@@ -87,6 +73,41 @@ export function getWires(devices: Device[], cables: Cable[]): Wire[] {
     if (!from || !to || !a || !b) return [];
     return [{ cable, points: previewPath(portAnchor(from, a), portAnchor(to, b), a.side, b.side, (index % 5 - 2) * 11) }];
   });
+}
+export function moveWires(wires:Wire[],device:Device,byId:Map<string,Device>,indices:Map<string,number>) {
+  return wires.map(wire=>{
+    const {cable}=wire;
+    if(cable.from.deviceId!==device.id&&cable.to.deviceId!==device.id)return wire;
+    const from=cable.from.deviceId===device.id?device:byId.get(cable.from.deviceId);
+    const to=cable.to.deviceId===device.id?device:byId.get(cable.to.deviceId);
+    const a=from?.ports.find(p=>p.id===cable.from.portId),b=to?.ports.find(p=>p.id===cable.to.portId);
+    if(!from||!to||!a||!b)return wire;
+    return {cable,points:previewPath(portAnchor(from,a),portAnchor(to,b),a.side,b.side,((indices.get(cable.id)??0)%5-2)*11)};
+  });
+}
+export type BoxBounds=Point&Size;
+export function labelPosition(points:Point[],width:number,boxes:BoxBounds[]):Point|undefined {
+  const segments=points.slice(1).map((b,i)=>({a:points[i]!,b})).slice(1,-1);
+  const free=(x:number,y:number)=>!boxes.some(box=>x+width/2+3>box.x&&x-width/2-3<box.x+box.width&&y+9>box.y&&y-9<box.y+box.height);
+  const horizontal=segments.filter(({a,b})=>a.y===b.y&&Math.abs(a.x-b.x)>36)
+    .sort((a,b)=>Math.abs(b.a.x-b.b.x)-Math.abs(a.a.x-a.b.x));
+  for(const minimum of [width+24,36]) {
+    for(const {a,b} of horizontal) {
+      if(Math.abs(a.x-b.x)<=minimum)continue;
+      const x=(a.x+b.x)/2;
+      if(free(x,a.y-11))return {x,y:a.y-11};
+      if(free(x,a.y+11))return {x,y:a.y+11};
+    }
+  }
+  const vertical=segments.filter(({a,b})=>a.x===b.x&&Math.abs(a.y-b.y)>36)
+    .sort((a,b)=>Math.abs(b.a.y-b.b.y)-Math.abs(a.a.y-a.b.y));
+  for(const {a,b} of vertical) {
+    const y=(a.y+b.y)/2;
+    for(const direction of [1,-1]) {
+      const x=a.x+direction*(width/2+8);
+      if(free(x,y))return {x,y};
+    }
+  }
 }
 export function fitView(devices: Device[], wires: Wire[], size: Size): View {
   if (!devices.length || size.width <= 0 || size.height <= 0) return { x: 0, y: 0, zoom: 1 };

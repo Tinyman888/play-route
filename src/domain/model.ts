@@ -4,17 +4,19 @@ export type Side = 'left' | 'right' | 'top' | 'bottom';
 export type Role = 'input' | 'output' | 'bidirectional';
 export type Domain = 'video' | 'audio' | 'network' | 'control' | 'sync' | 'power';
 export type Port = { id: string; label: string; role: Role; side: Side; order: number; connector: string; capabilities: string[]; capacity: number;
-  key?: string; group?: string; alias?: string; function?: string; component?: string; source?: string; modes?: Role[]; exclusive?: string; informational?: boolean; logical?: boolean; technical?: string; compatibility?: string };
+  key?: string; group?: string; alias?: string; function?: string; component?: string; source?: string; modes?: Role[]; exclusive?: string; informational?: boolean; logical?: boolean; technical?: string; compatibility?: string;
+  signalLabel?:string; notes?:string };
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
-  projection?: Projection };
+  headerColor?:string; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
-export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true };
+export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };
-export type Project = { schemaVersion: 2 | 3; id: string; title: string; revision: number; updatedAt: string; pages: Page[] };
+export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
+export type Project = { schemaVersion: 2 | 3 | 4; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark';
 export type View = { x: number; y: number; zoom: number };
-export type Workspace = { pages: Record<string, string>; views: Record<string, View> };
+export type Workspace = { pages: Record<string, string>; views: Record<string, View>; presentation?:Record<string,ProjectPresentation> };
 export type Signal = { name: string; domain: Domain; medium: string; transport: string; profile: string };
 
 export const domains: Record<Domain, string> = { video: 'Video', audio: 'Audio', network: 'Network', control: 'Control', sync: 'Sync', power: 'Power' };
@@ -55,7 +57,7 @@ export const WORLD_LIMIT = 1_000_000;
 export const defaultView: View = { x: 0, y: 0, zoom: 1 };
 export const newPage = (title = 'Page 1'): Page => ({ id: id(), title, devices: [], cables: [] });
 export const newProject = (): Project => ({
-  schemaVersion: 3, id: id(), title: 'Untitled project', revision: 0,
+  schemaVersion: 4, id: id(), title: 'Untitled project', revision: 0,
   updatedAt: new Date().toISOString(), pages: [newPage()],
 });
 export const sameEndpoint = (a: Endpoint, b: Endpoint) => a.deviceId === b.deviceId && a.portId === b.portId;
@@ -67,6 +69,17 @@ export function boundedText(value: string, max: number, subject: string) {
   if (trimmed.length === 0 || [...trimmed].length > max) throw new Error(subject + ' must contain 1 to ' + max + ' characters.');
   return trimmed;
 }
+export const SIGNAL_LABEL_LIMIT=80;
+export const PORT_NOTES_LIMIT=2000;
+export const CABLE_LABEL_LIMIT=120;
+export function optionalText(value:string|undefined,limit:number,subject:string) {
+  return value?.trim()?boundedText(value,limit,subject):undefined;
+}
+export function headerHex(value:string|undefined) {
+  if(!value)return undefined;
+  if(!/^#[a-f\d]{6}$/i.test(value))throw new Error('Choose a valid header color.');
+  return value.toLowerCase();
+}
 export function worldPoint(at: Point): Point {
   if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) throw new Error('The position is outside the workspace.');
   return {
@@ -74,5 +87,5 @@ export function worldPoint(at: Point): Point {
     y: Math.round(Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, at.y)) * 10000) / 10000,
   };
 }
-import type { HardwareProfile, Projection } from './hardware';
+import type { DisplayMode, HardwareProfile, Projection } from './hardware';
 

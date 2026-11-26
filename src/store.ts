@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { applyCommand, nextRevision, type Command } from './domain/commands';
-import { newProject, type Project, type Theme, type View, type Workspace } from './domain/model';
+import { newProject, type Project, type ProjectPresentation, type Theme, type View, type Workspace } from './domain/model';
 import { boundedView } from './domain/geometry';
 import { decodeHardwareProfile, decodeProject } from './domain/portable';
 import type { HardwareProfile } from './domain/hardware';
@@ -15,6 +15,7 @@ type State = {
   start: () => Promise<void>; createProject: (seed?: Project) => Project;
   command: (projectId: string, action: Command) => Project;
   choosePage: (projectId: string, pageId: string) => void; view: (pageId: string, view: View) => void;
+  present: (projectId:string,value:ProjectPresentation)=>Promise<void>;
   setTheme: (theme: Theme) => void; rewind: (projectId: string, reverse: boolean) => void;
 };
 
@@ -132,6 +133,14 @@ export const usePlayRoute = create<State>((set, get) => ({
     const views = { [pageId]: boundedView(value) };
     set(state => ({ workspace: { ...state.workspace, views: { ...state.workspace.views, ...views } } }));
     void repository?.saveWorkspace({ views }).catch(() => {});
+  },
+  async present(projectId,value) {
+    set(state=>{
+      const prior=state.workspace.presentation?.[projectId];
+      return {workspace:{...state.workspace,presentation:{...state.workspace.presentation,[projectId]:{...prior,...value,modes:{...prior?.modes,...value.modes}}}}};
+    });
+    if(!repository)throw new Error('Display preferences could not be saved here.');
+    await repository.saveWorkspace({presentation:{id:projectId,value}});
   },
   setTheme(theme) {
     set({ theme });

@@ -31,13 +31,13 @@ export function productionDemo() {
   const backup=pc('PC CG Backup','CG-BACK',28,236,'output',true);
   const observer1=pc('Observer PC 01','OBS-01',28,411,'output');
   const observer2=pc('Observer PC 02','OBS-02',28,586,'output');
-  const atem=hardware(model('atem-2me-constellation-hd'),'ATEM',480,30);
-  const router=hardware(model('blackmagic-videohub-40x40-12g'),'VH-40',480,293);
-  const da=hardware(model('sd1141'),'DA-01',480,595);
-  const vmix=pc('vMix Main','VMIX-M',970,30,'input',true);
-  const vmixBackup=pc('vMix Backup','VMIX-B',970,231,'input',true);
-  const recorder=hardware(model('hyperdeck-studio-hd-mini'),'REC-01',970,431);
-  const monitor={...newDevice(catalog.find(item=>item.id==='monitor')!,{x:1010,y:625},[]),name:'Production Monitor',code:'MON-01'};
+  const atem=hardware(model('atem-2me-constellation-hd'),'ATEM',660,30);
+  const router=hardware(model('blackmagic-videohub-40x40-12g'),'VH-40',660,293);
+  const da=hardware(model('sd1141'),'DA-01',660,595);
+  const vmix=pc('vMix Main','VMIX-M',1310,30,'input',true);
+  const vmixBackup=pc('vMix Backup','VMIX-B',1310,231,'input',true);
+  const recorder=hardware(model('hyperdeck-studio-hd-mini'),'REC-01',1310,431);
+  const monitor={...newDevice(catalog.find(item=>item.id==='monitor')!,{x:1340,y:625},[]),name:'Production Monitor',code:'MON-01'};
   add({type:'add-device',pageId:page.id,device:monitor});
   const port=(device:typeof cg,key:string)=>device.ports.find(item=>item.key===key||item.key?.endsWith(key)||item.label===key)!;
   const connect=(from:typeof cg,fromKey:string,to:typeof cg,toKey:string,signal='sdihd')=>add({type:'connect',pageId:page.id,

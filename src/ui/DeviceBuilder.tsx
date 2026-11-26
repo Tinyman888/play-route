@@ -3,7 +3,10 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react';
 import { blankCustom, buildEquipment, connectorTypes, deviceCategories, downloadEquipment, generateRule, iconChoices, newPort, newRule, portFunctions } from '../domain/custom-equipment';
 import { deviceSize, portAnchor } from '../domain/geometry';
 import { type DisplayMode, type HardwareProfile, type PortRule, type Socket } from '../domain/hardware';
-import { defaultPortView, pageCount, projectPorts } from '../domain/port-view';
+import { projectPorts } from '../domain/port-view';
+import { patchLayout } from '../domain/patch-layout';
+import { headerColorFor, contrastInk } from '../domain/header-color';
+import { PatchBody } from './PatchBody';
 import { domains, id, signals, type Device, type Domain, type Role, type Side } from '../domain/model';
 import { Modal } from './primitives';
 import { NodeHeading } from './NodeHeading';
@@ -63,27 +66,26 @@ function PortFields({port,set,individual=false}:{port:Socket;set:(patch:Partial<
 
 function NodePreview({profile}:{profile:HardwareProfile}) {
   const [mode,setMode]=useState<DisplayMode>('full');
-  const [portPage,setPortPage]=useState(0);
   const map=useMemo(()=>new Map(),[]);
   const device:Device={id:'device-builder',templateId:profile.id,name:profile.name||'Custom device',code:profile.code||'DEV',category:profile.category,at:{x:0,y:0},
     ports:profile.sockets.map(port=>({...port,id:port.key})),hardware:{profileId:profile.id,profile,kind:profile.kind,manufacturer:profile.manufacturer,model:profile.model,version:profile.version}};
-  const view={...defaultPortView,mode,page:portPage,mapped:false};
-  const pages=pageCount(device,view,map);
-  device.projection=projectPorts(device,view,map,null);
+  device.projection=projectPorts(device,mode,map);
+  const layout=patchLayout(device)!;
+  const color=headerColorFor(device);
   const size=deviceSize(device);
   const scale=Math.min(1,290/size.width);
   return <aside className="builder-preview" aria-label="Live hardware preview">
     <h3>Live hardware preview</h3>
     <p>{[profile.manufacturer,profile.model,profile.category].filter(Boolean).join(' · ')}</p>
-    <div className="port-view-selectors">{(['compact','connected','full'] as const).map(item=><button key={item} type="button" aria-pressed={mode===item} onClick={()=>{setMode(item);setPortPage(0);}}>{titled(item)}</button>)}</div>
-    {pages>1&&<label className="field">Preview port page<select value={Math.min(portPage,pages-1)} onChange={event=>setPortPage(Number(event.target.value))}>{Array.from({length:pages},(_,i)=><option key={i} value={i}>{i+1} / {pages}</option>)}</select></label>}
-    <div className="preview-viewport" style={{height:size.height*scale+20}}>
-      <div className="device-card preview-card" style={{width:size.width,height:size.height,transform:'scale('+scale+')',...(/^#[0-9a-f]{6}$/i.test(profile.color??'')?{'--node-accent':profile.color}: {})} as CSSProperties}>
+    <div className="port-view-selectors">{(['compact','connected','full'] as const).map(item=><button key={item} type="button" aria-pressed={mode===item} onClick={()=>setMode(item)}>{titled(item)}</button>)}</div>
+    <p>{profile.sockets.filter(port=>!port.logical).length} physical · {mode}</p>
+    <div className="preview-viewport full-preview" style={{height:size.height*scale+20}}>
+      <div className="device-card preview-card patch-node preview-builder-node" style={{width:size.width,height:size.height,transform:'scale('+scale+')','--patch-head-top':layout.headTop+'px',...(color?{'--node-header':color,'--node-header-ink':contrastInk(color)}:{})} as CSSProperties}>
         <div className="device-head"><NodeHeading device={device}/></div>
-        <span className="node-socket-count">{profile.sockets.filter(port=>!port.logical).length} physical · {mode}</span>
+        <PatchBody device={device} mapping={map}/>
         {device.ports.filter(port=>device.projection?.visible.includes(port.id)).map(port=>{
           const at=portAnchor(device,port);
-          return <div className={'device-port preview-port port-'+port.side+' domain-'+(signals[port.capabilities[0]??'']?.domain??'video')} key={port.id} style={{left:at.x,top:at.y}} title={port.label+' · '+port.group}><span className="port-name">{port.label}</span><span className="port-target inactive"><span className="port-center"/></span></div>;
+          return <div className={'device-port preview-port port-'+port.side+' domain-'+(signals[port.capabilities[0]??'']?.domain??'video')} key={port.id} style={{left:at.x,top:at.y}} title={port.label+' · '+port.group}><span className="port-target inactive"><span className="port-center"/></span></div>;
         })}
       </div>
     </div>

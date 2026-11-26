@@ -1,33 +1,38 @@
 import { useState } from 'react';
 import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
-import { type Cable, type Device, type Endpoint, type Page, endpointPort, signals } from '../domain/model';
+import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals } from '../domain/model';
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
 import { reachable } from '../domain/commands';
 import { mappingFor, type Mapping } from '../domain/mapping';
-import { defaultPortView, pageCount, type PortView } from '../domain/port-view';
+import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
+import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
 
 export type Selection = { kind: 'device' | 'cable'; id: string } | null;
 type DeviceActions={
   viewer:boolean; connect:(end:Endpoint)=>void; showEndpoint:(end:Endpoint,cableId?:string)=>void;
-  locate:(link:Mapping)=>void; mapping:Map<string,Mapping[]>; viewPorts:(device:Device,view:PortView)=>void;
+  locate:(link:Mapping)=>void; mapping:Map<string,Mapping[]>; viewPorts:(device:Device,mode:DisplayMode)=>void;
+  editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
+  saveCableLabel:(id:string,label:string)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion}:DeviceActions&{device:Device;view:PortView}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor}:DeviceActions&{device:Device;view:DisplayMode}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [editing,setEditing]=useState<{port?:string;name:string;code:string}|null>(null);
+  const [label,setLabel]=useState<Port|null>(null);
+  const [color,setColor]=useState(false);
   const q=query.trim().toLowerCase();
   const rows=device.ports.map(port=>({port,links:mappingFor(mapping,device,port)}));
   const groups=[...new Set(device.ports.map(groupedPort))];
-  const pages=pageCount(device,view,mapping);
   const active=rows.filter(row=>row.links.length).length;
   return <>
     <div className="inspect-summary"><span className="inspect-avatar"><EquipmentIcon category={device.category} size={23}/></span>
       <div><div className="item-code">{device.code}</div><h3>{device.name}</h3>
         <p>{device.hardware?(device.hardware.manufacturer||device.category)+' · Profile v'+device.hardware.version:'Generic template · '+device.category}</p></div></div>
     {!viewer&&<div className="inspect-device-actions"><button className="button secondary" onClick={()=>setEditing({name:device.name,code:device.code})}><Pencil size={13}/> Edit identity</button>
+      <button className="button secondary" onClick={()=>setColor(true)}>Header color</button>
       {(device.hardware?.workstation||device.ports.some(port=>port.modes?.length))&&<button className="button secondary" onClick={()=>configure(device)}>Configure hardware</button>}
       {upgrade&&<button className="button secondary" onClick={()=>upgrade(device)}>Update to profile v{nextVersion}</button>}</div>}
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}
@@ -35,16 +40,14 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     <dl className="inspector-grid"><div><dt>INTERFACES USED</dt><dd>{active} / {device.ports.filter(port=>!port.informational).length}</dd></div><div><dt>PHYSICAL SOCKETS</dt><dd>{device.ports.filter(port=>!port.logical).length}</dd></div></dl>
     <section className="inspect-section">
       <h4>Ports <span>{device.ports.length}</span></h4>
-      <div className="port-view-selectors">{(['compact','connected','full'] as DisplayMode[]).map(mode=><button key={mode} aria-pressed={view.mode===mode} onClick={()=>viewPorts(device,{...view,mode,page:0})}>{mode[0]!.toUpperCase()+mode.slice(1)}</button>)}</div>
-      <div className="inspect-display-options"><label><input type="checkbox" checked={view.mapped} onChange={event=>viewPorts(device,{...view,mapped:event.target.checked})}/> Cable labels on canvas</label>
-        {pages>1&&<label>Canvas ports <select aria-label="Canvas port page" value={Math.min(view.page,pages-1)} onChange={event=>viewPorts(device,{...view,page:Number(event.target.value)})}>{Array.from({length:pages},(_,i)=><option key={i} value={i}>{i+1} / {pages}</option>)}</select></label>}</div>
+      <div className="port-view-selectors">{(['compact','connected','full'] as DisplayMode[]).map(mode=><button key={mode} aria-pressed={view===mode} onClick={()=>viewPorts(device,mode)}>{mode[0]!.toUpperCase()+mode.slice(1)}</button>)}</div>
       <div className="inspect-port-filters"><input aria-label="Find port" placeholder="Find port…" value={query} onChange={event=>setQuery(event.target.value)}/>
         <select aria-label="Port status filter" value={filter} onChange={event=>setFilter(event.target.value)}>
           {['All','Connected','Available','Input','Output','Bidirectional','Reference'].map(label=><option key={label} value={label.toLowerCase()}>{label}</option>)}</select></div>
       {groups.map(group=>{
         const groupRows=rows.filter(row=>groupedPort(row.port)===group);
         const filtered=groupRows.filter(({port,links})=>(filter==='all'||filter==='connected'&&links.length>0||filter==='available'&&!port.informational&&!links.length||filter==='reference'&&port.informational||port.role===filter)&&
-          [port.label,port.alias,port.connector,port.function,port.component,...links.map(link=>link.label)].join(' ').toLowerCase().includes(q));
+          [port.label,port.alias,port.connector,port.function,port.component,port.signalLabel,...links.flatMap(link=>[link.label,link.signalLabel])].join(' ').toLowerCase().includes(q));
         if(!filtered.length)return null;
         return <details className="inspect-port-group" key={group} open><summary>{group}<span>{groupRows.filter(row=>row.links.length).length} / {groupRows.length}</span></summary>
           {filtered.map(({port,links})=>{
@@ -58,7 +61,12 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
                 {!viewer&&<button className="icon-button" title="Edit port alias" aria-label={'Edit alias '+port.label} onClick={()=>setEditing({port:port.id,name:port.alias??'',code:''})}><Pencil size={12}/></button>}
               </div>
               {!!port.capabilities.length&&<small className="inspect-port-signal">{port.capabilities.map(signalName).join(' · ')}</small>}
-              {links.length?links.map(link=><button className="inspect-mapping" key={link.cable.id} onClick={()=>locate(link)} title={'Locate '+link.label}>{link.direction}: {link.label} <LocateFixed size={13}/></button>):
+              {!!port.signalLabel&&<small className="inspect-annotation">Signal Label · {port.signalLabel}</small>}
+              {(!viewer||port.notes)&&<div className="port-annotation-actions">
+                {!viewer&&<button type="button" onClick={()=>setLabel(port)} aria-label={'Edit Signal Label for '+port.label}>Signal Label</button>}
+                <button type="button" onClick={()=>editNotes(end)} aria-label={'Port Notes for '+port.label}>{port.notes?'View Port Notes':'Add Port Notes'}</button>
+              </div>}
+              {links.length?links.map(link=><button className="inspect-mapping" key={link.cable.id} onClick={()=>locate(link)} title={'Locate '+link.label}>{link.direction}: {link.label}{link.signalLabel&&' · Inherited '+link.signalLabel} <LocateFixed size={13}/></button>):
                 <small className="inspect-port-signal">{port.informational||port.logical?'Not patchable':'Not connected'}</small>}
             </div>;
           })}
@@ -66,6 +74,8 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
       })}
       {!rows.length&&<p className="side-empty">This profile has no physical sockets.</p>}
     </section>
+    {label&&<TextAnnotation kind="Signal Label" current={label.signalLabel} context={portText(label)} close={()=>setLabel(null)} save={value=>saveSignalLabel({deviceId:device.id,portId:label.id},value)}/>}
+    {color&&<HeaderColorEditor device={device} close={()=>setColor(false)} save={value=>saveHeaderColor(device.id,value)}/>}
     {editing&&<Modal title={editing.port?'Edit port alias':'Edit device identity'} close={()=>setEditing(null)}>
       <form className="modal-content" onSubmit={event=>{event.preventDefault();saveDevice(editing.port?
         {...device,ports:device.ports.map(port=>port.id===editing.port?{...port,alias:editing.name.trim()||undefined}:port)}:
@@ -80,8 +90,9 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
 
 export function Inspector({ page, selection, select, close, remove, layouts, ...actions }: DeviceActions&{
   page:Page; selection:Selection; select:(value:NonNullable<Selection>)=>void; close:()=>void;
-  remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,PortView>;
+  remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
 }) {
+  const [editCable,setEditCable]=useState<string|null>(null);
   const device=selection?.kind==='device'?page.devices.find(d=>d.id===selection.id):undefined;
   const cable=selection?.kind==='cable'?page.cables.find(c=>c.id===selection.id):undefined;
   function cablePanel(c:Cable) {
@@ -89,6 +100,14 @@ export function Inspector({ page, selection, select, close, remove, layouts, ...
     return <>
       <div className="inspect-summary"><span className={'inspect-avatar domain-'+(signal?.domain??'video')}><CableIcon size={23}/></span>
         <div><div className="item-code">CONNECTION</div><h3>{signal?.name??'Unverified signal'}</h3><p>{signal?.medium} · {signal?.profile}</p></div></div>
+      <section className="inspect-section">
+        <h4>Cable identification</h4>
+        <div className="inspect-annotation" title={c.id}>ID · {c.id}</div>
+        {c.name&&<div className="inspect-annotation">Name · {c.name}</div>}
+        {c.label&&<div className="inspect-annotation">Cable label · {c.label}</div>}
+        {endpointPort(page,c.from)?.signalLabel&&<div className="inspect-annotation">Source Signal Label · {endpointPort(page,c.from)?.signalLabel}</div>}
+        {!actions.viewer&&<button className="button secondary" onClick={()=>setEditCable(c.id)}>Edit Cable label</button>}
+      </section>
       <section className="inspect-section"><h4>Endpoints</h4>
         {([['SOURCE',c.from],['DESTINATION',c.to]] as const).map(([label,end])=>{
           const port=endpointPort(page,end);
@@ -99,11 +118,12 @@ export function Inspector({ page, selection, select, close, remove, layouts, ...
       <div className="route-notice"><Link2 size={16}/><div><strong>Preview route</strong><p>Orthogonal path for review.</p></div></div>
       {c.signal==='unknown'&&<div className="route-notice warning">The signal profile is unverified.</div>}
       {reachable(page,c.to.deviceId,c.from.deviceId,c.id)&&<div className="route-notice warning">This link participates in a loop.</div>}
+      {editCable===c.id&&<TextAnnotation kind="Cable label" current={c.label} close={()=>setEditCable(null)} save={value=>actions.saveCableLabel(c.id,value)}/>}
     </>;
   }
   return <div className="inspector-panel">
     <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} view={layouts[device.id]??(device.hardware?defaultPortView:{...defaultPortView,mode:'full'})}/>:cable?cablePanel(cable):
+    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
         {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}
     </div>

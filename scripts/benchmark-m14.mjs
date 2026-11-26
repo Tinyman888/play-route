@@ -1,0 +1,173 @@
+import { chromium } from 'playwright';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const baseline=process.env.PLAY_ROUTE_BASELINE||'http://127.0.0.1:4317';
+const hardware=process.env.PLAY_ROUTE_HARDWARE_FIXTURE;
+const url=process.env.PLAY_ROUTE_TEST_URL||baseline;
+const release=process.env.PLAY_ROUTE_BENCH_RELEASE||'M1.3';
+const upgraded=url;
+const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrade-performance.json');
+const copy=(n)=>Math.round(n*10)/10;
+const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
+
+function makeFixture(size,density) {
+  const devices=Array.from({length:size},(_,i)=>{
+    const lane=Math.floor(i/2),col=(lane%8)*2+i%2,row=Math.floor(lane/8);
+    const ports=Array.from({length:8},(_,p)=>({id:'port-'+i+'-'+p,label:(p<4?'IN ':'OUT ')+(p%4+1),role:p<4?'input':'output',side:p<4?'left':'right',order:p%4,connector:'HDMI',capabilities:['hdmi'],capacity:1}));
+    return {id:'bench-'+i,name:'Production station '+i,templateId:'measure-local',category:'Computer',code:'BENCH-'+i,at:{x:col*340,y:row*202},ports};
+  });
+  const per=density==='dense'?4:2;
+  const cables=devices.flatMap((device,i)=>i%2?[]:Array.from({length:per},(_,p)=>({id:'bench-cable-'+i+'-'+p,
+    from:{deviceId:device.id,portId:device.ports[p+4].id},to:{deviceId:devices[i+1].id,portId:devices[i+1].ports[p].id},signal:'hdmi'})));
+  return {schemaVersion:2,id:'benchmark-'+size,title:'Benchmark '+size,revision:0,pages:[{id:'page',title:'Production',devices,cables}]};
+}
+const exact=(page,name)=>page.getByRole('button',{name,exact:true});
+const stage=(page)=>page.locator('.canvas-stage');
+async function onPaint(page,action) {
+  return page.evaluate(async({action})=>{
+    const result=[];
+    const c=document.querySelector('.canvas-stage');
+    const bounds=c.getBoundingClientRect();
+    const x=bounds.left+bounds.width*.35, y=bounds.top+bounds.height*.28;
+    if(action==='pan'||action==='drag') {
+      const element=action==='drag'?document.querySelector('.device-head'):c;
+      const point=action==='drag'?element.getBoundingClientRect():{left:x,top:y};
+      element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:55,pointerType:'mouse',clientX:point.left+5,clientY:point.top+5}));
+    }
+    for(let i=0;i<20;i++){
+      const started=await new Promise(requestAnimationFrame);
+      if(action==='zoom') c.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:i%2===0?24:-24,bubbles:true,cancelable:true}));
+      if(action==='pan'||action==='drag') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:x+5+i*3,clientY:y+Math.sin(i)*7,bubbles:true}));
+      if(action==='selected') {
+        const hit=document.querySelector('.wire-hit');
+        if(!document.querySelector('.wire-selected')) hit?.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
+      }
+      const next=await new Promise(requestAnimationFrame);
+      result.push(next-started);
+    }
+    if(action==='pan'||action==='drag') c.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,pointerType:'mouse',bubbles:true}));
+    result.sort((a,b)=>a-b);
+    return {medianMs:Math.round(result[10]*10)/10,p95Ms:Math.round(result[18]*10)/10,longestMs:Math.round(result.at(-1)*10)/10};
+  },{action});
+}
+async function one(browser,url,version,size,density) {
+  const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(10000);
+  const load=performance.now();
+  await page.goto(url);
+  await exact(page,'New project').waitFor();
+  const entryMs=copy(performance.now()-load);
+  const fixture=makeFixture(size,density);
+  const started=performance.now();
+  await page.getByLabel('Import project file').setInputFiles({name:'workload.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
+  await stage(page).waitFor();
+  await page.waitForFunction(size=>document.querySelector('.canvas-count')?.textContent.includes(size+' devices'),size);
+  const importMs=copy(performance.now()-started);
+  const input=page.getByLabel('Find equipment');
+  const catalogBefore=performance.now();
+  await input.fill('DeckLink Duo 2');
+  await exact(page,'Inspect profile DeckLink Duo 2').waitFor();
+  const catalogSearchMs=copy(performance.now()-catalogBefore);
+  await input.fill('');
+  await page.locator('.legacy-equipment summary').click();
+  const insertBefore=performance.now();
+  await exact(page,'Add HDMI Source at center').click();
+  await page.locator('.device-card').last().waitFor();
+  const insertionMs=copy(performance.now()-insertBefore);
+  await page.getByText('Saved locally',{exact:true}).waitFor();
+  const insertionAndSaveMs=copy(performance.now()-insertBefore);
+  const pan=await onPaint(page,'pan');
+  const zoom=await onPaint(page,'zoom');
+  const drag=await onPaint(page,'drag');
+  const chooseAt=performance.now();
+  await page.locator('.wire-hit').first().evaluate(element=>element.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));
+  await page.locator('.wire-selected .wire-line').waitFor({state:'attached'});
+  const selectionMs=copy(performance.now()-chooseAt);
+  const framesSelected=await onPaint(page,'selected');
+  const result={version,size,density,cables:fixture.pages[0].cables.length,entryMs,importMs,catalogSearchMs,insertionMs,insertionAndSaveMs,selectionMs,pan,zoom,drag,framesSelected,jsHeapMiB:await page.evaluate(()=>Math.round(performance.memory.usedJSHeapSize/1048576*10)/10)};
+  {
+    await exact(page,'Motion & Visual Effects').click();
+    await page.getByRole('radio',{name:'Reduced',exact:true}).check();
+    await page.getByRole('button',{name:'Close dialog',exact:true}).click();
+    result.framesReduced=await onPaint(page,'selected');
+  }
+  await context.close();
+  return result;
+}
+async function extras(browser) {
+  const context=await browser.newContext({viewport:{width:1440,height:900}});
+  const page=await context.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(upgraded);
+  if(hardware) await page.getByLabel('Import project file').setInputFiles({name:'hardware-v3.json',mimeType:'application/json',buffer:await readFile(hardware)});
+  else await exact(page,'Open Control Room sample').click();
+  await stage(page).waitFor();
+  await page.getByRole('button',{name:/Inspect ATEM 2 M.E Constellation HD/}).click();
+  const status=page.getByRole('complementary',{name:'Inspector panel'});
+  const modeStart=performance.now();
+  await exact(status,'Full').click();
+  await page.evaluate(()=>new Promise(requestAnimationFrame));
+  const fullModeMs=copy(performance.now()-modeStart);
+  const count=await page.locator('.device-card').filter({has:page.getByRole('button',{name:/Inspect ATEM 2 M.E Constellation HD/})}).locator('.device-port').count();
+  const hardwareSample={fullModeMs,visibleAtemPortHandles:count,pan:await onPaint(page,'pan'),zoom:await onPaint(page,'zoom'),drag:await onPaint(page,'drag'),labels:await page.locator('.node-mapping').count()};
+  let annotateMs=null;
+  if(release==='M1.4') {
+    await page.getByRole('button',{name:/Inspect ATEM 2 M.E Constellation HD/}).press('Enter');
+    await status.getByRole('textbox',{name:'Find port',exact:true}).fill('SDI IN 01');
+    await exact(status,'Locate SDI IN 01').click();
+    await page.waitForFunction(()=>document.querySelector('.canvas-stage')?.dataset.camera==='idle');
+    const label=page.getByRole('button',{name:/Edit Signal Label · ATEM · SDI IN 01$/});
+    const start=performance.now();
+    await label.focus();
+    await label.press('Enter');
+    const field=page.getByRole('textbox',{name:'Signal Label',exact:true});
+    await field.fill('MEASURED INPUT');
+    await field.press('Enter');
+    await page.getByText('Saved locally',{exact:true}).waitFor();
+    annotateMs=copy(performance.now()-start);
+  }
+  await exact(page,'My Equipment').click();
+  await exact(page,'Device Builder').click();
+  await exact(page,'Add Port Group').click();
+  const began=performance.now();
+  await page.getByRole('spinbutton',{name:'Quantity',exact:true}).fill('80');
+  await page.getByText('80 physical · full',{exact:true}).waitFor();
+  const previewMs=copy(performance.now()-began);
+  await exact(page,'Cancel').click();
+  await page.getByRole('link',{name:'Play Route home'}).click();
+  await exact(page,'New project').click();
+  await page.locator('.legacy-equipment summary').click();
+  await exact(page,'Place HDMI Source').click();
+  await stage(page).click({position:{x:190,y:180}});
+  await exact(page,'Place HDMI Display').click();
+  await stage(page).click({position:{x:550,y:180}});
+  const connectAt=performance.now();
+  await exact(page,'SRC-01 HDMI OUT').click();
+  await exact(page,'DSP-01 HDMI IN').click();
+  await page.locator('[data-wire-id]').waitFor({state:'attached'});
+  const connectMs=copy(performance.now()-connectAt);
+  await page.getByText('Saved locally',{exact:true}).waitFor();
+  const connectAndSaveMs=copy(performance.now()-connectAt);
+  await context.close();
+  return {hardwareSample,annotateMs,preview80PortsMs:previewMs,connectMs,connectAndSaveMs};
+}
+
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+  const results=[];
+  for(const [size,density] of workloads) {
+    const row=await one(browser,url,release,size,density);
+    results.push(row);
+    console.log(JSON.stringify(row));
+  }
+  const result={date:new Date().toISOString(),release,browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures. Heap is Chromium estimated JS heap. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
+  await mkdir(resolve(destination,'..'),{recursive:true});
+  await writeFile(destination,JSON.stringify(result,null,2));
+} finally {await browser.close();}
+
+
+
+
+

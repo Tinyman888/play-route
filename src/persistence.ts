@@ -1,4 +1,4 @@
-import type { Project, Workspace } from './domain/model';
+import type { Project, ProjectPresentation, Workspace } from './domain/model';
 import { folded } from './domain/model';
 import type { HardwareProfile } from './domain/hardware';
 
@@ -81,14 +81,17 @@ export class LocalProjects {
     try {await settled;} catch(reason){throw error??reason;}
     return outcome;
   }
-  async saveWorkspace(update: { pages?: Record<string, string>; views?: Workspace['views'] }) {
+  async saveWorkspace(update: { pages?: Record<string, string>; views?: Workspace['views']; presentation?:{id:string;value:ProjectPresentation} }) {
     const tx = this.database.transaction('settings', 'readwrite');
     const settled = completed(tx);
     const store = tx.objectStore('settings');
     const request = store.get('workspace');
     request.onsuccess = () => {
       const current = (request.result as Workspace | undefined) ?? emptyWorkspace();
-      store.put({ pages: { ...current.pages, ...update.pages }, views: { ...current.views, ...update.views } }, 'workspace');
+      const edited=update.presentation;
+      const prior=edited?current.presentation?.[edited.id]:undefined;
+      const presentation=edited?{...current.presentation,[edited.id]:{...prior,...edited.value,modes:{...prior?.modes,...edited.value.modes}}}:current.presentation;
+      store.put({ pages: { ...current.pages, ...update.pages }, views: { ...current.views, ...update.views }, presentation }, 'workspace');
     };
     await settled;
   }

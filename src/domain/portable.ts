@@ -1,4 +1,5 @@
 import { boundedText, type Cable, type Device, type Endpoint, folded, id, type Page, type Port, type Project, type Role, type Side, signals, WORLD_LIMIT, worldPoint } from './model';
+import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, type ProjectPresentation } from './model';
 import { validateLink } from './commands';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
@@ -153,7 +154,10 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
   const at = object(legacy ? d.position : d.at);
   if (typeof at.x !== 'number' || typeof at.y !== 'number' ||
       Math.abs(at.x) > WORLD_LIMIT || Math.abs(at.y) > WORLD_LIMIT) throw new Error('Device coordinates are out of range.');
-  const ports = list(d.ports, 256, 'port').map(raw => decodePort(raw, legacy));
+  const ports = list(d.ports, 256, 'port').map(raw => {
+    const fields=object(raw);
+    return {...decodePort(raw,legacy),signalLabel:optional(fields.signalLabel,SIGNAL_LABEL_LIMIT),notes:optional(fields.notes,PORT_NOTES_LIMIT)};
+  });
   if (new Set(ports.map(p => p.id)).size !== ports.length || new Set(ports.map(p => folded(p.label))).size !== ports.length) {
     throw new Error('Duplicate port ID or label.');
   }
@@ -174,6 +178,7 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
     id: identifier(d.id), templateId: identifier(legacy ? object(d.template ?? { id: 'custom' }).id : d.templateId),
     code: text(d.code, 32, 'Device code'), name: text(d.name, 120, 'Device name'),
     category: text(legacy ? d.type : d.category, 40, 'Equipment category'), at: worldPoint({ x: at.x, y: at.y }), ports,
+    headerColor:typeof d.headerColor==='string'&&/^#[a-f\d]{6}$/i.test(d.headerColor)?headerHex(d.headerColor):undefined,
   };
 }
 function decodeEndpoint(value: unknown): Endpoint {
@@ -183,7 +188,7 @@ function decodeEndpoint(value: unknown): Endpoint {
 export function decodeProject(input: unknown): Project {
   const envelope = object(input);
   const raw = object(envelope.project ?? envelope);
-  if (raw.schemaVersion !== 1 && raw.schemaVersion !== 2 && raw.schemaVersion !== 3) throw new Error('Unsupported project version. Play Route can read existing v1, M1 v2 and current v3 JSON.');
+  if (![1,2,3,4].includes(raw.schemaVersion as number)) throw new Error('Unsupported project version. Play Route can read versions 1 to 4.');
   const legacy = raw.schemaVersion === 1;
   const pageIds = new Set<string>(), pageNames = new Set<string>(), deviceIds = new Set<string>(), codes = new Set<string>(), cableIds = new Set<string>();
   function unique(value: string, set: Set<string>, field: string) {
@@ -211,6 +216,9 @@ export function decodeProject(input: unknown): Project {
       if (!outcome.ok) throw new Error('Invalid imported cable: ' + outcome.message);
       if (!outcome.choices.includes(signal)) throw new Error('Invalid imported cable signal profile.');
       const cable: Cable = { id: identifier(link.id), from, to, signal };
+      const name=optional(link.name,CABLE_LABEL_LIMIT),label=optional(link.label??link.customLabel,CABLE_LABEL_LIMIT);
+      if(name)cable.name=name;
+      if(label)cable.label=label;
       if (acknowledged) cable.acknowledgedLoopback = true;
       unique(cable.id, cableIds, 'cable ID');
       page.cables.push(cable);
@@ -219,9 +227,18 @@ export function decodeProject(input: unknown): Project {
   });
   if (!pages.length || deviceIds.size > 5000 || cableIds.size > 10000) throw new Error('The project exceeds the supported document limits.');
   return {
-    schemaVersion: 3, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
+    schemaVersion: 4, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
     updatedAt: typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : new Date().toISOString(),
     revision: integer(raw.revision, 0, Number.MAX_SAFE_INTEGER - 1, 'revision'), pages,
+    presentation:readPresentation(raw.presentation,deviceIds),
+  };
+}
+function readPresentation(raw:unknown,ids:Set<string>):ProjectPresentation|undefined {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;
+  const {modes,cableLabels}=raw as ProjectPresentation;
+  return {
+    modes:modes&&typeof modes==='object'?Object.fromEntries(Object.entries(modes).filter(([key,mode])=>ids.has(key)&&['compact','connected','full'].includes(mode))):undefined,
+    cableLabels:typeof cableLabels==='boolean'?cableLabels:undefined,
   };
 }
 export const asNewProject = (project: Project): Project =>

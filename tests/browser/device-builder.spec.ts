@@ -123,7 +123,7 @@ test('bundled Control Room sample builds its mappings with no remote browser req
   const endpoint=page.locator('.node-mapping').getByRole('button',{name:/Source: PC CG Main.*DeckLink 1/});
   await expect(endpoint).toBeVisible();
   await endpoint.click();
-  await expect(page.locator('.wire-selected .wire-flow animateMotion')).toHaveCount(1);
+  await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(1);
   await expect(page.locator('.endpoint-lit')).toHaveCount(2);
   expect(requests).toEqual([]);
 });
@@ -137,14 +137,15 @@ test('full preview and canvas can locate the last port on an 80-port custom rout
   await savePortGroup(page,{group:'Video outputs',prefix:'SDI OUT',count:40,connector:'BNC',role:'output',profile:'sdi3g'});
   const preview=dialog(page).getByRole('complementary',{name:'Live hardware preview'});
   await expect(preview.getByText('80 physical · full')).toBeVisible();
-  await combo(preview,'Preview port page').selectOption('4');
+  await expect(combo(preview,'Preview port page')).toHaveCount(0);
+  await expect(preview.locator('[data-patch-port]')).toHaveCount(80);
   await expect(preview.getByText('SDI OUT 40',{exact:true})).toBeVisible();
   await control(dialog(page),'Save and place').click();
   await stage(page).click({position:{x:370,y:250}});
   await control(inspector(page),'Full').click();
   await page.getByRole('textbox',{name:'Find port',exact:true}).fill('SDI OUT 40');
   await control(inspector(page),'Locate SDI OUT 40').click();
-  await expect(page.locator('.device-port.endpoint-lit .port-name')).toHaveText('SDI OUT 40');
+  await expect(page.locator('.device-port.endpoint-lit .port-target')).toHaveAttribute('aria-label','DEV SDI OUT 40');
   await expect(page.locator('.canvas-count')).toContainText('0 cables');
 });
 

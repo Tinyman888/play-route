@@ -38,7 +38,7 @@ test('guest draws HDMI and SDI, rejects an invalid cable, then reloads both link
   await page.getByRole('button', text('Dismiss message')).click();
   await page.getByRole('button', text('DSP-01 HDMI IN')).click();
   await expect(page.getByText('Preview route', { exact: true })).toBeVisible();
-  await expect(page.getByText('DESTINATION', { exact: true })).toBeVisible();
+  await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
   await page.getByRole('button', text('CAM-01 SDI OUT')).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', text('MON-01 SDI IN')).focus();
@@ -290,10 +290,10 @@ for (const width of [390, 768]) {
     }
     await page.getByRole('button', text('SRC-01 HDMI OUT')).tap();
     await page.getByRole('button', text('Choose port')).tap();
-    await page.getByRole('button', { name: /DSP-01 · HDMI IN/ }).tap();
+    await page.getByRole('dialog').getByRole('button', { name: /DSP-01 · HDMI IN/ }).tap();
     await expect(page.locator('.canvas-count')).toContainText(/2 devices.*1 cable/s);
     await page.getByRole('button', text('Inspector')).tap();
-    await expect(page.getByText('DESTINATION', { exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
     if (width === 768) {
       const stage = canvas(page), bounds = (await stage.boundingBox())!;
       const x = bounds.x + 35, y = bounds.y + bounds.height - 120;
@@ -303,7 +303,7 @@ for (const width of [390, 768]) {
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 80, y, id: 0 }] });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await expect.poll(async () => Number(await stage.getAttribute('data-view-x')) - before).toBeCloseTo(80);
-      await expect(page.getByText('DESTINATION', { exact: true })).toBeVisible();
+      await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
       await session.detach();
     }
     await page.getByRole('button', text('Close inspector')).tap();

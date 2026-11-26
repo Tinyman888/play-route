@@ -9,13 +9,23 @@ test('selected path animates its actual geometry and marks both endpoints, with 
   await page.getByRole('button',{name:'Close dialog'}).click();
   const hit = page.getByRole('button',{name:'3G-SDI cable 1',exact:true});
   await hit.focus(); await page.keyboard.press('Enter');
-  await expect(page.locator('.wire-selected animateMotion')).toHaveCount(1);
-  expect(await page.locator('.wire-selected animateMotion').getAttribute('path')).toBe(await page.locator('.wire-selected .wire-line').getAttribute('d'));
+  await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(1);
+  expect(await page.locator('.wire-motion-layer [data-wire-flow-path]').getAttribute('data-wire-flow-path')).toBe(await page.locator('.wire-selected .wire-line').getAttribute('d'));
+  const pathError=await page.locator('[data-wire-flow-path]').evaluate(dot=>{
+    const animation=dot.getAnimations()[0]!;
+    const wire=document.querySelector<SVGPathElement>('.wire-selected .wire-line')!;
+    animation.pause();animation.currentTime=1650/4;
+    const expected=wire.getPointAtLength(wire.getTotalLength()/4);
+    const actual=new DOMMatrix(getComputedStyle(dot).transform);
+    animation.play();
+    return Math.hypot(actual.m41-expected.x,actual.m42-expected.y);
+  });
+  expect(pathError).toBeLessThan(.01);
   await expect(page.locator('.device-related')).toHaveCount(2);
   await expect(page.locator('.endpoint-lit')).toHaveCount(2);
   await expect(page.locator('.device-card.scene-dim')).toHaveCount(4);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(page.locator('.wire-selected animateMotion')).toHaveCount(0);
+  await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(0);
   await expect(page.locator('.endpoint-lit')).toHaveCount(2);
   await page.reload();
   await control.click();

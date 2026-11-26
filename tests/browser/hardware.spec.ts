@@ -15,7 +15,8 @@ test('manufacturer search, full physical inventory, and mapped cable identity su
   await button(page,'Place on canvas').click();
   await canvas(page).click({position:{x:565,y:295}});
   await inspector(page).getByRole('button',{name:'Full',exact:true}).click();
-  await expect(page.getByLabel('Canvas port page')).toBeVisible();
+  await expect(page.getByLabel('Canvas port page')).toHaveCount(0);
+  await expect(page.locator('.device-card[data-display-mode=full] [data-patch-port]')).toHaveCount(42);
   await inspector(page).getByRole('button',{name:'Compact',exact:true}).click();
   await expect(page.locator('.node-socket-count')).toContainText('compact');
   await button(page,'Workstations').click();

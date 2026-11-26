@@ -7,8 +7,10 @@ import { demoProject, downloadProject, fromFile } from './domain/portable';
 import { validateLink, type Command } from './domain/commands';
 import { domains, endpointPort, sameEndpoint, signals, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
 import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
-import { deriveMapping, mappingFor, type Mapping } from './domain/mapping';
-import { defaultPortView, portPage, projectPorts, type PortView } from './domain/port-view';
+import { deriveMapping, type Mapping } from './domain/mapping';
+import { defaultDisplayMode, projectPorts } from './domain/port-view';
+import type { DisplayMode } from './domain/hardware';
+import { PortNoteEditor } from './ui/AnnotationDialogs';
 import { standaloneAudio } from './domain/workstation';
 import { HardwareDetail } from './ui/HardwareDetail';
 import { WorkstationBuilder } from './ui/WorkstationBuilder';
@@ -16,6 +18,7 @@ import { DeviceImpact } from './ui/DeviceImpact';
 import { DeviceBuilder } from './ui/DeviceBuilder';
 import { customCopy, readEquipment } from './domain/custom-equipment';
 import { productionDemo } from './domain/production-demo';
+import { esportsDemo } from './domain/esports-demo';
 import { usePlayRoute } from './store';
 import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
 import { Equipment } from './ui/Equipment';
@@ -90,8 +93,8 @@ function Header({ project, status, showPolicy, rename }: { project?: Project; st
   </header>;
 }
 
-function Home({ projects, create, demo, hardwareDemo, upload, showPolicy, missing }: {
-  projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
+function Home({ projects, create, demo, hardwareDemo, esports, upload, showPolicy, missing }: {
+  projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; esports:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
 }) {
   const sorted = [...projects].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   return <main className="home">
@@ -103,7 +106,8 @@ function Home({ projects, create, demo, hardwareDemo, upload, showPolicy, missin
           <p>Build a broadcast diagram with equipment, ports, and cable connections. Your work saves in this browser.</p>
           <div className="row"><button className="button primary" onClick={create}><Plus size={18}/> New project</button>
             <button className="button secondary" onClick={upload}><Upload size={16}/> Import project</button></div>
-          <button className="button tool hardware-demo" onClick={hardwareDemo}><Workflow size={16}/> Open Control Room sample <ArrowRight size={14}/></button>
+          <div className="row sample-actions"><button className="button tool hardware-demo" onClick={hardwareDemo}><Workflow size={16}/> Open Control Room sample <ArrowRight size={14}/></button>
+            <button className="button tool hardware-demo" onClick={esports}><Workflow size={16}/> Open Esports Lab sample <ArrowRight size={14}/></button></div>
         </div>
         <button className="sample-preview" onClick={demo}>
           <div className="sample-canvas" aria-hidden="true">
@@ -152,6 +156,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const commit = usePlayRoute(state => state.command);
   const choosePage = usePlayRoute(state => state.choosePage);
   const storeView = usePlayRoute(state => state.view);
+  const present=usePlayRoute(state=>state.present);
   const status = usePlayRoute(state => state.badges[project.id]);
   const detail = usePlayRoute(state => state.failures[project.id]);
   const history = usePlayRoute(state => state.history[project.id]);
@@ -172,10 +177,16 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const importEquipment=useRef<HTMLInputElement>(null);
   const [impact,setImpact]=useState<{before:Device; device:Device}|null>(null);
   const [located,setLocated]=useState<Endpoint|null>(null);
-  const [layouts,setLayouts]=useState<Record<string,PortView>>({});
+  const [note,setNote]=useState<Endpoint|null>(null);
+  const localPresentation=workspace.presentation?.[project.id];
+  const layouts=useMemo(()=>({...project.presentation?.modes,...localPresentation?.modes}),[project.presentation?.modes,localPresentation?.modes]);
+  const showCableLabels=localPresentation?.cableLabels??project.presentation?.cableLabels??true;
   const mapping=useMemo(()=>deriveMapping(page),[page]);
-  const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>device.hardware||layouts[device.id]?
-    {...device,projection:projectPorts(device,layouts[device.id]??defaultPortView,mapping,located)}:device)}),[page,layouts,mapping,located]);
+  const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
+    const preferred=layouts[device.id];
+    const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
+    return {...device,projection:projectPorts(device,display,mapping,located??source)};
+  })}),[page,layouts,mapping,located,source]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
   const [space, setSpace] = useState(false);
   const [vis, setVis] = useState<ReadonlySet<Domain>>(() => new Set(Object.keys(domains) as Domain[]));
@@ -209,11 +220,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setPicker(false);
     setChoice(null);
     setLocated(null);
+    setNote(null);
     setDrawer(null);
     choosePage(project.id, target.id);
   }
   function tellError(error: unknown) { notify(error instanceof Error ? error.message : 'The action could not be completed.', 'error'); }
-  function saveFile() { try { downloadProject(project); } catch (error) { tellError(error); } }
+  function saveFile() { try { downloadProject({...project,presentation:{modes:layouts,cableLabels:showCableLabels}}); } catch (error) { tellError(error); } }
   function selectItem(value: Selection) {
     setLocated(null);
     select(value);
@@ -265,7 +277,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if (!template || viewer) return;
     const codes=project.pages.flatMap(item=>item.devices.map(d=>d.code));
     const device = 'sockets' in template?instantiate(template,center,codes):newDevice(template, center, codes);
-    const box = deviceSize(device.hardware?{...device,projection:projectPorts(device,defaultPortView,mapping,null)}:device);
+    const box = deviceSize({...device,projection:projectPorts(device,defaultDisplayMode(device),mapping)});
     device.at = { x: center.x - box.width / 2, y: center.y - box.height / 2 };
     const audio='sockets' in template&&template.workstation?standaloneAudio(template.workstation):undefined;
     const companion=audio?instantiate(audio,{x:device.at.x+box.width+105,y:device.at.y},[...codes,device.code]):undefined;
@@ -288,21 +300,15 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if (small()) setDrawer(null);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.canvas-stage')?.focus());
   }
-  function viewPorts(device:Device, value:PortView) {setLayouts(previous=>({...previous,[device.id]:value}));setLocated(null);}
+  function viewPorts(device:Device,mode:DisplayMode) {void present(project.id,{modes:{[device.id]:mode}}).catch(tellError);setLocated(null);}
   function showEndpoint(endpoint:Endpoint, cableId?:string) {
     const found=page.devices.find(device=>device.id===endpoint.deviceId);
     const port=found?.ports.find(value=>value.id===endpoint.portId);
     if(!found||!port) return;
-    if(found.hardware||layouts[found.id]) {
-      const previous=layouts[found.id]??defaultPortView;
-      const view={...previous,mode:mappingFor(mapping,found,port).length&&previous.mode!=='full'?'connected' as const:'full' as const};
-      view.page=portPage(found,port,mapping,view);
-      viewPorts(found,view);
-    }
     setLocated(endpoint);
     select({kind:cableId?'cable':'device',id:cableId??found.id});
     if(small()) setDrawer(null);
-    requestAnimationFrame(()=>canvasApi.current?.focusDevice(found));
+    requestAnimationFrame(()=>canvasApi.current?.focusDevice(found,port.id));
   }
   const locate=(link:Mapping)=>showEndpoint(link.other,link.cable.id);
   function changeHardware(before:Device,next:HardwareProfile) {setImpact({before,device:reviseDevice(before,next)});}
@@ -411,6 +417,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         </div>
         <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={placing} shownDomains={vis}
+          cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
+          onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onPlace={place} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
@@ -421,11 +429,17 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
         <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={select} remove={setRemoval} close={() => setDrawer(null)}
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} layouts={layouts} viewPorts={viewPorts}
+          editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
+          saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
+          saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
           configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
           upgrade={available?device=>changeHardware(device,available):undefined} nextVersion={available?.version}/>
       </aside>
     </main>
+    {note&&endpointPort(page,note)&&<PortNoteEditor port={endpointPort(page,note)!} viewer={viewer} close={()=>setNote(null)} save={value=>{
+      command({type:'annotate-port',pageId:page.id,endpoint:note,field:'notes',value});setNote(null);
+    }}/>}
     {profile&&<HardwareDetail key={profile.id} profile={profile} close={()=>setProfile(null)} place={value=>{setProfile(null);pick(value);}}
       copy={profile.kind==='software'?undefined:value=>copyToBuilder(value)}/>}
     {builder&&<DeviceBuilder key={builder.initial?.id??'new'} initial={builder.initial} editing={builder.editing} importing={builder.importing} close={()=>setBuilder(null)}
@@ -498,6 +512,7 @@ export function App() {
     try { nav(createProject(demoProject()).id); } catch (error) { notify(error instanceof Error ? error.message : 'Sample could not open.', 'error'); }
   };
   const hardwareDemo=()=>{try{nav(createProject(productionDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The control room sample could not open.','error');}};
+  const esports=()=>{try{nav(createProject(esportsDemo()).id);}catch(error){notify(error instanceof Error?error.message:'The Esports Lab sample could not open.','error');}};
   const upload = () => input.current?.click();
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 6800); return () => window.clearTimeout(timer); }, [notice]);
   useEffect(() => { document.title = project ? project.title + ' · ' + identity.productName : identity.fullBrandName; }, [project?.title]);
@@ -513,7 +528,7 @@ export function App() {
     {!ready ? <><Header showPolicy={setPolicy}/><main className="app-loading" role="status">Opening local workspace…</main></> :
       project ? <Editor key={project.id + (viewer ? '/view' : '/edit')} project={project} viewer={viewer} openDemo={demo} create={blank} upload={upload} showPolicy={setPolicy} notify={notify}/> :
         <><Header showPolicy={setPolicy}/>{storageProblem && <div className="storage-banner" role="alert"><CloudOff size={16}/>{storageProblem}</div>}
-          <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
+          <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} esports={esports} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
     {policy && <Modal title={policies[policy].title} close={() => setPolicy(null)}>
       {policy === 'motion' && <MotionControls/>}
       <div className="modal-content">{policies[policy].paragraphs.map(text => <p key={text}>{text}</p>)}</div>

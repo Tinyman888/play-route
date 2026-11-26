@@ -19,3 +19,7 @@ Graph types, topology validation, geometry and import live under `src/domain`. I
 ## M1 Upgrade
 
 See the [test evidence](../docs/44_M1_UPGRADE_TESTS_AND_ACCEPTANCE.md), [hardware schema and catalog](../docs/42_M1_2_HARDWARE_AND_MAPPING.md), and [profile workflow](../docs/43_M1_3_DEVICE_BUILDER_AND_MIGRATION.md). The bundled preview uses the same app build with the repo-free Windows launcher. For reproducible development use Node 26, Chrome and the lockfile. The preview itself requires no Node installation.
+
+## M1.4 patch table
+
+Run `npm ci`, `npm test`, `npm run build` and `npm run test:e2e` from this directory. Set `PLAY_ROUTE_TEST_URL` to the extracted preview address to test the production build. See [M1.4 architecture and v4 migration](../docs/46_M1_4_PATCH_TABLE_AND_ANNOTATIONS.md), [acceptance](../docs/47_M1_4_OWNER_ACCEPTANCE.md), and [QA evidence](../docs/48_M1_4_QA_AND_PERFORMANCE.md). Older project files load in this build. Keep the published preview on the same local origin to retain the browser workspace.

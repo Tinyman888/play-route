@@ -15,7 +15,7 @@
     "category": "Professional Broadcast Engineering Software"
   },
   "applicationMetadata": {
-    "status": "implemented-local-m1-upgrade",
+    "status": "implemented-local-m1-4",
     "documentTitle": "Play Route by PlayMedia",
     "name": "Play Route",
     "shortName": "Play Route",
@@ -136,8 +136,8 @@
     "preserveUnrelatedDnsRecords": true
   },
   "authorization": {
-    "currentStage": "m1-upgrade-delivered-awaiting-owner-review",
-    "authorizedEngineeringMilestone": "M1.1 through M1.3",
+    "currentStage": "m1-4-delivered-awaiting-owner-review",
+    "authorizedEngineeringMilestone": "M1.4",
     "nextEngineeringMilestone": "M2",
     "nextMilestoneRequiresOwnerApproval": true,
     "phase2Authorized": true,
@@ -150,7 +150,7 @@
       "purchase-services",
       "public-deployment"
     ],
-    "nextMilestoneReleasePhrase": "M1 UPGRADE APPROVED. BEGIN M2."
+    "nextMilestoneReleasePhrase": "M1.4 APPROVED. BEGIN M2."
   },
   "baseline": {
     "requirementsFile": "product-requirements.json",

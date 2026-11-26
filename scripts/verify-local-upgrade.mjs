@@ -7,6 +7,7 @@ import { setTimeout } from 'node:timers/promises';
 const baseline=resolve(process.argv[2]);
 const upgraded=resolve(process.argv[3]);
 const output=resolve(process.argv[4]||'test-results/same-origin-migration.json');
+const mode=process.argv[5]||'m1';
 const port=4322;
 const origin='http://127.0.0.1:'+port+'/';
 async function start(script,marker){
@@ -32,9 +33,22 @@ try{
   const beforeRequests=[],afterRequests=[];
   let upgradedPhase=false;
   page.on('request',req=>(upgradedPhase?afterRequests:beforeRequests).push(new URL(req.url()).origin));
-  server=await start(baseline,'PLAY_ROUTE_M1');
+  server=await start(baseline,mode==='m14'?'PLAY_ROUTE_M1_UPGRADE':'PLAY_ROUTE_M1');
   await page.goto(origin);
-  await page.getByRole('button',{name:/Open sample/}).click();
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  if(mode==='m14') {
+    await click('Open Control Room sample');
+    await page.getByRole('button',{name:/Inspect PC CG Main/}).click();
+    await click('Edit alias DeckLink 1 · SDI 01 OUT');
+    await page.getByRole('textbox',{name:'Port alias',exact:true}).fill('Legacy KEY alias');
+    await click('Save changes');
+    await click('My Equipment');await click('Device Builder');
+    await page.getByRole('textbox',{name:'Equipment name',exact:true}).fill('Saved M1.3 Test Interface');
+    await click('Add individual port');await click('Save to My Equipment');
+    await page.getByRole('button',{name:'Inspect profile Saved M1.3 Test Interface',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Appearance'}).click();
+    await page.getByRole('radio',{name:'Light',exact:true}).click();
+  }else await page.getByRole('button',{name:/Open sample/}).click();
   await page.getByText('Saved locally',{exact:true}).waitFor();
   const originalUrl=page.url();
   const snapshot=()=>page.evaluate(()=>({
@@ -42,18 +56,30 @@ try{
     page:document.querySelector('[data-current-page]').getAttribute('data-current-page'),
     devices:[...document.querySelectorAll('[data-device-id]')].map(el=>[el.dataset.deviceId,el.dataset.worldX,el.dataset.worldY]),
     wires:[...document.querySelectorAll('[data-wire-id]')].map(el=>el.dataset.wireId),
+    view:document.querySelector('.canvas-stage').getAttribute('data-zoom')+'@'+document.querySelector('.canvas-stage').getAttribute('data-view-x')+','+document.querySelector('.canvas-stage').getAttribute('data-view-y'),
   }));
   const before=await snapshot();
   await page.goto('about:blank');
   await stop(server);server=undefined;
-  server=await start(upgraded,'PLAY_ROUTE_M1_UPGRADE');
+  server=await start(upgraded,mode==='m14'?'PLAY_ROUTE_M14':'PLAY_ROUTE_M1_UPGRADE');
   upgradedPhase=true;
   await page.goto(originalUrl);
   await page.getByText('Saved locally',{exact:true}).waitFor();
   const after=await snapshot();
-  if(JSON.stringify(before)!==JSON.stringify(after)) throw new Error('The in-place v2 project changed during migration.');
+  if(JSON.stringify(before)!==JSON.stringify(after)) throw new Error('The in-place project changed during migration.');
+  let alias=false,personalProfile=false,theme='';
+  if(mode==='m14'){
+    await click('My Equipment');
+    await page.getByRole('button',{name:'Inspect profile Saved M1.3 Test Interface',exact:true}).waitFor();
+    personalProfile=true;
+    const mapping=page.locator('.node-mapping').getByRole('button',{name:/Source: PC CG Main.*Legacy KEY alias/});
+    await mapping.waitFor();
+    alias=true;
+    theme=await page.evaluate(()=>document.documentElement.dataset.theme??'system');
+    if(theme!=='light')throw new Error('Theme preference did not survive the upgrade.');
+  }
   const remote=[...beforeRequests,...afterRequests].filter(url=>url!==new URL(origin).origin);
   if(remote.length) throw new Error('Preview contacted remote origin '+remote[0]);
   await mkdir(resolve(output,'..'),{recursive:true});
-  await writeFile(output,JSON.stringify({accepted:true,method:'Original M1 launcher -> saved indexed browser project -> upgraded launcher on identical loopback origin -> exact ID/position comparison',devices:after.devices.length,cables:after.wires.length,remoteOrigins:remote,browser:browser.version()},null,2));
+  await writeFile(output,JSON.stringify({accepted:true,method:(mode==='m14'?'M1.3':'Original M1')+' launcher -> saved indexed browser project -> upgraded launcher on identical loopback origin -> exact ID/position comparison',devices:after.devices.length,cables:after.wires.length,viewPreserved:before.view===after.view,alias,personalProfile,theme,remoteOrigins:remote,browser:browser.version()},null,2));
 }finally{if(server)await stop(server);await browser.close();}

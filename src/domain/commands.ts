@@ -1,4 +1,5 @@
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
+import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText } from './model';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
@@ -62,10 +63,13 @@ export type Command =
   | { type: 'move'; pageId: string; deviceId: string; at: Point }
   | { type: 'connect'; pageId: string; from: Endpoint; to: Endpoint; signal: string; acknowledged?: boolean }
   | { type: 'edit-device'; pageId: string; device: Device; remap?: Record<string,string>; confirmedDisconnect?: string[] }
+  | { type:'annotate-port';pageId:string;endpoint:Endpoint;field:'signalLabel'|'notes';value:string }
+  | { type:'header-color';pageId:string;deviceId:string;color?:string }
+  | { type:'annotate-cable';pageId:string;cableId:string;label:string }
   | { type: 'remove'; pageId: string; kind: 'device' | 'cable'; id: string };
 
 export function nextRevision(project: Project, content: Project): Project {
-  return { ...content, schemaVersion:3, revision: project.revision + 1, updatedAt: new Date().toISOString() };
+  return { ...content, schemaVersion:4, revision: project.revision + 1, updatedAt: new Date().toISOString() };
 }
 
 export function planDeviceChange(page:Page,device:Device,remap:Record<string,string>={}) {
@@ -120,6 +124,32 @@ export function applyCommand(project: Project, command: Command): Project {
       const at = worldPoint(command.at);
       if (at.x === device.at.x && at.y === device.at.y) return project;
       page = { ...original, devices: original.devices.map(d => d === device ? { ...d, at } : d) };
+      break;
+    }
+    case 'annotate-port': {
+      const {endpoint,field}=command;
+      const device=original.devices.find(item=>item.id===endpoint.deviceId);
+      const port=device?.ports.find(item=>item.id===endpoint.portId);
+      if(!device||!port)throw new Error('This port is no longer available.');
+      const value=optionalText(command.value,field==='notes'?PORT_NOTES_LIMIT:SIGNAL_LABEL_LIMIT,field==='notes'?'Port Notes':'Signal Label');
+      if(value===port[field])return project;
+      page={...original,devices:original.devices.map(item=>item===device?{...device,ports:device.ports.map(item=>item===port?{...port,[field]:value}:item)}:item)};
+      break;
+    }
+    case 'header-color': {
+      const device=original.devices.find(item=>item.id===command.deviceId);
+      if(!device)throw new Error('This equipment is no longer available.');
+      const headerColor=headerHex(command.color);
+      if(device.headerColor===headerColor)return project;
+      page={...original,devices:original.devices.map(item=>item===device?{...device,headerColor}:item)};
+      break;
+    }
+    case 'annotate-cable': {
+      const cable=original.cables.find(item=>item.id===command.cableId);
+      if(!cable)throw new Error('This cable is no longer available.');
+      const label=optionalText(command.label,CABLE_LABEL_LIMIT,'Cable label');
+      if(label===cable.label)return project;
+      page={...original,cables:original.cables.map(item=>item===cable?{...cable,label}:item)};
       break;
     }
     case 'connect': {

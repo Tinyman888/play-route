@@ -2,7 +2,7 @@ import type { Device, Domain, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
 
 export type Provenance = { publisher: string; url: string; panel?: string; section: string; reviewed: string; scope: 'reviewed-ports' | 'documented' | 'user-created' };
-export type Socket = Omit<Port, 'id'> & { key: string; group: string; function: string };
+export type Socket = Omit<Port, 'id'|'signalLabel'|'notes'> & { key: string; group: string; function: string };
 export type PortRule = { id:string; quantity:number; prefix:string; start:number; digits:number; socket:Socket };
 export type HardwareProfile = {
   id: string; version: number; name: string; manufacturer: string; model: string; category: string; domain: Domain; code: string;
@@ -20,7 +20,7 @@ export type WorkstationConfig = {
   ethernet: number; usbA: number; usbC: number; power: number; custom?: Socket[];
 };
 export type DisplayMode = 'compact' | 'connected' | 'full';
-export type Projection = { mode: DisplayMode; visible: string[]; mapped: boolean };
+export type Projection = { mode: DisplayMode; visible: string[]; counts:Map<string,number> };
 const automaticSide = (role: Role): Side => role === 'output' ? 'right' : 'left';
 export function socket(key:string,label:string,role:Role,connector:string,caps:string[],group:string, details:Partial<Socket>={}):Socket {
   return { key,label,role,side:automaticSide(role),connector,capabilities:caps,capacity:1,order:0,group,function:group,...details };
@@ -42,9 +42,9 @@ export function instantiate(profile:HardwareProfile, at:Point, taken:string[]):D
 export function reviseDevice(device:Device, profile:HardwareProfile):Device {
   const next=instantiate(profile,device.at,[]);
   const previous=new Map(device.ports.map(port=>[port.key,port]));
-  return {...next,id:device.id,name:device.name,code:device.code,ports:next.ports.map(port=>{
+  return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,ports:next.ports.map(port=>{
     const old=previous.get(port.key);
-    return old?{...port,id:old.id,alias:old.alias}:port;
+    return old?{...port,id:old.id,alias:old.alias,signalLabel:old.signalLabel,notes:old.notes}:port;
   })};
 }
 export const signalName=(key:string)=>signals[key]?.name ?? key;
