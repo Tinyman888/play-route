@@ -178,6 +178,14 @@
           },
           "maxItems": 256
         },
+        "presetDefaults": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["compact", "connected", "full"] },
+            "headerColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "nodeSize": { "type": "object", "properties": { "width": { "type": "number" }, "height": { "type": "number" } } }
+          }
+        },
         "workstation": {
           "type": "object"
         },

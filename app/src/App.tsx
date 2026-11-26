@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent as ReactMouse } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
+import { patchLayout } from './domain/patch-layout';
 import { deviceSize } from './domain/geometry';
-import { demoProject, downloadProject, fromFile } from './domain/portable';
+import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
 import { validateLink, type Command } from './domain/commands';
-import { domains, endpointPort, sameEndpoint, signals, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
+import { boundedText, domains, endpointPort, folded, id, sameEndpoint, signals, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
 import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
 import { deriveMapping, type Mapping } from './domain/mapping';
 import { defaultDisplayMode, projectPorts } from './domain/port-view';
 import type { DisplayMode } from './domain/hardware';
 import { PortNoteEditor } from './ui/AnnotationDialogs';
-import { standaloneAudio } from './domain/workstation';
+import { standaloneAudio, workstationProfile } from './domain/workstation';
 import { HardwareDetail } from './ui/HardwareDetail';
 import { WorkstationBuilder } from './ui/WorkstationBuilder';
+import { WorkstationPreset } from './ui/WorkstationPreset';
 import { DeviceImpact } from './ui/DeviceImpact';
 import { DeviceBuilder } from './ui/DeviceBuilder';
 import { customCopy, readEquipment } from './domain/custom-equipment';
@@ -21,7 +23,8 @@ import { productionDemo } from './domain/production-demo';
 import { esportsDemo } from './domain/esports-demo';
 import { usePlayRoute } from './store';
 import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
-import { Equipment } from './ui/Equipment';
+import { Equipment, workstationDrag } from './ui/Equipment';
+import { manufacturerProfiles, softwareProfiles } from './domain/manufacturers';
 import { Inspector, type Selection } from './ui/Inspector';
 import { Modal, Popover } from './ui/primitives';
 import { useMotion } from './motion';
@@ -131,6 +134,9 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
   </Modal>;
 }
 
+type EditorMenu={kind:'diagram'|'page';id?:string;x:number;y:number};
+let copiedDevice:Device|undefined;
+
 type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
 
 function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify }: {
@@ -156,6 +162,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [placing, setPlacing] = useState<Template | HardwareProfile | null>(null);
   const [profile, setProfile] = useState<HardwareProfile|null>(null);
   const [buildWorkstation,setBuildWorkstation]=useState<Device|'new'|null>(null);
+  const [pendingDrop,setPendingDrop]=useState<Point|null>(null);
+  const [pageEdit,setPageEdit]=useState<{id:string;text:string}|null>(null);
+  const [menu,setMenu]=useState<EditorMenu|null>(null);
+  const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'}|null>(null);
+  const [editPreset,setEditPreset]=useState<HardwareProfile|null>(null);
+  const [presetError,setPresetError]=useState('');
   const [editHardware,setEditHardware]=useState<Device|null>(null);
   const [builder,setBuilder]=useState<{initial?:HardwareProfile; editing?:boolean; importing?:boolean}|null>(null);
   const importEquipment=useRef<HTMLInputElement>(null);
@@ -199,6 +211,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     return commit(project.id, action);
   }
   function switchPage(target: Page) {
+    if(target.id===page.id){setMenu(null);return;}
+    setPageEdit(null);setMenu(null);setPendingDrop(null);
     canvasApi.current?.cancelDrag();
     setSource(null);
     setPlacing(null);
@@ -231,6 +245,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
       const target = event.target as HTMLElement | null;
       if (event.key === 'Escape') {
+        if(menu){setMenu(null);return;}
         if (source || placing) cancelAction();
         else { canvasApi.current?.cancelDrag(); setDrawer(null); }
         return;
@@ -241,7 +256,16 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         setSpace(true);
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !viewer) {
         event.preventDefault(); rewind(project.id, !event.shiftKey);
+      } else if ((event.ctrlKey||event.metaKey)&&!viewer&&!event.altKey) {
+        const key=event.key.toLowerCase();
+        const device=selection?.kind==='device'?page.devices.find(item=>item.id===selection.id):undefined;
+        if(key==='c'&&device&&!window.getSelection()?.toString()){event.preventDefault();copyDevice(device);}
+        if(key==='v'&&copiedDevice){event.preventDefault();pasteDevice();}
+        if(key==='d'&&device){event.preventDefault();duplicateDevice(device.id);}
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        if(event.key==='F2'&&target?.closest('.page-scroll')&&!viewer&&!event.defaultPrevented){
+          event.preventDefault();startPageEdit(page);return;
+        }
         const key = event.key.toLowerCase();
         if (key === 'v') chooseMode('select');
         if (key === 'c') chooseMode('connect');
@@ -260,16 +284,111 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
 
   function place(templateId: string, center: Point) {
     const template = placing?.id===templateId?placing:catalog.find(item => item.id === templateId);
-    if (!template || viewer) return;
+    if(template)placeTemplate(template,center);
+  }
+  function dropEquipment(key:string,center:Point) {
+    if(viewer)return;
+    cancelAction();setMode('select');
+    if(key===workstationDrag){setPendingDrop(center);setBuildWorkstation('new');return;}
+    const equipment=[...manufacturerProfiles,...softwareProfiles,...personal].find(item=>item.id===key);
+    if(equipment?.kind!=='workstation'&&equipment?.sockets.some(port=>port.modes?.length)){
+      setPendingDrop(center);setProfile(equipment);return;
+    }
+    const template=equipment??catalog.find(item=>item.id===key);
+    if(template)placeTemplate(template,center,true);
+  }
+  function finishDrop(template:HardwareProfile) {
+    if(pendingDrop){setPendingDrop(null);placeTemplate(template,pendingDrop,true);}
+    else pick(template);
+  }
+  function placeTemplate(template:Template|HardwareProfile,center:Point,dropped=false) {
+    if(viewer)return;
     const codes=project.pages.flatMap(item=>item.devices.map(d=>d.code));
     const device = 'sockets' in template?instantiate(template,center,codes):newDevice(template, center, codes);
-    const box = deviceSize({...device,projection:projectPorts(device,defaultDisplayMode(device),mapping)});
-    device.at = { x: center.x - box.width / 2, y: center.y - box.height / 2 };
+    if(dropped) device.defaultMode=preferences.placement;
+    const projected={...device,projection:projectPorts(device,defaultDisplayMode(device),mapping,null,scale)};
+    const box = deviceSize(projected);
+    const height=canvasApi.current?.visibleHeight()??Infinity;
+    const header=dropped&&box.height>height*.7?patchLayout(projected):undefined;
+    const verticalAnchor=header?header.headTop+header.headHeight/2:box.height/2;
+    device.at = { x: center.x - box.width / 2, y: center.y - verticalAnchor };
     const audio='sockets' in template&&template.workstation?standaloneAudio(template.workstation):undefined;
     const companion=audio?instantiate(audio,{x:device.at.x+box.width+105,y:device.at.y},[...codes,device.code]):undefined;
     try { command({ type: 'add-device', pageId: page.id, device, companion }); } catch (error) { tellError(error); return; }
     setPlacing(null);
-    if(preferences.autoSelect)select({ kind: 'device', id: device.id });
+    if(preferences.autoSelect){
+      const next={ kind: 'device', id: device.id } as const;
+      if(dropped) selectItem(next);
+      else select(next);
+    }
+  }
+  function rawDevice(deviceId:string) { return page.devices.find(item=>item.id===deviceId); }
+  function copyDevice(device:Device) {
+    copiedDevice=structuredClone({...device,defaultMode:layouts[device.id]??defaultDisplayMode(device)});
+    notify(device.name+' copied.');
+  }
+  function pasteDevice() {
+    if(!copiedDevice)return;
+    const center=canvasApi.current?.center()??copiedDevice.at;
+    const box=deviceSize({...copiedDevice,projection:projectPorts(copiedDevice,defaultDisplayMode(copiedDevice),new Map(),null,scale)});
+    addCopy(copiedDevice,{x:center.x-box.width/2,y:center.y-box.height/2});
+  }
+  function duplicateDevice(deviceId:string,at?:Point) {
+    const original=rawDevice(deviceId);
+    if(original) addCopy({...original,defaultMode:layouts[deviceId]??defaultDisplayMode(original)},at??{x:original.at.x+32,y:original.at.y+32});
+  }
+  function addCopy(sourceDevice:Device,at:Point) {
+    if(viewer)return;
+    const all=project.pages.flatMap(candidate=>candidate.devices);
+    const names=new Set(all.map(item=>folded(item.name))),codes=new Set(all.map(item=>folded(item.code)));
+    let index=1, name:string, code:string;
+    do {
+      const suffix=index===1?' Copy':' Copy '+index;
+      name=[...sourceDevice.name].slice(0,120-suffix.length).join('')+suffix;
+      const codeSuffix='-C'+index;
+      code=[...sourceDevice.code].slice(0,32-codeSuffix.length).join('')+codeSuffix;
+      index++;
+    } while(names.has(folded(name))||codes.has(folded(code)));
+    const device=structuredClone(sourceDevice);
+    device.id=id();device.name=name;device.code=code;device.at=at;
+    device.ports=device.ports.map(port=>({...port,id:id()}));
+    try {
+      command({type:'add-device',pageId:page.id,device});
+      selectItem({kind:'device',id:device.id});
+    } catch(error){tellError(error);}
+  }
+  function startPageEdit(target:Page) {
+    setMenu(null);
+    setPageEdit({id:target.id,text:target.title});
+  }
+  function openMenu(event:ReactMouse|React.KeyboardEvent,kind:EditorMenu['kind'],itemId?:string) {
+    if(viewer)return;
+    event.preventDefault();
+    const bounds=event.currentTarget.getBoundingClientRect();
+    const x='clientX' in event?event.clientX||bounds.left:bounds.left;
+    const y='clientY' in event?event.clientY||bounds.bottom:bounds.bottom;
+    setMenu({kind,id:itemId,x:Math.max(4,Math.min(innerWidth-210,x)),y:Math.max(4,Math.min(innerHeight-152,y))});
+    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.editor-context button:not([disabled])')?.focus());
+  }
+  function saveDevicePreset(device:Device) {
+    const profile=device.hardware?.profile;
+    if(!profile?.workstation)return;
+    const ports=new Map(device.ports.map(port=>[port.key,port]));
+    setPreset({intent:'save',profile:{...profile,name:device.name,code:device.code,
+      workstation:{...profile.workstation,name:device.name,code:device.code},
+      presetDefaults:{mode:layouts[device.id]??defaultDisplayMode(device),headerColor:device.headerColor,nodeSize:device.nodeSize},
+      sockets:profile.sockets.map(port=>({...port,alias:ports.get(port.key)?.alias??port.alias}))}});
+  }
+  async function persistPreset(profile:HardwareProfile,name:string,expected:number|null) {
+    const title=boundedText(name,120,'Preset name');
+    if(!profile.workstation)throw new Error('This file has no workstation configuration.');
+    const configuration={...profile.workstation,name:title};
+    const canonical=workstationProfile(configuration,expected===null?id():profile.id,(expected??0)+1);
+    const aliases=new Map(profile.sockets.map(port=>[port.key,port.alias]));
+    const ready=decodeHardwareProfile({...canonical,presetDefaults:profile.presetDefaults,
+      sockets:canonical.sockets.map(port=>({...port,alias:aliases.get(port.key)??port.alias}))});
+    await writeEquipment({profile:ready,expected});
+    setPreset(null);setEditPreset(null);notify(ready.name+' saved to Workstation Presets.');
   }
   function placeAtCenter(template: Template) {
     const center = canvasApi.current?.center() ?? { x: 0, y: 0 };
@@ -341,7 +460,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   return <>
     <input type="file" className="hidden" accept=".json,application/json" ref={importEquipment} aria-label="Import equipment profile file" onChange={async event=>{
       const file=event.target.files?.[0];event.target.value='';
-      if(file) try {copyToBuilder(await readEquipment(file),true);} catch(error) {tellError(error);}
+      if(file) try {
+        const value=await readEquipment(file);
+        if(value.kind==='workstation')setPreset({profile:value,intent:'import'});
+        else copyToBuilder(value,true);
+      } catch(error) {tellError(error);}
     }}/>
     <Header project={project} status={badge} showPolicy={showPolicy} rename={viewer ? undefined : () => setRename(true)}/>
     <div className="phone-project-title">
@@ -385,12 +508,23 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       <aside className={'side-panel library-side ' + (drawer === 'library' ? 'is-open' : '')} aria-label="Equipment panel" hidden={viewer}>
         <Equipment devices={page.devices} placing={placing?.id ?? null} pick={pick} center={placeAtCenter}
           inspectProfile={setProfile} workstation={()=>setBuildWorkstation('new')} personal={personal}
-          newCustom={()=>setBuilder({})} manageCustom={value=>setBuilder({initial:value,editing:true})} importCustom={()=>importEquipment.current?.click()}
+          newCustom={()=>setBuilder({})} manageCustom={value=>value.kind==='workstation'?setPreset({profile:value,intent:'manage'}):setBuilder({initial:value,editing:true})} importCustom={()=>importEquipment.current?.click()}
           reveal={device => { canvasApi.current?.focusDevice(device); selectItem({ kind: 'device', id: device.id }); }} close={() => setDrawer(null)}/>
       </aside>
       <section className="diagram-panel" aria-label="Diagram workspace">
         <div className="diagram-bar">
-          <div className="page-scroll" aria-label="Diagram pages">{project.pages.map(target => <button key={target.id} title={target.title} aria-pressed={page.id === target.id} onClick={() => switchPage(target)}>{target.title}</button>)}</div>
+          <div className="page-scroll" aria-label="Diagram pages">{project.pages.map(target => pageEdit?.id===target.id?
+            <form className="page-title-edit" key={target.id} onSubmit={event=>{
+              event.preventDefault();
+              try {command({type:'rename-page',pageId:target.id,title:pageEdit.text});setPageEdit(null);}
+              catch(error){tellError(error);}
+            }}>
+              <input aria-label="Page name" maxLength={80} ref={input=>{if(input&&document.activeElement!==input){input.focus();input.select();}}}
+                value={pageEdit.text} onChange={event=>setPageEdit({id:target.id,text:event.target.value})}
+                onBlur={()=>setPageEdit(null)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setPageEdit(null);}}}/>
+            </form>:<button key={target.id} title={target.title} aria-pressed={page.id===target.id} onClick={()=>switchPage(target)}
+              onDoubleClick={()=>{if(!viewer)startPageEdit(target);}} onContextMenu={event=>openMenu(event,'page',target.id)}
+              onKeyDown={event=>{if(event.key==='F2'&&!viewer){event.preventDefault();startPageEdit(target);}else if(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey)openMenu(event,'page',target.id);}}>{target.title}</button>)}</div>
           {!viewer && <button className="icon-button" title="Add page" aria-label="Add page" onClick={() => {
             try { switchPage(command({ type: 'add-page' }).pages.at(-1)!); } catch (error) { tellError(error); }
           }}><Plus size={17}/></button>}
@@ -407,7 +541,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
-          onPlace={place} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
+          onPlace={place} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice} onNodeMenu={(event,deviceId)=>openMenu(event,'diagram',deviceId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');
             else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
@@ -421,15 +555,23 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
-          configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
+          savePreset={saveDevicePreset} configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
           upgrade={available?device=>changeHardware(device,available):undefined} nextVersion={available?.version}/>
       </aside>
     </main>
     {note&&endpointPort(page,note)&&<PortNoteEditor port={endpointPort(page,note)!} viewer={viewer} close={()=>setNote(null)} save={value=>{
       command({type:'annotate-port',pageId:page.id,endpoint:note,field:'notes',value});setNote(null);
     }}/>}
-    {profile&&<HardwareDetail key={profile.id} profile={profile} close={()=>setProfile(null)} place={value=>{setProfile(null);pick(value);}}
-      copy={profile.kind==='software'?undefined:value=>copyToBuilder(value)}/>}
+    {menu&&<><div className="context-dismiss" onPointerDown={()=>setMenu(null)} onContextMenu={event=>{event.preventDefault();setMenu(null);}}/>
+      <div className="editor-context" role="group" aria-label="Context actions" style={{left:menu.x,top:menu.y}}>
+        {menu.kind==='page'?<button className="menu-row" onClick={()=>{const target=project.pages.find(item=>item.id===menu.id);if(target)startPageEdit(target);}}>Rename page <kbd>F2</kbd></button>:<>
+          {menu.id&&<><button className="menu-row" onClick={()=>{const device=rawDevice(menu.id!);if(device)copyDevice(device);setMenu(null);}}>Copy device <kbd>Ctrl+C</kbd></button>
+            <button className="menu-row" onClick={()=>{duplicateDevice(menu.id!);setMenu(null);}}>Duplicate device <kbd>Ctrl+D</kbd></button></>}
+          <button className="menu-row" disabled={!copiedDevice} onClick={()=>{pasteDevice();setMenu(null);}}>Paste device <kbd>Ctrl+V</kbd></button>
+        </>}
+      </div></>}
+    {profile&&<HardwareDetail key={profile.id} profile={profile} close={()=>{setProfile(null);setPendingDrop(null);}} place={value=>{setProfile(null);finishDrop(value);}}
+      copy={profile.kind==='software'||profile.kind==='workstation'||pendingDrop?undefined:value=>copyToBuilder(value)}/>}
     {builder&&<DeviceBuilder key={builder.initial?.id??'new'} initial={builder.initial} editing={builder.editing} importing={builder.importing} close={()=>setBuilder(null)}
       inUse={!!builder.initial&&projects.some(project=>project.pages.some(item=>item.devices.some(device=>device.hardware?.profileId===builder.initial?.id)))}
       remove={builder.editing&&builder.initial?async()=>{
@@ -439,10 +581,17 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         await writeEquipment({profile:value,expected:builder.editing?builder.initial!.version:null});
         setBuilder(null);notify(value.name+' saved to My Equipment.');if(placeNow) pick(value);
       }}/>} 
-    {buildWorkstation&&<WorkstationBuilder initial={buildWorkstation==='new'?undefined:buildWorkstation.hardware?.profile} close={()=>setBuildWorkstation(null)} submit={value=>{
-      if(buildWorkstation==='new') pick(value); else changeHardware(buildWorkstation,value);
-      setBuildWorkstation(null);
-    }}/>}
+    {buildWorkstation&&<WorkstationBuilder initial={buildWorkstation==='new'?undefined:buildWorkstation.hardware?.profile}
+      close={()=>{setPendingDrop(null);setBuildWorkstation(null);}} submit={value=>{
+        if(buildWorkstation==='new') finishDrop(value); else changeHardware(buildWorkstation,value);
+        setBuildWorkstation(null);
+      }} savePreset={value=>{setBuildWorkstation(null);setPendingDrop(null);setPreset({profile:value,intent:'save'});}}/>}
+    {preset&&<WorkstationPreset {...preset} close={()=>setPreset(null)}
+      save={(name,copy)=>persistPreset(preset.profile,name,preset.intent==='manage'&&!copy?preset.profile.version:null)}
+      remove={async()=>{await writeEquipment({id:preset.profile.id,expected:preset.profile.version});setPreset(null);notify('Workstation preset deleted.');}}
+      edit={()=>{setPresetError('');setEditPreset(preset.profile);setPreset(null);}}/>}
+    {editPreset&&<WorkstationBuilder initial={editPreset} editingPreset errorMessage={presetError} close={()=>setEditPreset(null)}
+      submit={value=>{void persistPreset(value,value.name,editPreset.version).catch(error=>setPresetError(error.message));}}/>}
     {editHardware?.hardware&&<HardwareDetail key={editHardware.id} profile={editHardware.hardware.profile} editing close={()=>setEditHardware(null)} place={value=>{
       changeHardware(editHardware,value);setEditHardware(null);
     }}/>}

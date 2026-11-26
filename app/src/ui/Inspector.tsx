@@ -14,10 +14,11 @@ type DeviceActions={
   locate:(link:Mapping)=>void; mapping:Map<string,Mapping[]>; viewPorts:(device:Device,mode:DisplayMode)=>void;
   editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
   saveCableLabel:(id:string,label:string)=>void; resetSize:(deviceId:string)=>void;
+  savePreset?:(device:Device)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,located}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
@@ -44,6 +45,7 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     {!viewer&&<div className="inspect-device-actions"><button className="button secondary" onClick={()=>setEditing({name:device.name,code:device.code})}><Pencil size={13}/> Edit identity</button>
       <button className="button secondary" onClick={()=>setColor(true)}>Header color</button>
       {device.nodeSize&&<button className="button secondary" onClick={()=>resetSize(device.id)}>Reset Size</button>}
+      {device.hardware?.workstation&&savePreset&&<button className="button secondary" onClick={()=>savePreset(device)}>Save as preset</button>}
       {(device.hardware?.workstation||device.ports.some(port=>port.modes?.length))&&<button className="button secondary" onClick={()=>configure(device)}>Configure hardware</button>}
       {upgrade&&<button className="button secondary" onClick={()=>upgrade(device)}>Update to profile v{nextVersion}</button>}</div>}
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}

@@ -1,4 +1,4 @@
-import type { Device, Domain, Point, Port, Role, Side } from './model';
+import type { Device, Domain, NodeSize, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
 import type { Mapping } from './mapping';
 
@@ -11,6 +11,7 @@ export type HardwareProfile = {
   kind: 'manufacturer' | 'custom' | 'workstation' | 'software'; sockets: Socket[]; provenance?: Provenance;
   host?: string; designNotes?: string; components?: ComponentSnapshot[]; workstation?: WorkstationConfig; internalLinks?: { fromKey: string; toKey: string; kind: 'fixed' | 'assignable' }[];
   rules?:PortRule[];
+  presetDefaults?:{mode?:DisplayMode;headerColor?:string;nodeSize?:NodeSize};
 };
 export type ComponentSnapshot = { id: string; label: string; model: string; profileId?: string; version?: number; modes?: Record<string, Role> };
 export type Gpu = { id: string; label: string; model: string; outputs: Record<string, number> };
@@ -35,6 +36,7 @@ export function instantiate(profile:HardwareProfile, at:Point, taken:string[]):D
   while(taken.some(value=>value.toLowerCase()===code.toLowerCase())) code=prefix.slice(0,27)+'-'+String(index++).padStart(2,'0');
   return {
     id:id(), templateId:profile.id, name:profile.name, code, category:profile.category, at:worldPoint(at),
+    defaultMode:profile.presetDefaults?.mode, headerColor:profile.presetDefaults?.headerColor, nodeSize:profile.presetDefaults?.nodeSize,
     ports:profile.sockets.map(item=>({...item,id:id(),capabilities:[...item.capabilities]})),
     hardware:{profileId:profile.id,version:profile.version,manufacturer:profile.manufacturer,model:profile.model,kind:profile.kind,
       provenance:profile.provenance,components:profile.components,workstation:profile.workstation,profile},
@@ -43,7 +45,7 @@ export function instantiate(profile:HardwareProfile, at:Point, taken:string[]):D
 export function reviseDevice(device:Device, profile:HardwareProfile):Device {
   const next=instantiate(profile,device.at,[]);
   const previous=new Map(device.ports.map(port=>[port.key,port]));
-  return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,nodeSize:device.nodeSize,ports:next.ports.map(port=>{
+  return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,nodeSize:device.nodeSize,defaultMode:device.defaultMode,ports:next.ports.map(port=>{
     const old=previous.get(port.key);
     return old?{...port,id:old.id,alias:old.alias,signalLabel:old.signalLabel,notes:old.notes}:port;
   })};

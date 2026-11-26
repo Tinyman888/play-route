@@ -1,0 +1,11 @@
+# M2.1 Equipment and page workflow
+
+The editor accepts native desktop drag-and-drop for generic equipment, manufacturer and software profiles, local custom profiles, configurable workstations and saved workstation presets. Each accepted drop is a single project edit. Drops use canvas world coordinates. The pointer aligns with the center of regular cards and the header of cards that are taller than 70% of the visible canvas. A drop uses Full by default, or the mode selected in Settings. Required operating mode or workstation setup opens before a device is saved. Escape or closing setup leaves the diagram as it was.
+
+Ctrl+C and Ctrl+V use a diagram clipboard for the active application tab. The normal text clipboard stays available. Ctrl+D and the right-click menu duplicate a device, and Alt-drag previews a duplicate until release. Each copy receives a fresh device ID, port IDs and code. Physical connector keys, component settings, annotations and appearance carry over. Existing cable occupancy stays with the original device.
+
+Workstation Presets use the same browser-local equipment store and portable profile file format as My Equipment. A preset holds the physical configuration, supported role assignments, port aliases, header color, dimensions and presentation default where available. Signal Labels, Port Notes and external cable assignments stay in the project. Updating or deleting the reusable profile leaves placed workstations intact. Updating a placed instance is a separate Inspector action with the existing connection review. The click workflow honors a saved preset’s display default, while dropping follows the global placement mode.
+
+Double-click a page tab, choose Rename page from its context menu or press F2 when the tab is focused. Enter saves a unique title of up to 80 characters and Escape cancels. Page contents and viewport keep using the same page ID. Project JSON includes the updated title.
+
+Browser tests cover native drops by equipment category, placement after zoom and pan, configuration cancellation, copy and duplicate with existing wires, preset lifecycle and cross-project reuse, and page rename with Unicode, Undo, Redo and reload. The checklist and recordings are summarized in the master delivery.

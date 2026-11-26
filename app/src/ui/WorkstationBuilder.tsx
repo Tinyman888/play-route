@@ -7,7 +7,7 @@ import { id, type Role } from '../domain/model';
 import { Modal } from './primitives';
 
 const numberValue=(value:string)=>Math.max(0,Math.min(24,Math.trunc(Number(value)||0)));
-export function WorkstationBuilder({ initial, close, submit }: { initial?:HardwareProfile; close:()=>void; submit:(profile:HardwareProfile)=>void }) {
+export function WorkstationBuilder({ initial, close, submit, savePreset, editingPreset=false, errorMessage }: { initial?:HardwareProfile; close:()=>void; submit:(profile:HardwareProfile)=>void; savePreset?:(profile:HardwareProfile)=>void; editingPreset?:boolean; errorMessage?:string }) {
   const [config,set]=(useState<WorkstationConfig>(()=>structuredClone(initial?.workstation??createWorkstation())));
   const [error,setError]=useState('');
   const preview=useMemo(()=>{
@@ -16,7 +16,14 @@ export function WorkstationBuilder({ initial, close, submit }: { initial?:Hardwa
   const patch=(detail:Partial<WorkstationConfig>)=>set(old=>({...old,...detail}));
   function complete(event:FormEvent) {
     event.preventDefault();
-    try { submit(workstationProfile(config,initial?.id,initial?.version)); } catch(e) { setError(e instanceof Error?e.message:'The workstation could not be configured.'); }
+    configure(submit);
+  }
+  function configure(action:(profile:HardwareProfile)=>void) {
+    try {
+      const current=workstationProfile(config,initial?.id,initial?.version);
+      const aliases=new Map(initial?.sockets.map(port=>[port.key,port.alias]));
+      action({...current,presetDefaults:initial?.presetDefaults,sockets:current.sockets.map(port=>({...port,alias:aliases.get(port.key)??port.alias}))});
+    } catch(e) { setError(e instanceof Error?e.message:'The workstation could not be configured.'); }
   }
   return <Modal title="Workstation Builder" close={close}>
     <form className="modal-content builder" onSubmit={complete}>
@@ -73,8 +80,8 @@ export function WorkstationBuilder({ initial, close, submit }: { initial?:Hardwa
       </section>
       {preview&&<section className="builder-section"><h3>Generated hardware interface <span>{preview.sockets.length} sockets</span></h3>
         <div className="builder-inventory">{preview.sockets.map(port=><span key={port.key}>{port.label}<small>{port.connector} · {port.role}</small></span>)}</div></section>}
-      {error&&<p className="form-error" role="alert">{error}</p>}
-      <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button type="submit" className="button primary">{initial?'Review configuration':'Place workstation'}</button></footer>
+      {(error||errorMessage)&&<p className="form-error" role="alert">{error||errorMessage}</p>}
+      <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button type="button" className="button secondary" hidden={!savePreset} onClick={()=>savePreset&&configure(savePreset)}>Save as preset</button><button type="submit" className="button primary">{editingPreset?'Save changes':initial?'Review configuration':'Place workstation'}</button></footer>
     </form>
   </Modal>;
 }

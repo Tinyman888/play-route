@@ -254,6 +254,7 @@
                     "profile"
                   ]
                 },
+                "defaultMode": { "enum": ["compact", "connected", "full"] },
                 "nodeSize": {
                   "type": "object",
                   "properties": {

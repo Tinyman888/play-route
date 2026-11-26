@@ -83,7 +83,7 @@ export const usePlayRoute = create<State>((set, get) => ({
   },
   async writeEquipment(change) {
     if(!repository) throw new Error('Local storage is unavailable. You can export the profile before leaving.');
-    if('id' in change&&get().projects.some(project=>project.pages.some(page=>page.devices.some(device=>device.hardware?.profileId===change.id)))) throw new Error('This profile is used in an open project.');
+    if('id' in change&&get().equipment.find(item=>item.id===change.id)?.kind!=='workstation'&&get().projects.some(project=>project.pages.some(page=>page.devices.some(device=>device.hardware?.profileId===change.id)))) throw new Error('This profile is used in an open project.');
     const equipment=await repository.writeProfile(change);
     set({equipment});
   },

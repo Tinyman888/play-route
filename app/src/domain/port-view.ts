@@ -2,7 +2,7 @@ import type { Device, Endpoint } from './model';
 import type { DisplayMode } from './hardware';
 import { mappingFor, type Mapping } from './mapping';
 
-export const defaultDisplayMode=(device:Device):DisplayMode=>device.hardware?'connected':'full';
+export const defaultDisplayMode=(device:Device):DisplayMode=>device.defaultMode??(device.hardware?'connected':'full');
 export function projectPorts(device:Device,mode:DisplayMode,map:Map<string,Mapping[]>,active:Endpoint|null=null,scale=1) {
   const counts = new Map<string,number>();
   const mappings = new Map<string,Mapping[]>();

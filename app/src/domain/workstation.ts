@@ -37,6 +37,7 @@ export function workstationProfile(config:WorkstationConfig, profileId='workstat
         side:role==='output'?'right':'left',group:label,label:label+' · '+source.label+(source.modes?(role==='input'?' IN':' OUT'):'')});
     }
   }
+  if(config.audio&&!audioProfiles.some(item=>item.id===config.audio?.profileId)) throw new Error('Choose a supported audio interface.');
   if(config.audio?.style==='integrated') {
     const profile=audioProfiles.find(item=>item.id===config.audio?.profileId);
     if(!profile) throw new Error('Choose a supported audio interface.');

@@ -63,11 +63,12 @@ export class LocalProjects {
         const write=()=>store.put(outcome,'equipment-profiles');
         if('profile' in change) {
           const {profile}=change;
-          if(profile.kind!=='custom'||profile.version!==(change.expected??0)+1) throw new Error('The profile revision is invalid.');
+          if(!['custom','workstation'].includes(profile.kind)||(profile.kind==='workstation'&&!profile.workstation)||profile.version!==(change.expected??0)+1) throw new Error('The profile revision is invalid.');
           if(outcome.some(item=>folded(item.name)===folded(profile.name))) throw new Error('A profile already uses this name. Enter a unique name.');
           if(outcome.length>=500) throw new Error('My Equipment can contain up to 500 profiles.');
           outcome.push(profile);write();
-        } else {
+        } else if(old?.kind==='workstation') write();
+        else {
           const projects=tx.objectStore('projects').getAll();
           projects.onsuccess=()=>{
             if((projects.result as Project[]).some(project=>project.pages?.some(page=>page.devices?.some(device=>device.hardware?.profileId===key)))) {

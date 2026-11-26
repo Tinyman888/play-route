@@ -59,6 +59,7 @@ export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowled
 export type Command =
   | { type: 'rename'; title: string }
   | { type: 'add-page' }
+  | { type: 'rename-page'; pageId: string; title: string }
   | { type: 'add-device'; pageId: string; device: Device; companion?: Device }
   | { type: 'resize'; pageId: string; deviceId: string; size?: NodeSize }
   | { type: 'move'; pageId: string; deviceId: string; at: Point }
@@ -111,6 +112,13 @@ export function applyCommand(project: Project, command: Command): Project {
   if (!original) throw new Error('This page is no longer available.');
   let page = original;
   switch (command.type) {
+    case 'rename-page': {
+      const title = boundedText(command.title, 80, 'Page title');
+      if (title === original.title) return project;
+      if (project.pages.some(candidate => candidate !== original && folded(candidate.title) === folded(title))) throw new Error('A page with that title already exists.');
+      page = {...original,title};
+      break;
+    }
     case 'add-device': {
       const devices=[command.device,...(command.companion?[command.companion]:[])].map(device=>({...device,at:worldPoint(device.at)}));
       if (original.devices.length+devices.length > 1000 || project.pages.reduce((n, p) => n + p.devices.length, 0)+devices.length > 5000) throw new Error('This diagram has reached its device limit.');

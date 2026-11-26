@@ -147,6 +147,14 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
       ...(config.audio?.style==='integrated'?[{id:config.audio.id,label:'Audio Interface',model:manufacturerProfiles.find(p=>p.id===config.audio?.profileId)?.name??config.audio.profileId,profileId:config.audio.profileId}]:[]),
     ];
   }
+  if(profile.kind==='workstation'&&raw.presetDefaults&&typeof raw.presetDefaults==='object'&&!Array.isArray(raw.presetDefaults)) {
+    const {mode,headerColor,nodeSize}=object(raw.presetDefaults);
+    profile.presetDefaults={
+      mode:mode==='compact'||mode==='connected'||mode==='full'?mode:undefined,
+      headerColor:typeof headerColor==='string'&&/^#[a-f\d]{6}$/i.test(headerColor)?headerHex(headerColor):undefined,
+      nodeSize:readNodeSize(nodeSize),
+    };
+  }
   return profile;
 }
 function decodeDevice(value: unknown, legacy: boolean): Device {
@@ -178,6 +186,7 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
     id: identifier(d.id), templateId: identifier(legacy ? object(d.template ?? { id: 'custom' }).id : d.templateId),
     code: text(d.code, 32, 'Device code'), name: text(d.name, 120, 'Device name'),
     category: text(legacy ? d.type : d.category, 40, 'Equipment category'), at: worldPoint({ x: at.x, y: at.y }), ports,
+    defaultMode:d.defaultMode==='compact'||d.defaultMode==='connected'||d.defaultMode==='full'?d.defaultMode:undefined,
     nodeSize:readNodeSize(d.nodeSize),
     headerColor:typeof d.headerColor==='string'&&/^#[a-f\d]{6}$/i.test(d.headerColor)?headerHex(d.headerColor):undefined,
   };

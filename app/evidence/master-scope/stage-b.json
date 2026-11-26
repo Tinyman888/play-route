@@ -1,0 +1,10 @@
+{
+  "stage": "M2.1",
+  "candidate": "http://127.0.0.1:4344/",
+  "build": "passed",
+  "typecheck": "passed via build",
+  "unit": {"passed": 39, "failed": 0},
+  "browser": {"passed": 38, "failed": 0, "skipped": 0},
+  "coverage": ["equipment drops, cancellation and zoom", "touch regression", "copy, duplicate and Alt drag", "preset lifecycle and cross-project reuse", "Unicode page names with storage and Undo/Redo"],
+  "visuals": ["Full mode placement", "Alt-drag duplicate preview", "workstation preset settings", "renamed page"]
+}

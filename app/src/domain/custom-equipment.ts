@@ -45,11 +45,13 @@ export async function readEquipment(file:File) {
   let content:unknown;
   try {content=JSON.parse(await file.text());} catch {throw new Error('Choose a valid Play Route equipment JSON file.');}
   if(!content||typeof content!=='object'||!('format' in content)||content.format!==equipmentFormat||!('schemaVersion' in content)||content.schemaVersion!==1||!('profile' in content)) throw new Error('Unsupported equipment profile format or version.');
-  return buildEquipment(decodeHardwareProfile(content.profile));
+  const profile=decodeHardwareProfile(content.profile);
+  if(profile.kind==='workstation'&&profile.workstation)return profile;
+  return buildEquipment(profile);
 }
 
 export function downloadEquipment(profile:HardwareProfile) {
-  const safe=buildEquipment(profile);
+  const safe=profile.kind==='workstation'&&profile.workstation?decodeHardwareProfile(profile):buildEquipment(profile);
   const encoded=JSON.stringify({format:equipmentFormat,schemaVersion:1,profile:safe},null,2);
   const blob=new Blob([encoded],{type:'application/json'});
   if(blob.size>equipmentLimit) throw new Error('This profile is larger than 1 MiB.');

@@ -12,12 +12,14 @@ export function HardwareDetail({ profile, close, place, copy, editing=false }: {
   return <Modal title={profile.name} close={close}>
     <div className="modal-content builder">
       <div className="hardware-facts"><strong>{profile.manufacturer||profile.category}</strong><span>{profile.sockets.length} physical interfaces · Revision {profile.version}</span></div>
+      {profile.workstation&&<p>{profile.workstation.software||profile.workstation.role} · {profile.workstation.gpus.length} GPU · {profile.workstation.cards.length} capture cards</p>}
+      {profile.components?.length?<ul>{profile.components.map(component=><li key={component.id}>{component.label} · {component.model}</li>)}</ul>:null}
       {profile.designNotes&&<p>{profile.designNotes}</p>}
       {profile.provenance&&<p><a className="source-link" target="_blank" rel="noreferrer" href={profile.provenance.url}>{profile.kind==='manufacturer'?'Manufacturer source':'Profile reference'} · {profile.provenance.section}</a></p>}
       <div className="profile-ports">
         {Array.from(new Set(profile.sockets.map(port=>port.group))).map(group=><details key={group} open><summary>{group} <span>{profile.sockets.filter(port=>port.group===group).length}</span></summary>
           {profile.sockets.filter(port=>port.group===group).map(port=><div className="profile-port" key={port.key}><strong>{port.label}</strong><span>{port.connector} · {port.informational?'Informational':port.role}</span>
-            {port.modes&&<select aria-label={'Mode for '+port.label} value={modes[port.key]??''} onChange={e=>setModes(old=>({...old,[port.key]:e.target.value as Role}))}>
+            {port.modes&&profile.kind!=='workstation'&&<select aria-label={'Mode for '+port.label} value={modes[port.key]??''} onChange={e=>setModes(old=>({...old,[port.key]:e.target.value as Role}))}>
               {[...new Set([...(port.modes.includes('bidirectional')?[]:['bidirectional' as const]),...port.modes])].map(mode=><option key={mode} value={mode}>{mode==='bidirectional'&&!port.modes?.includes(mode)?'Unassigned':mode}</option>)}</select>}</div>)}
         </details>)}
       </div>

@@ -4,6 +4,7 @@ import { blankCustom, buildEquipment, connectorTypes, deviceCategories, download
 import { deviceSize, portAnchor } from '../domain/geometry';
 import { type DisplayMode, type HardwareProfile, type PortRule, type Socket } from '../domain/hardware';
 import { projectPorts } from '../domain/port-view';
+import { fontScale, usePreferences } from '../preferences';
 import { patchLayout } from '../domain/patch-layout';
 import { headerColorFor, contrastInk } from '../domain/header-color';
 import { PatchBody } from './PatchBody';
@@ -67,9 +68,10 @@ function PortFields({port,set,individual=false}:{port:Socket;set:(patch:Partial<
 function NodePreview({profile}:{profile:HardwareProfile}) {
   const [mode,setMode]=useState<DisplayMode>('full');
   const map=useMemo(()=>new Map(),[]);
+  const fontSize=usePreferences(state=>state.values.fontSize);
   const device:Device={id:'device-builder',templateId:profile.id,name:profile.name||'Custom device',code:profile.code||'DEV',category:profile.category,at:{x:0,y:0},
     ports:profile.sockets.map(port=>({...port,id:port.key})),hardware:{profileId:profile.id,profile,kind:profile.kind,manufacturer:profile.manufacturer,model:profile.model,version:profile.version}};
-  device.projection=projectPorts(device,mode,map);
+  device.projection=projectPorts(device,mode,map,null,fontScale[fontSize]);
   const layout=patchLayout(device)!;
   const color=headerColorFor(device);
   const size=deviceSize(device);

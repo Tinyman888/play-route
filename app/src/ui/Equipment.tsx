@@ -8,6 +8,11 @@ import type { HardwareProfile } from '../domain/hardware';
 import { signals } from '../domain/model';
 
 export const templateDrag = 'application/x-play-route-template';
+export const workstationDrag = 'special:workstation';
+function dragEquipment(event:React.DragEvent, key:string) {
+  event.dataTransfer.setData(templateDrag,key);
+  event.dataTransfer.effectAllowed='copy';
+}
 
 export function Equipment({ devices, placing, pick, center, reveal, close, inspectProfile, workstation, personal = [], newCustom, manageCustom, importCustom }: {
   devices: Device[]; placing: string | null; pick: (template: Template) => void;
@@ -30,8 +35,8 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
     (template.name + ' ' + template.category + ' ' + template.ports.map(port => port.label).join(' ')).toLowerCase().includes(q));
   const placed = devices.filter(device => (device.name + ' ' + device.code).toLowerCase().includes(q));
   const matches=(profile:HardwareProfile)=> (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&
-    [profile.name,profile.manufacturer,profile.category,profile.sku,...profile.sockets.flatMap(port=>[port.label,port.group,port.connector,port.function,...port.capabilities.map(key=>signals[key]?.name)])].join(' ').toLowerCase().includes(q);
-  const pool=shelf==='hardware'?manufacturerProfiles:shelf==='software'?softwareProfiles:shelf==='personal'?personal:[];
+    [profile.name,profile.manufacturer,profile.category,profile.sku,...(profile.components??[]).flatMap(item=>[item.label,item.model]),...profile.sockets.flatMap(port=>[port.label,port.group,port.connector,port.function,...port.capabilities.map(key=>signals[key]?.name)])].join(' ').toLowerCase().includes(q);
+  const pool=shelf==='hardware'?manufacturerProfiles:shelf==='software'?softwareProfiles:shelf==='personal'?personal.filter(profile=>profile.kind!=='workstation'):personal.filter(profile=>profile.kind==='workstation');
   const profiles=pool.filter(profile=>matches(profile)&&(catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id)));
   return <div className="equipment-panel">
     <header className="panel-heading equipment-heading"><h2><Box size={17}/> Equipment Library</h2><button onClick={close} className="icon-button drawer-close" aria-label="Close equipment"><X size={18}/></button></header>
@@ -55,7 +60,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
       {templates.map(template => {
         const active = placing === template.id;
         return <div key={template.id} className={'library-item ' + (active ? 'placing' : '')} draggable
-          onDragStart={event => { event.dataTransfer.setData(templateDrag, template.id); event.dataTransfer.effectAllowed = 'copy'; }}>
+          onDragStart={event=>dragEquipment(event,template.id)}>
           <button className="library-item-main" aria-label={'Place ' + template.name} aria-pressed={active} onClick={() => pick(template)}>
             <span className={'tile-icon domain-' + template.domain}><EquipmentIcon category={template.category}/></span>
             <span className="library-item-copy"><strong>{template.name}</strong><small>{template.category} · {template.ports.length} {template.ports.length === 1 ? 'port' : 'ports'}</small></span>
@@ -63,16 +68,16 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
           <button className="library-add icon-button" aria-label={'Add ' + template.name + ' at center'} title="Add at canvas center" onClick={() => center(template)}>{active ? <Check size={15}/> : <Plus size={15}/>}</button>
         </div>;
       })}</details>}
-      <div className="list-caption">{tab === 'library' ? shelf==='hardware'?'MANUFACTURER PROFILES':shelf==='personal'?'LOCAL PROFILES':shelf==='workstations'?'CONFIGURABLE HARDWARE':'SOFTWARE ASSIGNMENTS' : 'DEVICES ON THIS PAGE'} <span>{tab === 'library' ? profiles.length : placed.length}</span></div>
-      {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card"><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button></div>}
+      <div className="list-caption">{tab === 'library' ? shelf==='hardware'?'MANUFACTURER PROFILES':shelf==='personal'?'LOCAL PROFILES':shelf==='workstations'?'WORKSTATION PRESETS':'SOFTWARE ASSIGNMENTS' : 'DEVICES ON THIS PAGE'} <span>{tab === 'library' ? profiles.length : placed.length}</span></div>
+      {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag)}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
       {tab==='library'&&shelf==='personal'&&newCustom&&<div className="builder-entry row"><button className="button primary" onClick={newCustom}><Plus size={15}/> Device Builder</button>
         {importCustom&&<button className="button secondary" onClick={importCustom}>Import profile</button>}</div>}
-      {tab==='library'&&profiles.map(profile=><div className="library-item hardware-item" key={profile.id}>
+      {tab==='library'&&profiles.map(profile=><div className="library-item hardware-item" key={profile.id} draggable onDragStart={event=>dragEquipment(event,profile.id)}>
         <button className="library-item-main" aria-label={'Inspect profile '+profile.name} onClick={()=>{
           const next=[profile.id,...recent.filter(key=>key!==profile.id)].slice(0,24);setRecent(next);record('play-route.hardware-recent',next);inspectProfile(profile);
         }}><span className={'tile-icon domain-'+profile.domain}><EquipmentIcon category={profile.category}/></span>
           <span className="library-item-copy"><strong>{profile.name}</strong><small>{profile.manufacturer||profile.category} · {profile.sockets.length} sockets</small></span></button>
-        {profile.kind==='custom'&&manageCustom&&<button className="icon-button library-add" aria-label={'Manage '+profile.name} title="Manage profile" onClick={()=>manageCustom(profile)}>⋯</button>}
+        {(profile.kind==='custom'||profile.kind==='workstation')&&manageCustom&&<button className="icon-button library-add" aria-label={'Manage '+profile.name} title="Manage profile" onClick={()=>manageCustom(profile)}>⋯</button>}
         <button className="icon-button library-add" aria-label={'Favorite '+profile.name} aria-pressed={favorites.includes(profile.id)} onClick={()=>{
           const next=favorites.includes(profile.id)?favorites.filter(key=>key!==profile.id):[...favorites,profile.id];setFavorites(next);record('play-route.favorites',next);
         }}><Star size={14} fill={favorites.includes(profile.id)?'currentColor':'none'}/></button>

@@ -18,7 +18,7 @@ export type Port = { id: string; label: string; role: Role; side: Side; order: n
   signalLabel?:string; notes?:string };
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
-  headerColor?:string; nodeSize?:NodeSize; projection?: Projection };
+  headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
 export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };
