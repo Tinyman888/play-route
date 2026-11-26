@@ -1,0 +1,15 @@
+{
+  "editorCommit": "5f97f59ec26d270ac9fea3f7a72ef15e3d640a9d",
+  "editorUnitPassed": 39,
+  "editorBrowserPassed": 30,
+  "labPassed": 8,
+  "failed": 0,
+  "editorTypecheckPassed": true,
+  "labBuildPassed": true,
+  "labOrigin": "http://127.0.0.1:4341/",
+  "isolated": true,
+  "normalEditorBuildByteIdentical": true,
+  "independentIntensityCheckPassed": true,
+  "portableZipVerified": true,
+  "chromeVersion": "158.0.8127.88"
+}

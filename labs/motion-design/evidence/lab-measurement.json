@@ -1,0 +1,440 @@
+{
+  "capturedAt": "2026-11-26T18:44:53.501Z",
+  "browser": "158.0.8127.88",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "rounds": 3,
+  "method": "Three rotated, sequential passes in fresh Chrome contexts. Identical short and long SVG geometry. 160 selected-idle, 105 selection and 170 navigation frame intervals per pass. Headless rAF intervals include browser scheduling. Camera ticks sample Locate and Fit. CSS and Motion choices share the same lab bundle.",
+  "results": {
+    "Reference pulse + CSS": {
+      "settings": {
+        "name": "Reference pulse + CSS",
+        "engine": "Native CSS",
+        "pulse": "M1.4.1 reference",
+        "preset": "Premium"
+      },
+      "pulse": {
+        "samples": 480,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.1,
+        "framesOver16_7Ms": 0
+      },
+      "selection": {
+        "samples": 315,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.2,
+        "framesOver16_7Ms": 0
+      },
+      "camera": {
+        "samples": 510,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 55.6,
+        "framesOver16_7Ms": 1
+      },
+      "longTaskCount": 0,
+      "passes": [
+        {
+          "pass": 1,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7.1,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 55.6,
+            "framesOver16_7Ms": 1
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 2,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.2,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 3,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7.1,
+            "maxMs": 7.3,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        }
+      ]
+    },
+    "Luminous trail + CSS": {
+      "settings": {
+        "name": "Luminous trail + CSS",
+        "engine": "Native CSS",
+        "pulse": "Luminous trail",
+        "preset": "Premium"
+      },
+      "pulse": {
+        "samples": 480,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.3,
+        "framesOver16_7Ms": 0
+      },
+      "selection": {
+        "samples": 315,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.1,
+        "framesOver16_7Ms": 0
+      },
+      "camera": {
+        "samples": 510,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 13.9,
+        "framesOver16_7Ms": 0
+      },
+      "longTaskCount": 0,
+      "passes": [
+        {
+          "pass": 1,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 2,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.3,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 13.9,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 3,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 13.9,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        }
+      ]
+    },
+    "Luminous trail + Motion": {
+      "settings": {
+        "name": "Luminous trail + Motion",
+        "engine": "Motion for React",
+        "pulse": "Luminous trail",
+        "preset": "Premium"
+      },
+      "pulse": {
+        "samples": 480,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.2,
+        "framesOver16_7Ms": 0
+      },
+      "selection": {
+        "samples": 315,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 14,
+        "framesOver16_7Ms": 0
+      },
+      "camera": {
+        "samples": 510,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.1,
+        "framesOver16_7Ms": 0
+      },
+      "longTaskCount": 0,
+      "passes": [
+        {
+          "pass": 1,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7.1,
+            "maxMs": 7.2,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 14,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 2,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 7,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 3,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 13.9,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        }
+      ]
+    },
+    "Reduced": {
+      "settings": {
+        "name": "Reduced",
+        "engine": "Native CSS",
+        "pulse": "Luminous trail",
+        "preset": "Reduced"
+      },
+      "pulse": {
+        "samples": 480,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.2,
+        "framesOver16_7Ms": 0
+      },
+      "selection": {
+        "samples": 315,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.1,
+        "framesOver16_7Ms": 0
+      },
+      "camera": {
+        "samples": 510,
+        "medianMs": 6.9,
+        "p95Ms": 7,
+        "maxMs": 7.2,
+        "framesOver16_7Ms": 0
+      },
+      "longTaskCount": 0,
+      "passes": [
+        {
+          "pass": 1,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 2,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.2,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        },
+        {
+          "pass": 3,
+          "pulse": {
+            "samples": 160,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.2,
+            "framesOver16_7Ms": 0
+          },
+          "selection": {
+            "samples": 105,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "camera": {
+            "samples": 170,
+            "medianMs": 6.9,
+            "p95Ms": 7,
+            "maxMs": 7.1,
+            "framesOver16_7Ms": 0
+          },
+          "longTaskCount": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Start here · Play Route by PlayMedia
 
-> For active development, see [project status](../../PROJECT_STATUS.md) and [M1.4.1 QA](../51_M1_4_1_QA_AND_ACCEPTANCE.md). Codex continued development locally and Hermes onboarding is deferred. The repository table below records the immutable M1.4 handoff. The active M2 gate is `M1.4.1 APPROVED. BEGIN M2.`.
+> For active development, see [project status](../../PROJECT_STATUS.md) and the [Motion Design Lab decision](../52_M1_4_2_MOTION_DESIGN_LAB.md). Codex is active. Hermes onboarding is deferred. The table records the immutable M1.4 handoff. The current gate is `MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.`.
 
 Play Route is a local-first signal-planning workspace for broadcast engineers. Its internal ID is `play-route`. The app uses English and follows the owner-approved Professional & Technical direction. The historical M1.4 engineering handoff verdict was **PASS WITH NOTES**. Subsequent M1.4 owner UAT was 12/15.
 

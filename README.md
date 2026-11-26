@@ -1,6 +1,6 @@
 # Play Route by PlayMedia
 
-The current engineering checkpoint is **M1.4.1**, available for local owner review. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [M1.4.1 tests and owner checklist](docs/51_M1_4_1_QA_AND_ACCEPTANCE.md)
+The normal editor runs **M1.4.1**. The separate [Motion Design Lab](labs/motion-design/README.md) is the current owner review for stage A.1. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [M1.4.1 tests and owner checklist](docs/51_M1_4_1_QA_AND_ACCEPTANCE.md)
 
 From `app/`, run `npm ci` and `npm run build`. On Windows open [Buka Play Route.cmd](Buka%20Play%20Route.cmd) from the root. The app opens at [127.0.0.1:4317](http://127.0.0.1:4317/).
 

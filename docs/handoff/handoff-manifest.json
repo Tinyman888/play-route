@@ -126,6 +126,20 @@
     "ownerAcceptance": "pending",
     "m2Gate": "M1.4.1 APPROVED. BEGIN M2.",
     "activeStatus": "../../PROJECT_STATUS.md",
-    "verification": "../51_M1_4_1_QA_AND_ACCEPTANCE.md"
+    "verification": "../51_M1_4_1_QA_AND_ACCEPTANCE.md",
+    "supersededBy": "masterOrder"
+  },
+  "masterOrder": {
+    "activeAgent": "Codex",
+    "hermesOnboarding": "deferred",
+    "productionEditor": "M1.4.1",
+    "baselineCommit": "5f97f59ec26d270ac9fea3f7a72ef15e3d640a9d",
+    "activeStage": "A.1 Motion Design Lab",
+    "branch": "lab/m1.4.2-motion-design",
+    "labUrl": "http://127.0.0.1:4341/",
+    "ownerMotionApproval": "pending",
+    "gate": "MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.",
+    "remotePushAuthorized": false,
+    "docs": "../52_M1_4_2_MOTION_DESIGN_LAB.md"
   }
 }

@@ -1,6 +1,6 @@
 # Known issues and technical debt
 
-> The table records the M1.4 handoff. For current measurements, custom-only captions, and outstanding limitations, see [M1.4.1 QA](../51_M1_4_1_QA_AND_ACCEPTANCE.md). Full Mode still allows separate nodes to overlap at nearby world positions.
+> The table records the M1.4 handoff. M1.4.1 owner UAT identified unresolved glow/trail quality, Locate/Fit easing and overall UI/motion quality. The [Motion Design Lab](../52_M1_4_2_MOTION_DESIGN_LAB.md) provides prototypes for owner evaluation. For current measurements, custom-only captions, and outstanding limitations, see [M1.4.1 QA](../51_M1_4_1_QA_AND_ACCEPTANCE.md). Full Mode still allows separate nodes to overlap at nearby world positions.
 
 Severity here refers to impact on the current local planning workspace. The figures below are archived M1.4 release measurements. The migration QA reran functionality, rather than collecting a new performance comparison.
 

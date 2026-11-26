@@ -1,6 +1,6 @@
 # M1.4.1 · QA, performance and owner review
 
-**Engineering verdict: PASS WITH NOTES.** Owner acceptance of M1.4.1 is pending. Codex is active and M2 stays locked until `M1.4.1 APPROVED. BEGIN M2.`.
+**Engineering verdict: PASS WITH NOTES.** This document records the original M1.4.1 delivery. The later owner UAT result was 10/13, with the three open findings and current approval gate recorded in the [Motion Design Lab decision](52_M1_4_2_MOTION_DESIGN_LAB.md).
 
 ## Owner UAT for M1.4
 

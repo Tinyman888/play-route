@@ -1,0 +1,14 @@
+{
+  "browser": "158.0.8127.88",
+  "labMotionSpring": {
+    "inline": "transform-origin: 50% 50%; transform-box: fill-box; transform: scale(1.07);",
+    "transform": "matrix(1.07, 0, 0, 1.07, 0, 0)",
+    "svgTransform": null
+  },
+  "production": {
+    "selectedRoute": true,
+    "movingMarks": 3,
+    "highlightedEndpoints": 2,
+    "movingRowContent": 0
+  }
+}

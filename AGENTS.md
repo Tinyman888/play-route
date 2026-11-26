@@ -8,6 +8,6 @@ Use Task → Inspect → Risk Gate → Execute → Test → Self-Audit → Fix �
 
 Owner approval is required for destructive data operations, significant architecture changes, security or authentication changes, external service costs, cloud infrastructure provisioning, public deployment, commercial policy changes, major scope expansion and milestone transitions. Routine safe decisions within authorized scope can be made autonomously.
 
-Codex handles M1.4.1. Hermes onboarding is deferred. M1.4 owner UAT was 12/15. M1.4.1 awaits owner acceptance, and M2 requires `M1.4.1 APPROVED. BEGIN M2.`. Keep the historical `m1.4-handoff` tag immutable. Push this checkpoint only after explicit owner authorization. Future infrastructure and commercial decisions keep their separate gates.
+Codex is active and Hermes onboarding is deferred. Owner UAT was M1.4 12/15 and M1.4.1 10/13. The master order currently stops at the separate Motion Design Lab. Continue production work only after `MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.`. The owner specified A.2 appearance and motion, then only M2.1, M2.2 and M3.1. Keep the historical `m1.4-handoff` tag immutable. Push requires explicit owner authorization. Future infrastructure and commercial decisions keep their separate gates.
 
 [Approved foundation](docs/35_PRODUCT_FOUNDATION.md) · [Independent requirements](data/product-requirements.json) · [M1.4 traceability](data/m1-4-traceability.json) · [M1.4.1 traceability](data/m1-4-1-traceability.json) · [Build plan](docs/33_PHASE_2_BUILD_PLAN.md)

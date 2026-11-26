@@ -3,17 +3,16 @@
 | Item | Status |
 |---|---|
 | Workspace | `D:\Main Repo Folder\Play Route` |
-| Active engineering agent | Codex. Hermes onboarding deferred. |
-| Local checkpoint | M1.4.1 on `feat/m1.4.1-canvas-motion`. Resolve the reviewed local state with `git rev-parse feat/m1.4.1-canvas-motion`. |
-| Historical private remote checkpoint | [Tinyman888/play-route](https://github.com/Tinyman888/play-route) · `main`, immutable tag `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d` |
-| Owner acceptance | M1.1–M1.3 UAT 14/14 per owner. M1.4 UAT 12/15. M1.4.1 UX review pending. |
-| Preview | [Local preview](http://127.0.0.1:4317/), launched from the authoritative workspace |
-| Engineering verdict | PASS WITH NOTES. 39 unit and 30 Chrome browser tests passed. |
-| Implementation | [M1.4.1 canvas and motion](docs/50_M1_4_1_CANVAS_MOTION.md) |
-| Verification | [M1.4.1 QA, comparison and owner checklist](docs/51_M1_4_1_QA_AND_ACCEPTANCE.md) |
-| Next task | Owner review of resize, captions, and motion. |
+| Active agent | Codex. Hermes onboarding deferred. |
+| Working stage | A.1 isolated Motion Design Lab, ready for owner review |
+| Local lab branch | `lab/m1.4.2-motion-design` |
+| Normal editor | M1.4.1 on commit `5f97f59ec26d270ac9fea3f7a72ef15e3d640a9d`. [Editor](http://127.0.0.1:4317/) |
+| Separate lab preview | [Motion Design Lab](http://127.0.0.1:4341/) · [Source and startup](labs/motion-design/README.md) |
+| Owner UAT | M1.4 12/15. M1.4.1 10/13, final approval pending. The three open items are glow/trail quality, Locate/Fit easing, and overall UI/motion quality. |
+| Verification | 69 baseline editor tests and 8 lab checks passed. [Baseline, decision and recommendation](docs/52_M1_4_2_MOTION_DESIGN_LAB.md) |
+| Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. Local lab checkpoint awaits separate push authorization. |
 
-M2 and later milestones remain locked. M2 requires `M1.4.1 APPROVED. BEGIN M2.`. This checkpoint is local. A GitHub push requires separate owner authorization.
+The next action is owner review of the lab. Wait for `MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.`. After approval, work proceeds in order through A.2, M2.1, M2.2 and M3.1 within their stated scope.
 
 ## Archived project status
 

@@ -1,0 +1,47 @@
+{
+  "stage": "A.1",
+  "label": "M1.4.2 Motion Design Lab",
+  "previousOwnerUat": {
+    "checkpoint": "M1.4.1",
+    "passed": 10,
+    "total": 13,
+    "passedItems": [
+      "Manual resizing",
+      "Long text and Signal Label layout",
+      "Cable anchor accuracy",
+      "Complete Full Mode",
+      "Reset Size, Undo and Redo",
+      "Persistent dimensions",
+      "Canvas caption separation",
+      "Manual cable caption visibility",
+      "Directional pulse smoothness",
+      "Reduced Motion"
+    ],
+    "openItems": [
+      "Premium glow and luminous trail",
+      "Click to Locate and Fit easing",
+      "Overall UI and motion quality"
+    ]
+  },
+  "verifiedScope": [
+    "Four interactive presets",
+    "Three rounded SVG routes and selective port emphasis",
+    "Dark and Light previews",
+    "Independent intensity, speed, glow and trail controls",
+    "Native CSS and Motion for React UI comparison",
+    "Reference pulse and continuous trail comparison",
+    "Interruptible camera, zoom and pan",
+    "Static Reduced Motion including OS override"
+  ],
+  "ownerApproval": "pending",
+  "gate": "MOTION DESIGN APPROVED. CONTINUE MASTER SCOPE.",
+  "subsequentStages": [
+    "A.2 Production motion and appearance",
+    "M2.1 Equipment and page workflow",
+    "M2.2 Cable editing",
+    "M3.1 Intelligent cable routing"
+  ],
+  "relatedBaseRequirementIds": [
+    "CANVAS-003"
+  ]
+}
