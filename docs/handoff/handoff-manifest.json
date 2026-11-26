@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "projectName": "Play Route",
+  "parentBrand": "PlayMedia",
+  "applicationId": "play-route",
+  "currentVersion": "M1.4",
+  "packageVersion": "0.0.0",
+  "currentMilestone": "M1.4 delivered for owner review",
+  "engineeringVerdict": "PASS WITH NOTES",
+  "localWorkspace": "D:\\Main Repo Folder\\Play Route",
+  "githubRepositoryUrl": "https://github.com/Tinyman888/play-route",
+  "repositoryVisibility": "private",
+  "defaultBranch": "main",
+  "latestVerifiedImplementationCommit": "33002c0bb6e3c22dea976f5fc0b8659f1d9bc44b",
+  "latestCommit": {
+    "ref": "refs/tags/m1.4-handoff",
+    "resolve": "git rev-parse 'm1.4-handoff^{commit}'"
+  },
+  "checkpointTag": "m1.4-handoff",
+  "applicationDirectory": "app",
+  "technologyStack": [
+    "React",
+    "TypeScript",
+    "Vite",
+    "Zustand",
+    "HTML and SVG renderer",
+    "IndexedDB"
+  ],
+  "packageManager": {
+    "name": "npm",
+    "testedVersion": "11.19.0",
+    "lockfile": "app/package-lock.json"
+  },
+  "runtime": {
+    "testedNode": "26.8.1",
+    "testedOS": "Windows 11 Pro",
+    "browserTests": "Google Chrome 158.0.8127.88",
+    "previewLauncher": "Windows PowerShell"
+  },
+  "localPreviewUrl": "http://127.0.0.1:4317/",
+  "localDatabase": "play-route.local.v1",
+  "startupCommands": {
+    "dependencies": "cd app then npm.cmd ci",
+    "launcher": "Buka Play Route.cmd",
+    "developer": "npm.cmd run dev -- --port 4317 (from app, with preview stopped)"
+  },
+  "testCommands": {
+    "typecheck": "npm.cmd run typecheck",
+    "unit": "npm.cmd test",
+    "browser": "npm.cmd run test:e2e",
+    "browserEnvironment": {
+      "PLAY_ROUTE_TEST_URL": "http://127.0.0.1:4317/"
+    }
+  },
+  "buildCommands": {
+    "production": "npm.cmd run build",
+    "output": "app/dist"
+  },
+  "testResults": {
+    "workspace": "D: migrated source",
+    "unitsPassed": 37,
+    "browserPassed": 27,
+    "automatedPassed": 64,
+    "failed": 0,
+    "lintConfigured": false,
+    "typecheckPassed": true,
+    "productionBuildPassed": true,
+    "isolatedSameOriginMigration": {
+      "accepted": true,
+      "method": "M1.3 launcher -> saved indexed browser project -> upgraded launcher on identical loopback origin -> exact ID/position comparison",
+      "devices": 11,
+      "cables": 10,
+      "viewPreserved": true,
+      "alias": true,
+      "personalProfile": true,
+      "theme": "light",
+      "remoteOrigins": [],
+      "browser": "158.0.8127.88"
+    }
+  },
+  "hardwareProfileCount": 28,
+  "requirements": {
+    "originalIncluded": 101,
+    "excluded": 1,
+    "upgradeAdditional": 7,
+    "m14ScopedRecords": 8,
+    "activeTraceableRecords": 116,
+    "ownerAcceptancePending": "M1.4"
+  },
+  "knownIssues": [
+    "Large-diagram import and variable frame tails",
+    "Full Mode overlap",
+    "Dense caption omission",
+    "Preliminary preview routing and catalog gaps",
+    "Installed PWA and desktop packaging pending"
+  ],
+  "pendingOwnerDecisions": [
+    "M1.4 final acceptance",
+    "M2 authorization",
+    "Future provisioning, costs, public release, commercial policy and Windows packaging"
+  ],
+  "lockedMilestones": [
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7"
+  ],
+  "nextRecommendedTask": "Hermes onboarding, verified preview and an owner-facing M1.4 review summary. Then wait.",
+  "handoffDate": "2026-11-26",
+  "handoffTimezone": "Asia/Bangkok",
+  "previousAgent": "Codex",
+  "nextAgent": "Hermes"
+}

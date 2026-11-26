@@ -1,4 +1,24 @@
-# Project status
+# Play Route by PlayMedia · Authoritative checkpoint
+
+| Item | Status |
+|---|---|
+| Workspace | `D:\Main Repo Folder\Play Route` |
+| Private GitHub source | [Tinyman888/play-route](https://github.com/Tinyman888/play-route) |
+| Branch | `main` |
+| Verified implementation commit | `33002c0bb6e3c22dea976f5fc0b8659f1d9bc44b` |
+| Checkpoint tag | `m1.4-handoff`. Resolve the tagged handoff commit with `git rev-parse 'm1.4-handoff^{commit}'`. |
+| Current milestone | M1.4 delivered for review |
+| Last task | Codex to Hermes Engineering Handoff |
+| Engineering verdict | PASS WITH NOTES |
+| Owner acceptance | M1.1–M1.3 UAT 14/14 per owner. M1.4 final acceptance pending. |
+| Preview | [Local preview](http://127.0.0.1:4317/), from this workspace |
+| Test results | 64 passed from D: (37 logic, 27 browser). Typecheck and production build passed. [QA and recovery](docs/handoff/06_TESTING_AND_QA.md) |
+| Known issues | [Performance, layout, routing and catalog limitations](docs/handoff/07_KNOWN_ISSUES.md) |
+| Next task | Hermes onboarding and owner review before M2 |
+
+M2 and later milestones remain locked. Release of M2 requires `M1.4 APPROVED. BEGIN M2.`. The next agent should start with [docs/handoff/00_START_HERE.md](docs/handoff/00_START_HERE.md).
+
+## Archived project status
 
 Updated 2026-11-26 (Asia/Bangkok). The owner authorized Phase 2 M1. The local Windows browser preview is delivered for review. M2 awaits the owner.
 

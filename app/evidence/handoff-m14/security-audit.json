@@ -1,0 +1,12 @@
+{
+  "scannedTrackedFiles": 212,
+  "scannedHistoricalBlobs": 268,
+  "implementedPatternClasses": 10,
+  "knownSecretOrPolicyMatches": [],
+  "approvedSyntheticExports": [
+    "data/test-fixtures/Control Room - contoh.btopo.json",
+    "data/test-fixtures/Esports Lab - contoh.btopo.json"
+  ],
+  "excludedThirdPartyRawEvidence": true,
+  "operationalAbsolutePathHits": 0
+}

@@ -1,0 +1,22 @@
+{
+  "workspace": "D: migrated source",
+  "unitsPassed": 37,
+  "browserPassed": 27,
+  "automatedPassed": 64,
+  "failed": 0,
+  "lintConfigured": false,
+  "typecheckPassed": true,
+  "productionBuildPassed": true,
+  "isolatedSameOriginMigration": {
+    "accepted": true,
+    "method": "M1.3 launcher -> saved indexed browser project -> upgraded launcher on identical loopback origin -> exact ID/position comparison",
+    "devices": 11,
+    "cables": 10,
+    "viewPreserved": true,
+    "alias": true,
+    "personalProfile": true,
+    "theme": "light",
+    "remoteOrigins": [],
+    "browser": "158.0.8127.88"
+  }
+}

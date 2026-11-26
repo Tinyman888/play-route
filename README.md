@@ -1,5 +1,15 @@
 # Play Route by PlayMedia
 
+The current engineering checkpoint is **M1.4**, delivered for owner review. Work in `D:\Main Repo Folder\Play Route`. The source backup is [Tinyman888/play-route](https://github.com/Tinyman888/play-route).
+
+From `app/`, run `npm ci` and `npm run build`. On Windows open [Buka Play Route.cmd](Buka%20Play%20Route.cmd) from the root. The app opens at [127.0.0.1:4317](http://127.0.0.1:4317/).
+
+- [Start here](docs/handoff/00_START_HERE.md)
+- [Startup and tests](docs/handoff/05_DEVELOPMENT_WORKFLOW.md)
+- [Home-directory-independent recovery and personal data backup](docs/handoff/13_RECOVERY_GUIDE.md)
+
+## Archived project background
+
 Play Route is a web-first, offline-first professional broadcast engineering workspace with permanent guest access. Its internal identifier is `play-route`. The approved future application address is `https://playroute.playmedia.my.id`. M1 is delivered for owner review. The engineering baseline contains 101 requirements.
 
 ## M1 local preview
