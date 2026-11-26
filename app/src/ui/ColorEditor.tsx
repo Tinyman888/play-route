@@ -23,26 +23,28 @@ function recent():string[]{
   catch{return [];}
 }
 
-export function ColorEditor({title,current,fallback,preview,saveLabel,close,save}:{
-  title:string;current?:string;fallback:string;preview:ReactNode;saveLabel:string;close:()=>void;save:(value?:string)=>void;
+export function ColorEditor({title,current,fallback,preview,saveLabel,resetLabel='Reset to default',requireChoice=false,close,save}:{
+  title:string;resetLabel?:string;requireChoice?:boolean;current?:string;fallback:string;preview:ReactNode;saveLabel:string;close:()=>void;save:(value?:string)=>void;
 }){
   const [value,setValue]=useState(current);
   const [draft,setDraft]=useState(current??fallback);
   const [wheel,setWheel]=useState(()=>hsv(current??fallback));
+  const [chosen,setChosen]=useState(!requireChoice);
   const [error,setError]=useState(false);
   const [history]=useState(recent);
   const id=useId();
   const effective=value??fallback;
   const accept=(next?:string)=>{
-    setValue(next);setDraft(next??fallback);setError(false);setWheel(hsv(next??fallback));
+    setChosen(true);setValue(next);setDraft(next??fallback);setError(false);setWheel(hsv(next??fallback));
   };
-  const setHsv=(next:Hsv)=>{const color=hex(next);setWheel(next);setValue(color);setDraft(color);setError(false);};
+  const setHsv=(next:Hsv)=>{const color=hex(next);setChosen(true);setWheel(next);setValue(color);setDraft(color);setError(false);};
   function point(event:PointerEvent<HTMLDivElement>){
     const rect=event.currentTarget.getBoundingClientRect(),x=(event.clientX-rect.x)/rect.width*2-1,y=(event.clientY-rect.y)/rect.height*2-1;
     setHsv({...wheel,h:(Math.atan2(y,x)*180/Math.PI+360)%360,s:Math.min(1,Math.hypot(x,y))});
   }
   return <Modal title={title} close={close}><form className="modal-content color-editor" onSubmit={event=>{
     event.preventDefault();
+    if(!chosen)return;
     if(!valid(draft)){setError(true);return;}
     if(value)try{localStorage.setItem(key,JSON.stringify([value,...history.filter(color=>color!==value)].slice(0,8)));}catch{}
     save(value);close();
@@ -77,7 +79,7 @@ export function ColorEditor({title,current,fallback,preview,saveLabel,close,save
     </div>
     {error&&<p role="alert" className="form-error">Enter six hexadecimal digits, starting with #.</p>}
     <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button>
-      <button type="button" className="button secondary" onClick={()=>accept(undefined)}>Reset to default</button>
-      <button className="button primary">{saveLabel}</button></footer>
+      <button type="button" className="button secondary" onClick={()=>accept(undefined)}>{resetLabel}</button>
+      <button className="button primary" disabled={!chosen}>{saveLabel}</button></footer>
   </form></Modal>;
 }

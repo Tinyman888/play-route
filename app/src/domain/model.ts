@@ -20,7 +20,7 @@ export type Device = { id: string; templateId: string; name: string; code: strin
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
   headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
-export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string };
+export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
 export type Project = { schemaVersion: 2 | 3 | 4; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
@@ -85,9 +85,9 @@ export const CABLE_LABEL_LIMIT=120;
 export function optionalText(value:string|undefined,limit:number,subject:string) {
   return value?.trim()?boundedText(value,limit,subject):undefined;
 }
-export function headerHex(value:string|undefined) {
+export function headerHex(value:string|undefined,subject='header color') {
   if(!value)return undefined;
-  if(!/^#[a-f\d]{6}$/i.test(value))throw new Error('Choose a valid header color.');
+  if(!/^#[a-f\d]{6}$/i.test(value))throw new Error('Choose a valid '+subject+'.');
   return value.toLowerCase();
 }
 export function worldPoint(at: Point): Point {

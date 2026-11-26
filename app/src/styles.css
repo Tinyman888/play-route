@@ -759,3 +759,10 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .editor-context { position: fixed; min-width: 200px; z-index: 31; padding: 4px; background: var(--card); border: 1px solid var(--rule-strong); border-radius: 7px; box-shadow: 0 8px 28px #0005; }
 .editor-context kbd { margin-inline-start: auto; padding-inline-start: 12px; color: var(--muted); }
 .preset-actions { flex-wrap: wrap; }
+
+.wire-contrast { fill: none; stroke: var(--wire-contrast); stroke-width: 4px; opacity: .6; pointer-events: none; stroke-linejoin: round; stroke-linecap: round; }
+.wire-selected .wire-contrast { stroke-width: 5.8px; opacity: .8; }
+.wire-selected:not(.wire-primary) .wire-line { stroke-width: 3.7px; }
+.cable-color-summary { display: flex; align-items: center; gap: 8px; font: 600 12px var(--mono); margin-block: 7px; }
+.cable-color-summary i { inline-size: 15px; block-size: 15px; border: 1px solid var(--rule-strong); border-radius: 3px; background: var(--swatch); }
+.cable-color-actions { flex-wrap: wrap; }

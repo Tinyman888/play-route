@@ -229,6 +229,7 @@ export function decodeProject(input: unknown): Project {
       const name=optional(link.name,CABLE_LABEL_LIMIT),label=optional(link.label??link.customLabel,CABLE_LABEL_LIMIT);
       if(name)cable.name=name;
       if(label)cable.label=label;
+      if(typeof link.color==='string'&&/^#[a-f\d]{6}$/i.test(link.color))cable.color=headerHex(link.color);
       if (acknowledged) cable.acknowledgedLoopback = true;
       unique(cable.id, cableIds, 'cable ID');
       page.cables.push(cable);

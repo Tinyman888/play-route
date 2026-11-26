@@ -247,7 +247,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (event.key === 'Escape') {
         if(menu){setMenu(null);return;}
         if (source || placing) cancelAction();
-        else { canvasApi.current?.cancelDrag(); setDrawer(null); }
+        else if(!target?.closest('input,textarea,select,[contenteditable]')) {
+          const interrupted=canvasApi.current?.cancelDrag();
+          setDrawer(null);
+          if(!interrupted&&selection?.kind==='cable'){select(null);setLocated(null);}
+        }
         return;
       }
       if (target?.closest('input,textarea,select,[contenteditable]')) return;
@@ -271,7 +275,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         if (key === 'c') chooseMode('connect');
         if (key === 'h') chooseMode('pan');
         if (key === 'f') canvasApi.current?.fit();
-        if (event.key === 'Delete' && selection && !viewer) setRemoval(selection);
+        if (event.key === 'Delete' && selection && !viewer && (selection.kind!=='cable'||!selection.ids)) setRemoval(selection);
       }
     };
     const up = (event: KeyboardEvent) => { if (event.code === 'Space') setSpace(false); };
@@ -548,11 +552,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           }}/>
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
-        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={select} remove={setRemoval} close={() => setDrawer(null)}
+        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} close={() => setDrawer(null)}
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} fitConnection={id=>canvasApi.current?.fitConnection(id)}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
+          saveCableColor={(cableIds,color)=>{try{command({type:'color-cables',pageId:page.id,cableIds,color});}catch(error){tellError(error);}}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
           savePreset={saveDevicePreset} configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}

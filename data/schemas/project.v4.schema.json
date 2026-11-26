@@ -332,6 +332,7 @@
                   "minLength": 1,
                   "maxLength": 96
                 },
+                "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
                 "acknowledgedLoopback": {
                   "const": true
                 },

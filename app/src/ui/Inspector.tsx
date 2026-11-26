@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
 import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals } from '../domain/model';
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
@@ -7,13 +7,34 @@ import { mappingFor, type Mapping } from '../domain/mapping';
 import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
+import { ColorEditor } from './ColorEditor';
 
-export type Selection = { kind: 'device' | 'cable'; id: string } | null;
+export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
+export function cableSelectionIds(selection:Selection):string[] {
+  return selection?.kind==='cable'?selection.ids??[selection.id]:[];
+}
+function signalColor(cable:Cable,style=getComputedStyle(document.documentElement)){
+  const domain=signals[cable.signal]?.domain??'video';
+  return style.getPropertyValue('--'+domain).trim()||'#75a7ff';
+}
+function cableColors(cables:Cable[]){
+  const first=cables[0]!;
+  const style=getComputedStyle(document.documentElement);
+  const distinct=new Set(cables.map(cable=>cable.color??signalColor(cable,style)));
+  if(distinct.size>1)return {label:'Mixed',sample:undefined};
+  if(cables.every(cable=>!cable.color))return {label:'Signal color',sample:signalColor(first,style)};
+  const sample=first.color??signalColor(first,style);
+  return {label:sample.toUpperCase(),sample};
+}
+function ColorSummary({cables}:{cables:Cable[]}){
+  const {label,sample}=cableColors(cables);
+  return <div className="cable-color-summary">{sample&&<i aria-hidden style={{'--swatch':sample} as CSSProperties}/>}<span>{label}</span></div>;
+}
 type DeviceActions={
   viewer:boolean; connect:(end:Endpoint)=>void; showEndpoint:(end:Endpoint,cableId?:string)=>void;
   locate:(link:Mapping)=>void; mapping:Map<string,Mapping[]>; viewPorts:(device:Device,mode:DisplayMode)=>void;
   editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
-  saveCableLabel:(id:string,label:string)=>void; resetSize:(deviceId:string)=>void;
+  saveCableLabel:(id:string,label:string)=>void; saveCableColor:(ids:string[],color?:string)=>void; resetSize:(deviceId:string)=>void;
   savePreset?:(device:Device)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
@@ -109,12 +130,35 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
 }
 
 export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, ...actions }: DeviceActions&{
-  located:Endpoint|null; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:NonNullable<Selection>)=>void; close:()=>void;
+  located:Endpoint|null; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
   remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
 }) {
+  const [editColor,setEditColor]=useState<string|null>(null);
   const [editCable,setEditCable]=useState<string|null>(null);
   const device=selection?.kind==='device'?page.devices.find(d=>d.id===selection.id):undefined;
-  const cable=selection?.kind==='cable'?page.cables.find(c=>c.id===selection.id):undefined;
+  const selectedIds=cableSelectionIds(selection);
+  const byId=useMemo(()=>new Map(page.cables.map(cable=>[cable.id,cable])),[page.cables]);
+  const cables=selectedIds.flatMap(id=>byId.has(id)?[byId.get(id)!]:[]);
+  const cable=cables.length===1?cables[0]:undefined;
+  const primary=cables.at(-1);
+  const editing=!!primary&&editColor===selectedIds.join(' ');
+  const applyColor=(color?:string)=>actions.saveCableColor(cables.map(item=>item.id),color);
+  const colorButton=()=>setEditColor(selectedIds.join(' '));
+  function multiplePanel() {
+    const types=new Set(cables.map(cable=>signalName(cable.signal)));
+    return <>
+      <div className="inspect-summary"><span className="inspect-avatar"><CableIcon size={23}/></span>
+        <div><div className="item-code">{cables.length} SELECTED</div><h3>Multiple Connections</h3></div></div>
+      <section className="inspect-section"><h4>Signal type</h4><p>{types.size===1?[...types][0]:'Mixed'}</p></section>
+      <section className="inspect-section"><h4>Cable colors</h4><ColorSummary cables={cables}/>
+        {!actions.viewer&&<div className="row cable-color-actions">
+          <button className="button secondary" onClick={colorButton}>Edit selected colors</button>
+          <button className="button secondary" disabled={!cables.some(cable=>cable.color)} onClick={()=>applyColor()}>Reset selected colors</button>
+        </div>}
+      </section>
+      <button className="button secondary" onClick={()=>select(null)}>Clear selection</button>
+    </>;
+  }
   function cablePanel(c:Cable) {
     const signal=signals[c.signal];
     return <>
@@ -127,6 +171,9 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
         {c.label&&<div className="inspect-annotation">Cable label · {c.label}</div>}
         {endpointPort(page,c.from)?.signalLabel&&<div className="inspect-annotation">Source Signal Label · {endpointPort(page,c.from)?.signalLabel}</div>}
         {!actions.viewer&&<button className="button secondary" onClick={()=>setEditCable(c.id)}>Edit Cable label</button>}
+      </section>
+      <section className="inspect-section"><h4>Cable color</h4><ColorSummary cables={[c]}/>
+        {!actions.viewer&&<button className="button secondary" onClick={colorButton}>Edit cable color</button>}
       </section>
       <section className="inspect-section"><h4>Endpoints</h4>
         {([['SOURCE',c.from],['DESTINATION',c.to]] as const).map(([label,end])=>{
@@ -144,10 +191,15 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
   }
   return <div className="inspector-panel">
     <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):
+    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
         {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}
     </div>
+    {editing&&primary&&<ColorEditor title={cable?'Cable color':'Selected cable colors'} saveLabel={cable?'Save cable color':'Apply color'}
+      resetLabel={cable?'Reset to signal color':'Reset to signal colors'} requireChoice={cables.some(item=>item.color!==primary.color)}
+      current={cables.every(item=>item.color===primary.color)?primary.color:undefined} fallback={signalColor(primary)}
+      preview={<strong>{cable?signalName(primary.signal):cables.length+' selected cables'}</strong>}
+      close={()=>setEditColor(null)} save={applyColor}/>}
     {!actions.viewer&&selection&&(device||cable)&&<div className="inspector-bottom"><button className="button danger" onClick={()=>remove(selection)}><Trash2 size={15}/> Remove {selection.kind}</button></div>}
   </div>;
 }

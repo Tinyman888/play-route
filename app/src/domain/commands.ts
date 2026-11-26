@@ -68,6 +68,7 @@ export type Command =
   | { type:'annotate-port';pageId:string;endpoint:Endpoint;field:'signalLabel'|'notes';value:string }
   | { type:'header-color';pageId:string;deviceId:string;color?:string }
   | { type:'annotate-cable';pageId:string;cableId:string;label:string }
+  | { type:'color-cables';pageId:string;cableIds:string[];color?:string }
   | { type: 'remove'; pageId: string; kind: 'device' | 'cable'; id: string };
 
 export function nextRevision(project: Project, content: Project): Project {
@@ -159,6 +160,19 @@ export function applyCommand(project: Project, command: Command): Project {
       const headerColor=headerHex(command.color);
       if(device.headerColor===headerColor)return project;
       page={...original,devices:original.devices.map(item=>item===device?{...device,headerColor}:item)};
+      break;
+    }
+    case 'color-cables': {
+      const ids=new Set(command.cableIds);
+      const color=headerHex(command.color,'cable color');
+      let changed=false;
+      const cables=original.cables.map(cable=>{
+        if(!ids.has(cable.id)||cable.color===color)return cable;
+        changed=true;
+        return {...cable,color};
+      });
+      if(!changed)return project;
+      page={...original,cables};
       break;
     }
     case 'annotate-cable': {

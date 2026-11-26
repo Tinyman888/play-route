@@ -113,5 +113,31 @@ try{
     await wait(page,800);
     await shot(page,'12-page-renamed');
   },true);
+  await capture('C','04-multiple-cable-colors',async page=>{
+    await sample(page);
+    await idle(page);
+    const hit=page.locator('.wire-hit');
+    const audio=page.getByRole('button',{name:/Analog audio cable/});
+    await hit.first().press('Enter');
+    await tap(page,'Edit cable color');
+    await page.locator('.color-wheel').click({position:{x:90,y:30}});
+    await page.getByLabel('HEX').fill('#f08abc');
+    await shot(page,'13-single-cable-color');
+    await tap(page,'Save cable color');
+    await hit.nth(1).press('Shift+Enter');
+    await audio.press('Shift+Enter');
+    await wait(page,550);
+    await shot(page,'14-multiple-connections');
+    await tap(page,'Edit selected colors');
+    await page.getByLabel('HEX').fill('#e8a7ea');
+    await shot(page,'15-batch-color-picker');
+    await tap(page,'Apply color');
+    await wait(page,800);
+    await shot(page,'16-batch-color-applied');
+    await tap(page,'Undo');
+    await wait(page,450);
+    await tap(page,'Redo');
+    await wait(page,750);
+  },true);
   await writeFile(join(out,'visual-check-'+requested+'.json'),JSON.stringify({records,browser:browser.version(),url},null,2)+'\n');
 }finally{await browser.close();}

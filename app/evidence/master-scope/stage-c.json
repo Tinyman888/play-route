@@ -1,0 +1,11 @@
+{
+  "stage": "M2.2",
+  "build": "passed",
+  "typecheck": "passed via build",
+  "unitPassed": 39,
+  "fullBrowserRun": {"passed": 39, "failed": 1, "skipped": 0},
+  "finalTargetedRetest": {"passed": 1, "failed": 0, "candidate": "http://127.0.0.1:4348/"},
+  "resolvedRegression": "Escape cancels a resize while preserving the selected connection and its resize handles.",
+  "coverage": ["Shift-click and keyboard toggle", "multiple endpoint focus", "single primary animation", "atomic batch color, undo, redo and reset", "color survives project export, import, reload, and themes"],
+  "visuals": ["single picker", "mixed selection inspector", "batch picker", "applied batch color"]
+}
