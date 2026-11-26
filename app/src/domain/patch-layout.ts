@@ -55,24 +55,25 @@ function lineCount(text: string, width: number, charWidth: number) {
   return lines;
 }
 
-function physicalHeight(port: Port, width: number) {
+function physicalHeight(port: Port, width: number, scale:number) {
   const {name,meta} = physicalText(port);
   const textWidth = width - 24;
   const detailWidth = textWidth - (port.notes ? 16 : 0) - (port.signalLabel ? 0 : 15);
-  return 7 + 12 * lineCount(name,textWidth,6.5) + 12 * lineCount(meta,detailWidth,6) +
-    (port.signalLabel ? 13 * lineCount(port.signalLabel,textWidth - 4,6) : 0);
+  return 7 + scale*(12 * lineCount(name,textWidth,6.5*scale) + 12 * lineCount(meta,detailWidth,6*scale) +
+    (port.signalLabel ? 13 * lineCount(port.signalLabel,textWidth - 4,6*scale) : 0));
 }
 
-function mappingHeight(links: Mapping[], width: number) {
+function mappingHeight(links: Mapping[], width: number, scale:number) {
   return links.reduce((sum, link) => {
     const name = link.deviceName ?? '';
     const label = link.signalLabel ? name + ' · ' + link.signalLabel : name;
-    return sum + 4 + lineCount(label,width - 14,6.5) * 12 + lineCount(link.portName ?? '',width - 14,6) * 11;
+    return sum + 4 + scale*(lineCount(label,width - 14,6.5*scale) * 12 + lineCount(link.portName ?? '',width - 14,6*scale) * 11);
   }, 0);
 }
 
 function sideRows(ports: Port[], widths: [number,number], projection: NonNullable<Device['projection']>, showGroups: boolean) {
   const rows: PatchRow[] = [];
+  const scale=projection.scale??1;
   let top = 0, previous = '';
   for (const port of ports) {
     const group = groupedPort(port);
@@ -84,7 +85,7 @@ function sideRows(ports: Port[], widths: [number,number], projection: NonNullabl
     }
     const links = projection.mappings?.get(port.id) ?? [];
     const base = 32 + Math.max(0,(projection.counts.get(port.id) ?? 0)-1)*27;
-    const height = Math.max(base, physicalHeight(port,widths[0]), mappingHeight(links,widths[1]) + 4);
+    const height = Math.max(base, Math.ceil(physicalHeight(port,widths[0],scale)*1.1+2), Math.ceil(mappingHeight(links,widths[1],scale)*1.1) + 4);
     rows.push({port,top,height});
     top += height;
   }
@@ -110,6 +111,7 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   const cached = device.nodeSize ? bucket.sized.get(device.nodeSize) : bucket.auto;
   if (cached) return cached;
 
+  const scale=projection.scale??1;
   const compact = projection.mode === 'compact';
   const visible = new Set(projection.visible);
   const side = (key: Side) => device.ports.filter(port => port.side===key).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id));
@@ -142,12 +144,12 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   const bankHeight = (ports: Port[]) => {
     if (!ports.length) return 0;
     const cell = width / ports.length;
-    return Math.max(44,...ports.map(port=>12+physicalHeight(port,cell)+mappingHeight(projection.mappings?.get(port.id) ?? [],cell)));
+    return Math.max(44,...ports.map(port=>12+physicalHeight(port,cell,scale)+mappingHeight(projection.mappings?.get(port.id) ?? [],cell,scale)));
   };
   const topHeight = bankHeight(top), bottomHeight = bankHeight(bottom);
   const codeWidth = clamp(device.code.length*6+8,25,width*.28);
   const headWidth = width-codeWidth-52;
-  const headHeight = Math.max(45,12+lineCount(device.name,headWidth,8)*16+lineCount(text,headWidth,6.5)*12);
+  const headHeight = Math.max(45,12+scale*(lineCount(device.name,headWidth,8*scale)*16+lineCount(text,headWidth,6.5*scale)*12));
   const tableTop = topHeight+headHeight+23+(columns.length ? PATCH_COLUMN_HEADER : 0);
   const minHeight = Math.max(93,tableTop+Math.max(leftRows.total,rightRows.total,compact ? 23 : 10)+bottomHeight+4);
   const height = Math.max(minHeight,device.nodeSize?.height ?? 0);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
 import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals } from '../domain/model';
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
@@ -17,15 +17,25 @@ type DeviceActions={
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize}:DeviceActions&{device:Device;view:DisplayMode}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,located}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
+  const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
+  const [queryGroups,setQueryGroups]=useState<Set<string>|null>(null);
   const [editing,setEditing]=useState<{port?:string;name:string;code:string}|null>(null);
   const [label,setLabel]=useState<Port|null>(null);
   const [color,setColor]=useState(false);
   const q=query.trim().toLowerCase();
   const rows=device.ports.map(port=>({port,links:mappingFor(mapping,device,port)}));
   const groups=[...new Set(device.ports.map(groupedPort))];
+  const locatedGroup=located?.deviceId===device.id?device.ports.find(port=>port.id===located.portId):undefined;
+  useEffect(()=>{
+    if(!locatedGroup)return;
+    const group=groupedPort(locatedGroup);
+    setOpenGroups(current=>new Set([...current,group]));
+    setQueryGroups(null);
+    requestAnimationFrame(()=>document.getElementById('inspect-'+locatedGroup.id)?.scrollIntoView({block:'nearest'}));
+  },[locatedGroup,located]);
   const active=rows.filter(row=>row.links.length).length;
   return <>
     <div className="inspect-summary"><span className="inspect-avatar"><EquipmentIcon category={device.category} size={23}/></span>
@@ -42,18 +52,25 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     <section className="inspect-section">
       <h4>Ports <span>{device.ports.length}</span></h4>
       <div className="port-view-selectors">{(['compact','connected','full'] as DisplayMode[]).map(mode=><button key={mode} aria-pressed={view===mode} onClick={()=>viewPorts(device,mode)}>{mode[0]!.toUpperCase()+mode.slice(1)}</button>)}</div>
-      <div className="inspect-port-filters"><input aria-label="Find port" placeholder="Find port…" value={query} onChange={event=>setQuery(event.target.value)}/>
+      <div className="inspect-port-filters"><input aria-label="Find port" placeholder="Find port…" value={query} onChange={event=>{setQuery(event.target.value);setQueryGroups(null);}}/>
         <select aria-label="Port status filter" value={filter} onChange={event=>setFilter(event.target.value)}>
           {['All','Connected','Available','Input','Output','Bidirectional','Reference'].map(label=><option key={label} value={label.toLowerCase()}>{label}</option>)}</select></div>
+      <div className="inspect-group-actions"><button type="button" onClick={()=>q?setQueryGroups(new Set(groups)):setOpenGroups(new Set(groups))}>Expand all</button>
+        <button type="button" onClick={()=>q?setQueryGroups(new Set()):setOpenGroups(new Set())}>Collapse all</button></div>
       {groups.map(group=>{
         const groupRows=rows.filter(row=>groupedPort(row.port)===group);
         const filtered=groupRows.filter(({port,links})=>(filter==='all'||filter==='connected'&&links.length>0||filter==='available'&&!port.informational&&!links.length||filter==='reference'&&port.informational||port.role===filter)&&
           [port.label,port.alias,port.connector,port.function,port.component,port.signalLabel,...links.flatMap(link=>[link.label,link.signalLabel])].join(' ').toLowerCase().includes(q));
         if(!filtered.length)return null;
-        return <details className="inspect-port-group" key={group} open><summary>{group}<span>{groupRows.filter(row=>row.links.length).length} / {groupRows.length}</span></summary>
-          {filtered.map(({port,links})=>{
+        const opened=q?(queryGroups?.has(group)??true):openGroups.has(group);
+        return <div className="inspect-port-group" key={group}><button type="button" className="inspect-group-toggle" aria-expanded={opened} onClick={()=>{
+          const next=new Set(q?(queryGroups??groups):openGroups);
+          if(opened)next.delete(group);else next.add(group);
+          if(q)setQueryGroups(next);else setOpenGroups(next);
+        }}>{group}<span>{groupRows.filter(row=>row.links.length).length} / {groupRows.length}</span></button>
+          {opened&&filtered.map(({port,links})=>{
             const end={deviceId:device.id,portId:port.id};
-            return <div className="inspect-port-entry" key={port.id}>
+            return <div className="inspect-port-entry" id={'inspect-'+port.id} key={port.id}>
               <div className="inspect-port-main">
                 <button type="button" disabled={viewer||port.informational||port.logical} className="inspect-port" onClick={()=>connect(end)} aria-label={'Use port '+port.label}>
                   <i className={'port-badge domain-'+(signals[port.capabilities[0]??'']?.domain??'video')} aria-hidden="true"/>
@@ -71,7 +88,7 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
                 <small className="inspect-port-signal">{port.informational||port.logical?'Not patchable':'Not connected'}</small>}
             </div>;
           })}
-        </details>;
+        </div>;
       })}
       {!rows.length&&<p className="side-empty">This profile has no physical sockets.</p>}
     </section>
@@ -89,8 +106,8 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
   </>;
 }
 
-export function Inspector({ page, selection, select, close, remove, layouts, ...actions }: DeviceActions&{
-  page:Page; selection:Selection; select:(value:NonNullable<Selection>)=>void; close:()=>void;
+export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, ...actions }: DeviceActions&{
+  located:Endpoint|null; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:NonNullable<Selection>)=>void; close:()=>void;
   remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
 }) {
   const [editCable,setEditCable]=useState<string|null>(null);
@@ -112,10 +129,11 @@ export function Inspector({ page, selection, select, close, remove, layouts, ...
       <section className="inspect-section"><h4>Endpoints</h4>
         {([['SOURCE',c.from],['DESTINATION',c.to]] as const).map(([label,end])=>{
           const port=endpointPort(page,end);
-          return <button className="endpoint-card" key={label} onClick={()=>actions.showEndpoint(end)}><span className="item-code">{label}</span>
+          return <button className="endpoint-card" key={label} data-located={located?.deviceId===end.deviceId&&located.portId===end.portId} onClick={()=>actions.showEndpoint(end,c.id)}><span className="item-code">{label==='SOURCE'?'Locate source':'Locate destination'}</span>
             <strong>{page.devices.find(d=>d.id===end.deviceId)?.name}</strong><span>{port&&portText(port)}</span></button>;
         })}
       </section>
+      <button type="button" className="button secondary" onClick={()=>fitConnection(c.id)}>Fit Connection</button>
       <div className="route-notice"><Link2 size={16}/><div><strong>Preview route</strong><p>Orthogonal path for review.</p></div></div>
       {c.signal==='unknown'&&<div className="route-notice warning">The signal profile is unverified.</div>}
       {reachable(page,c.to.deviceId,c.from.deviceId,c.id)&&<div className="route-notice warning">This link participates in a loop.</div>}
@@ -124,7 +142,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, ...
   }
   return <div className="inspector-panel">
     <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):
+    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
         {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}
     </div>

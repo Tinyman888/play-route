@@ -10,7 +10,7 @@
     <script>
       try {
         var theme = localStorage.getItem('play-route.theme');
-        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+        if (theme !== 'system') document.documentElement.dataset.theme = ['dark','light','graphite','olive'].includes(theme) ? theme : 'dark';
       } catch {}
     </script>
     <title>Play Route by PlayMedia</title>

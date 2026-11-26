@@ -89,6 +89,7 @@ test('a newer profile leaves old sockets intact until explicit remapping, with u
   await control(page,'Place HDMI Display').click();
   await stage(page).click({position:{x:590,y:230}});
   await page.getByRole('button',{name:/Inspect Local Video Source/}).click();
+  await control(inspector(page),'Expand all').click();
   await control(inspector(page),'Use port FEED 02').click();
   await control(page,'Choose port').click();
   await dialog(page).getByRole('button',{name:/DSP-01 · HDMI IN/}).click();
@@ -98,6 +99,7 @@ test('a newer profile leaves old sockets intact until explicit remapping, with u
   await dialog(page).getByRole('spinbutton',{name:'Quantity',exact:true}).fill('1');
   await control(dialog(page),'Save to My Equipment').click();
   await page.getByRole('button',{name:/Inspect Local Video Source/}).click();
+  await control(inspector(page),'Expand all').click();
   await expect(control(inspector(page),'Use port FEED 02')).toBeVisible();
   await control(inspector(page),'Update to profile v2').click();
   await expect(dialog(page).getByText('0 added · 1 removed · 0 changed')).toBeVisible();
@@ -107,6 +109,7 @@ test('a newer profile leaves old sockets intact until explicit remapping, with u
   await expect(page.locator('.canvas-count')).toContainText('1 cable');
   await expect(control(inspector(page),'Use port FEED 02')).toHaveCount(0);
   await control(page,'Undo').click();
+  await control(inspector(page),'Expand all').click();
   await expect(control(inspector(page),'Use port FEED 02')).toBeVisible();
   await expect(page.locator('.canvas-count')).toContainText('1 cable');
   await control(page,'Redo').click();
@@ -123,7 +126,7 @@ test('bundled Control Room sample builds its mappings with no remote browser req
   const endpoint=page.locator('.node-mapping').getByRole('button',{name:/Source: PC CG Main.*DeckLink 1/});
   await expect(endpoint).toBeVisible();
   await endpoint.click();
-  await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(1);
+  await expect(page.locator('[data-wire-flow-path]')).toHaveCount(1);
   await expect(page.locator('.endpoint-lit')).toHaveCount(2);
   expect(requests).toEqual([]);
 });

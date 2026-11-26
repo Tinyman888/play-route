@@ -28,7 +28,7 @@ let startup: Promise<void> | undefined;
 function readTheme(): Theme {
   try {
     const value = localStorage.getItem('play-route.theme');
-    return value === 'dark' || value === 'light' ? value : 'system';
+    return value === 'dark' || value === 'light' || value === 'graphite' || value === 'olive' || value === 'system' ? value : 'dark';
   } catch { return 'system'; }
 }
 function persist(project: Project, base: number | null) {

@@ -1,4 +1,4 @@
-﻿param([ValidateRange(1024,65535)][int]$Port = 4317, [switch]$NoBrowser)
+param([ValidateRange(1024,65535)][int]$Port = 4317, [switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $address = 'http://127.0.0.1:' + $Port + '/'
 $webRoot = Join-Path $PSScriptRoot 'app/dist'
@@ -9,7 +9,7 @@ $webRoot = (Resolve-Path -LiteralPath $webRoot).Path
 $contentTypes = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript; charset=utf-8'
   '.css' = 'text/css; charset=utf-8'; '.svg' = 'image/svg+xml'; '.json' = 'application/json; charset=utf-8'
-  '.png' = 'image/png'; '.ico' = 'image/x-icon'
+  '.png' = 'image/png'; '.ico' = 'image/x-icon'; '.woff2' = 'font/woff2'; '.txt' = 'text/plain; charset=utf-8'
 }
 $assets = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
 $assets['/'] = Join-Path $webRoot 'index.html'

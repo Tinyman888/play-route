@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Sun, Undo2, Upload, Workflow, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
 import { deviceSize } from './domain/geometry';
@@ -24,12 +24,13 @@ import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
 import { Equipment } from './ui/Equipment';
 import { Inspector, type Selection } from './ui/Inspector';
 import { Modal, Popover } from './ui/primitives';
-import { MotionControls, useMotion } from './motion';
+import { useMotion } from './motion';
+import { Settings } from './ui/Settings';
+import { fontScale, usePreferences } from './preferences';
 
 const identity = productConfig.identity;
-const themes: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const policies = {
-  motion: { title: 'Motion & Visual Effects', paragraphs: [] },
+  settings: { title: 'Settings', paragraphs: [] },
   help: { title: 'Play Route help', paragraphs: [
     'Choose a library item and click the canvas to place it. Use the plus beside a template to add it at the center. Drag a card header to move it.',
     'Select an output port and then an input. The editor explains mismatched ports. Press Escape to cancel an action. On a small screen, tap Choose port for a list of destinations.',
@@ -56,22 +57,6 @@ function listenHash(callback: () => void) {
 }
 function getHash() { return window.location.hash; }
 
-function ThemeMenu() {
-  const theme = usePlayRoute(state => state.theme);
-  const setTheme = usePlayRoute(state => state.setTheme);
-  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
-  return <Popover label="Appearance" alignment="right" button={<><Icon size={16}/><span className="theme-text">{themes[theme]}</span><ChevronDown size={13}/></>}>
-    {close => <div role="radiogroup" aria-label="Color theme">
-      {(Object.keys(themes) as Theme[]).map(key => {
-        const Glyph = key === 'dark' ? Moon : key === 'light' ? Sun : Monitor;
-        return <button className="menu-row" role="radio" aria-checked={theme === key} key={key} onClick={() => { setTheme(key); close(); }}>
-          <Glyph size={16}/>{themes[key]}{theme === key && <Check size={15} className="last"/>}
-        </button>;
-      })}
-    </div>}
-  </Popover>;
-}
-
 function Header({ project, status, showPolicy, rename }: { project?: Project; status?: string; showPolicy: (policy: Policy) => void; rename?: () => void }) {
   return <header className="topbar">
     <a href="#/" className="brand" aria-label="Play Route home"><img src="./mark.svg" alt="" width="34" height="34"/>
@@ -82,8 +67,7 @@ function Header({ project, status, showPolicy, rename }: { project?: Project; st
         : <div className="header-title"><Folder size={15}/><span>{project.title}</span></div>}</div>}
     <div className="topbar-end">
       {status && <span data-save={status} className={'save-status ' + (status === 'Memory only' ? 'warn' : '')} role="status"><i/>{status}</span>}
-      <ThemeMenu/>
-      <button className="icon-button button tool" title="Motion & Visual Effects" aria-label="Motion & Visual Effects" onClick={() => showPolicy('motion')}><Workflow size={17}/></button>
+      <button className="icon-button button tool" title="Settings" aria-label="Settings" onClick={() => showPolicy('settings')}><SettingsIcon size={17}/></button>
       <div className="top-help"><button className="icon-button button tool" aria-label="Help" title="Help" onClick={() => showPolicy('help')}><CircleHelp size={19}/></button></div>
       {!project && <div className="phone-nav"><Popover label="Menu" alignment="right" button={<><Menu size={18}/><span>Menu</span></>}>
         {close => (Object.entries(policies) as [Policy, (typeof policies)[Policy]][]).map(([key, policy]) =>
@@ -181,12 +165,14 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const localPresentation=workspace.presentation?.[project.id];
   const layouts=useMemo(()=>({...project.presentation?.modes,...localPresentation?.modes}),[project.presentation?.modes,localPresentation?.modes]);
   const showCableLabels=localPresentation?.cableLabels??project.presentation?.cableLabels??true;
+  const preferences=usePreferences(state=>state.values);
+  const scale=fontScale[preferences.fontSize];
   const mapping=useMemo(()=>deriveMapping(page),[page]);
   const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
     const preferred=layouts[device.id];
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
-    return {...device,projection:projectPorts(device,display,mapping,located??source)};
-  })}),[page,layouts,mapping,located,source]);
+    return {...device,projection:projectPorts(device,display,mapping,located??source,scale)};
+  })}),[page,layouts,mapping,located,source,scale]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
   const [space, setSpace] = useState(false);
   const [vis, setVis] = useState<ReadonlySet<Domain>>(() => new Set(Object.keys(domains) as Domain[]));
@@ -283,7 +269,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const companion=audio?instantiate(audio,{x:device.at.x+box.width+105,y:device.at.y},[...codes,device.code]):undefined;
     try { command({ type: 'add-device', pageId: page.id, device, companion }); } catch (error) { tellError(error); return; }
     setPlacing(null);
-    select({ kind: 'device', id: device.id });
+    if(preferences.autoSelect)select({ kind: 'device', id: device.id });
   }
   function placeAtCenter(template: Template) {
     const center = canvasApi.current?.center() ?? { x: 0, y: 0 };
@@ -308,7 +294,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setLocated(endpoint);
     select({kind:cableId?'cable':'device',id:cableId??found.id});
     if(small()) setDrawer(null);
-    requestAnimationFrame(()=>canvasApi.current?.focusDevice(found,port.id));
+    requestAnimationFrame(()=>canvasApi.current?.focusDevice(found,port.id,!!cableId));
   }
   const locate=(link:Mapping)=>showEndpoint(link.other,link.cable.id);
   function changeHardware(before:Device,next:HardwareProfile) {setImpact({before,device:reviseDevice(before,next)});}
@@ -429,7 +415,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
         <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={select} remove={setRemoval} close={() => setDrawer(null)}
-          mapping={mapping} locate={locate} showEndpoint={showEndpoint} layouts={layouts} viewPorts={viewPorts}
+          mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} fitConnection={id=>canvasApi.current?.fitConnection(id)}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
@@ -501,7 +487,10 @@ export function App() {
   const projects = usePlayRoute(state => state.projects);
   const storageProblem = usePlayRoute(state => state.storageProblem);
   const createProject = usePlayRoute(state => state.createProject);
-  const intensity = useMotion(state => state.settings.intensity);
+  const intensity = useMotion(state => state.settings.preset==='reduced'?'reduced':state.settings.intensity);
+  const prefs=usePreferences(state=>state.values);
+  const workspace=usePlayRoute(state=>state.workspace);
+  const present=usePlayRoute(state=>state.present);
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [notice, setNotice] = useState<{ message: string; kind: 'info' | 'error' } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -519,6 +508,13 @@ export function App() {
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 6800); return () => window.clearTimeout(timer); }, [notice]);
   useEffect(() => { document.title = project ? project.title + ' · ' + identity.productName : identity.fullBrandName; }, [project?.title]);
 
+  useEffect(()=>{
+    const root=document.documentElement;
+    root.dataset.font=prefs.font;
+    root.dataset.size=prefs.fontSize;
+    root.dataset.density=prefs.density;
+    root.style.setProperty('--font-scale',String(fontScale[prefs.fontSize]));
+  },[prefs.font,prefs.fontSize,prefs.density]);
   return <div className="app" data-motion={intensity}>
     <input ref={input} type="file" accept=".json,application/json" className="hidden" aria-label="Import project file" onChange={async event => {
       const file = event.target.files?.[0];
@@ -532,8 +528,9 @@ export function App() {
         <><Header showPolicy={setPolicy}/>{storageProblem && <div className="storage-banner" role="alert"><CloudOff size={16}/>{storageProblem}</div>}
           <Home projects={projects} create={blank} demo={demo} hardwareDemo={hardwareDemo} esports={esports} upload={upload} showPolicy={setPolicy} missing={!!match}/></>}
     {policy && <Modal title={policies[policy].title} close={() => setPolicy(null)}>
-      {policy === 'motion' && <MotionControls/>}
-      <div className="modal-content">{policies[policy].paragraphs.map(text => <p key={text}>{text}</p>)}</div>
+      {policy === 'settings' ? <Settings cableLabels={project?(workspace.presentation?.[project.id]?.cableLabels??project.presentation?.cableLabels??true):undefined}
+        setCableLabels={project?value=>{void present(project.id,{cableLabels:value}).catch(error=>notify(error.message,'error'));}:undefined}/>
+        : <div className="modal-content">{policies[policy].paragraphs.map(text => <p key={text}>{text}</p>)}</div>}
     </Modal>}
     {notice && <div className={'toast ' + notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}><span>{notice.message}</span>
       <button className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss message"><X size={16}/></button></div>}

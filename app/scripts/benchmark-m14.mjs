@@ -97,12 +97,13 @@ async function one(browser,url,version,size,density) {
   const framesSelected=await onPaint(page,'selected');
   const result={version,size,density,cables:fixture.pages[0].cables.length,entryMs,importMs,catalogSearchMs,insertionMs,insertionAndSaveMs,selectionMs,pan,zoom,drag,framesSelected,jsHeapMiB:await page.evaluate(()=>Math.round(performance.memory.usedJSHeapSize/1048576*10)/10)};
   {
+    if(await exact(page,'Settings').count())await exact(page,'Settings').click();
     await exact(page,'Motion & Visual Effects').click();
     await page.getByRole('radio',{name:'Reduced',exact:true}).check();
     await page.getByRole('button',{name:'Close dialog',exact:true}).click();
     result.framesReduced=await onPaint(page,'selected');
   }
-  if(release==='M1.4.1') {
+  if(['M1.4.1','A.2','M3.1'].includes(release)) {
     await page.locator('.device-head').first().evaluate(element=>element.click());
     result.resize=await onPaint(page,'resize');
     if(!result.resize) throw new Error('Expected resize handle in the updated build.');

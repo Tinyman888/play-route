@@ -21,7 +21,7 @@ export type WorkstationConfig = {
   ethernet: number; usbA: number; usbC: number; power: number; custom?: Socket[];
 };
 export type DisplayMode = 'compact' | 'connected' | 'full';
-export type Projection = { mode: DisplayMode; visible: string[]; counts:Map<string,number>; mappings?:Map<string,Mapping[]> };
+export type Projection = { mode: DisplayMode; visible: string[]; counts:Map<string,number>; mappings?:Map<string,Mapping[]>; scale?:number };
 const automaticSide = (role: Role): Side => role === 'output' ? 'right' : 'left';
 export function socket(key:string,label:string,role:Role,connector:string,caps:string[],group:string, details:Partial<Socket>={}):Socket {
   return { key,label,role,side:automaticSide(role),connector,capabilities:caps,capacity:1,order:0,group,function:group,...details };

@@ -36,7 +36,7 @@ test('DeckLink annotations update the four ATEM mappings while canvas captions s
   await expect(page.locator('[data-cable-label]')).toHaveCount(0);
   await mapEndpoint(page,'ATEM',/Source: PC CG Main.*SDI 01 OUT.*KEY$/);
   const id=(await page.locator('.wire-selected [data-wire-id]').getAttribute('data-wire-id'))!;
-  await expect(page.locator('.wire-motion-layer [data-wire-flow-path]')).toHaveCount(1);
+  await expect(page.locator('[data-wire-flow-path]')).toHaveCount(1);
   await expect(page.locator('.wire-selected .wire-glow')).toHaveCount(1);
   const control=label(page,'CG-MAIN','DeckLink 1 · SDI 01 OUT');
   await editInline(page,control,'KEY CANCELLED','Escape');
@@ -142,8 +142,9 @@ test('modes, positions, cable endpoints and header color survive preferences, Un
   await expect.poll(computed).toBe('rgb(36, 85, 128)');
   await button(page,'Redo').click();
   await expect.poll(computed).toBe('rgb(168, 68, 31)');
-  await page.getByRole('button',{name:'Appearance'}).click();
-  await page.getByRole('radio',{name:'Light',exact:true}).click();
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByRole('radio',{name:'Slate Light',exact:true}).click();
+  await page.keyboard.press('Escape');
   await expect.poll(computed).toBe('rgb(168, 68, 31)');
   await button(inspector(page),'Connected').click();
   await page.getByRole('checkbox',{name:'Cable Labels on Canvas'}).uncheck();
@@ -201,11 +202,13 @@ test('renaming and reconnecting a source updates the destination reference witho
     await canvas(page).click({position:{x,y}});
   }
   await button(card(page,'SRC-01'),'Inspect HDMI Source SRC-01').click();
+  await button(inspector(page),'Expand all').click();
   await button(inspector(page),'Edit Signal Label for HDMI OUT').click();
   await dialog(page).getByRole('textbox',{name:'Signal Label',exact:true}).fill('PGM');
   await button(dialog(page),'Save label').click();
   await button(page,'SRC-01 HDMI OUT').click();await button(page,'DSP-01 HDMI IN').click();
   await button(card(page,'DSP-02'),'Inspect HDMI Display DSP-02').click();
+  await button(inspector(page),'Expand all').click();
   await button(inspector(page),'Edit Signal Label for HDMI IN').click();
   await dialog(page).getByRole('textbox',{name:'Signal Label',exact:true}).fill('LOCAL MONITOR ASSIGNMENT');
   await button(dialog(page),'Save label').click();
@@ -213,6 +216,7 @@ test('renaming and reconnecting a source updates the destination reference witho
   await button(inspector(page),'Edit identity').click();
   await dialog(page).getByRole('textbox',{name:'Device name',exact:true}).fill('Primary CG');
   await button(dialog(page),'Save changes').click();
+  await button(inspector(page),'Expand all').click();
   await button(inspector(page),'Edit alias HDMI OUT').click();
   await dialog(page).getByRole('textbox',{name:'Port alias',exact:true}).fill('Graphics Output');
   await button(dialog(page),'Save changes').click();

@@ -30,12 +30,14 @@ test('manufacturer search, full physical inventory, and mapped cable identity su
   await expect(page.getByRole('dialog').getByText('Audio Interface · INPUT 1')).toBeVisible();
   await button(page,'Place workstation').click();
   await canvas(page).click({position:{x:190,y:285}});
+  await button(page,'Expand all').click();
   await inspector(page).getByRole('button',{name:'Use port DeckLink 1 · SDI 01 OUT',exact:true}).click();
   await button(page,'Choose port').click();
   await page.getByRole('dialog').getByRole('button',{name:/ATEM · SDI IN 01 /}).click();
   await button(page,'HD-SDI').click();
   await expect(page.locator('.canvas-count')).toContainText(/2 devices.*1 cable/s);
-  await inspector(page).getByRole('button',{name:/DESTINATION/}).click();
+  await inspector(page).getByRole('button',{name:/Locate destination/}).click();
+  await page.getByRole('button',{name:'Inspect ATEM 2 M/E Constellation HD ATEM',exact:true}).press('Enter');
   await inspector(page).getByRole('button',{name:'Edit identity'}).click();
   await page.getByLabel('Device name',{exact:true}).fill('Switcher Main Desk');
   await button(page,'Save changes').click();
@@ -67,6 +69,7 @@ test('switching an active DeckLink socket requires impact review and undo restor
   await button(page,'Place on canvas').click();
   await canvas(page).click({position:{x:570,y:270}});
   await page.getByRole('button',{name:/Inspect DeckLink Duo 2 DL/}).click();
+  await button(page,'Expand all').click();
   await inspector(page).getByRole('button',{name:'Use port SDI 01',exact:true}).click();
   await button(page,'Choose port').click();
   await page.getByRole('dialog').getByRole('button',{name:/VH · SDI IN 01 /}).click();
@@ -102,7 +105,7 @@ test('a larger ATEM and Videohub expose their final sockets, and standalone audi
     await expect(inspector(page).getByRole('button',{name:'Use port '+finalPort,exact:true})).toBeVisible();
     await page.getByLabel('Port status filter').selectOption('available');
     await expect(inspector(page).getByRole('button',{name:'Use port '+finalPort,exact:true})).toBeVisible();
-    await inspector(page).locator('.inspect-port-group summary').click();
+    await inspector(page).locator('.inspect-group-toggle').click();
     await expect(inspector(page).getByRole('button',{name:'Use port '+finalPort,exact:true})).toBeHidden();
     await button(page,'Fit diagram').click();
     await expect(canvas(page)).toHaveAttribute('data-camera','idle');

@@ -92,7 +92,7 @@ test('resize follows the live pointer at non-unit zoom with wrapped columns, att
   await page.locator('[data-hit-wire="primary"]').press('Enter');
   const pulse=page.locator('[data-wire-flow-path]');
   await expect(pulse).toHaveCount(1);
-  await pulse.evaluate(el=>Object.assign(el,{originalFlight:el.getAnimations()[0]}));
+  await pulse.evaluate(el=>Object.assign(el,{originalFlight:el.querySelector('.signal-core')?.getAnimations()[0]}));
   const handle=control(node,'Resize width · GFX');
   const at=await beginDrag(handle);
   await page.mouse.move(at.x+96,at.y,{steps:8});
@@ -100,7 +100,7 @@ test('resize follows the live pointer at non-unit zoom with wrapped columns, att
   expect(Math.abs(await width(node) - Math.round(start+96/zoom))).toBeLessThan(2);
   await anchorsAreAttached(page);
   await expect(revision(page)).toHaveAttribute('data-revision',String(oldRev));
-  expect(await pulse.evaluate(el=>el.getAnimations()[0]===Object.getOwnPropertyDescriptor(el,'originalFlight')?.value)).toBe(true);
+  expect(await pulse.evaluate(el=>el.querySelector('.signal-core')?.getAnimations()[0]===Object.getOwnPropertyDescriptor(el,'originalFlight')?.value)).toBe(true);
   await expect(page.locator('.wire-selected [data-wire-id]')).toHaveAttribute('data-wire-id','primary');
   await page.mouse.up();
   await expect(revision(page)).toHaveAttribute('data-revision',String(oldRev+1));

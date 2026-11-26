@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react';
-import { Check } from 'lucide-react';
+import { useState } from 'react';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, type Device, type Port } from '../domain/model';
-import { contrastInk, headerColorFor, headerPresets } from '../domain/header-color';
+import { headerColorFor } from '../domain/header-color';
 import { Modal } from './primitives';
+import { ColorEditor } from './ColorEditor';
 
 export function PortNoteEditor({port,viewer,close,save}:{port:Port;viewer:boolean;close:()=>void;save:(value:string)=>void}) {
   const [value,setValue]=useState(port.notes??'');
@@ -36,16 +36,6 @@ export function TextAnnotation({kind,current,context,close,save}:{kind:'Signal L
 }
 
 export function HeaderColorEditor({device,close,save}:{device:Device;close:()=>void;save:(value?:string)=>void}) {
-  const [color,setColor]=useState(device.headerColor);
-  const effective=color??headerColorFor({...device,headerColor:undefined});
-  return <Modal title="Device header color" close={close}><form className="modal-content" onSubmit={event=>{event.preventDefault();save(color);close();}}>
-    <div className="header-color-sample" style={effective?{background:effective,color:contrastInk(effective)}:undefined}>{device.name}</div>
-    <div className="header-swatches" role="group" aria-label="Header color presets">
-      {headerPresets.map(preset=><button type="button" key={preset.hex} title={preset.name} aria-label={preset.name} aria-pressed={color===preset.hex} onClick={()=>setColor(preset.hex)}
-        style={{'--swatch':preset.hex,'--swatch-ink':contrastInk(preset.hex)} as CSSProperties}>{color===preset.hex&&<Check size={15}/>}</button>)}
-    </div>
-    <label className="field">Custom header color<input type="color" value={effective??'#314355'} onChange={event=>setColor(event.target.value)}/></label>
-    <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button>
-      <button type="button" className="button secondary" onClick={()=>setColor(undefined)}>Reset to default</button><button className="button primary">Save header color</button></footer>
-  </form></Modal>;
+  return <ColorEditor title="Device header color" current={device.headerColor} fallback={headerColorFor({...device,headerColor:undefined})??'#314355'}
+    preview={device.name} close={close} save={save} saveLabel="Save header color"/>;
 }

@@ -7,7 +7,7 @@ import { validateLink } from '../domain/commands';
 import { templateDrag } from './Equipment';
 import type { Selection } from './Inspector';
 import { EquipmentIcon } from './primitives';
-import { nearestMagnet, useMotion, useMotionContext } from '../motion';
+import { nearestMagnet, motionPresets, useMotion, useMotionContext, type Easing } from '../motion';
 import { portText } from '../domain/hardware';
 import { cableCaption, deriveMapping, mappingFor, type Mapping } from '../domain/mapping';
 import { NodeHeading } from './NodeHeading';
@@ -17,7 +17,7 @@ import { contrastInk, headerColorFor } from '../domain/header-color';
 import { FlowPulse, svgPath as path } from './WireFlow';
 
 export type Mode = 'select' | 'connect' | 'pan';
-export type CanvasApi = { center: () => Point; focusDevice: (device: Device,portId?:string) => void; fit: () => void; cancelDrag: () => void };
+export type CanvasApi = { center: () => Point; focusDevice: (device: Device,portId?:string,connection?:boolean) => void; fitConnection:(id:string)=>void; fit: () => void; cancelDrag: () => void };
 type ResizeAxis = 'width' | 'corner';
 type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: boolean } |
   { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point } |
@@ -59,9 +59,9 @@ const PortHandle=memo(function PortHandle({ device, port, source, page, viewer, 
   </div>;
 });
 
-const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected,related,dim,lift,enter,bad,snap,located,highlights,mapping,onPort,onMoveStart,onSelect,onLabel,onNotes,onLocate,canResize,onResizeStart,onResizeKey}:PortAnnotationActions&{
+const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected,related,dim,lift,enter,bad,snap,located,highlights,mapping,onPort,onMoveStart,onSelect,onLabel,onNotes,onLocate,canResize,onResizeStart,onResizeKey,emphasis,portScale}:PortAnnotationActions&{
   device:Device;page:Page;source:Endpoint|null;viewer:boolean;selected:boolean;related:boolean;dim:boolean;lift:boolean;enter:boolean;
-  at:Point; canResize:boolean;
+  at:Point; canResize:boolean; emphasis:boolean; portScale:number;
   onResizeStart:(event:ReactPointer<HTMLButtonElement>,device:Device,axis:ResizeAxis)=>void;
   onResizeKey:(device:Device,axis:ResizeAxis,dx:number,dy:number)=>void;
   bad?:string;snap?:string;located?:string;highlights:ReadonlySet<string>;mapping:Map<string,Mapping[]>;
@@ -77,7 +77,7 @@ const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected
     data-device-id={device.id} data-world-x={at.x} data-world-y={at.y} data-display-mode={device.projection?.mode} style={style}>
     <button className="device-head" aria-label={'Inspect '+device.name+' '+device.code} aria-pressed={selected}
       onPointerDown={event=>onMoveStart(event,device)} onClick={event=>{if(event.detail===0)onSelect({kind:'device',id:device.id});}}><NodeHeading device={device}/></button>
-    {layout&&<PatchBody device={device} mapping={mapping} onLocate={onLocate} onLabel={viewer?undefined:onLabel} onNotes={onNotes}/>}
+    {layout&&<PatchBody device={device} mapping={mapping} highlighted={highlights} located={located} emphasis={emphasis} portScale={portScale} onLocate={onLocate} onLabel={viewer?undefined:onLabel} onNotes={onNotes}/>}
     {device.ports.map(port=>{
       const proxy=!!layout&&!layout.visible.has(port.id);
       const links=mappingFor(mapping,device,port);
@@ -102,15 +102,15 @@ const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected
   </article>;
 });
 
-const CanvasWire=memo(function CanvasWire({wire,index,picked,emphasized,dim,glow,endpointPulse,interactive,onPick}:{
-  wire:Wire;index:number;picked:boolean;emphasized:boolean;dim:boolean;glow:boolean;endpointPulse:boolean;interactive:boolean;
+const CanvasWire=memo(function CanvasWire({wire,index,picked,emphasized,dim,glowLevel,endpointPulse,interactive,onPick}:{
+  wire:Wire;index:number;picked:boolean;emphasized:boolean;dim:boolean;glowLevel:number;endpointPulse:boolean;interactive:boolean;
   onPick:(id:string,event?:React.MouseEvent<SVGPathElement>)=>void;
 }) {
   const {cable,points}=wire;
   const d=path(points);
   const label=(signals[cable.signal]?.name??'Signal')+' cable '+(index+1);
-  return <g className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')}>
-    {glow&&<path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/>}
+  return <g className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')} style={{'--glow-level':glowLevel/100} as CSSProperties}>
+    {picked&&<><path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/><path className="wire-glow-inner" d={d} vectorEffect="non-scaling-stroke"/></>}
     {endpointPulse&&[points[0]!,points.at(-1)!].map((point,index)=><circle key={index}
       className="wire-endpoint-halo" cx={point.x} cy={point.y} r={9} vectorEffect="non-scaling-stroke"/>)}
     <path d={d} vectorEffect="non-scaling-stroke" className="wire-line" data-wire-id={cable.id}/>
@@ -143,7 +143,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     },
   }),[]);
   const settings = useMotion(state => state.settings);
-  const { reduced, hidden } = useMotionContext(settings.intensity);
+  const { reduced, hidden } = useMotionContext(settings.intensity,settings.preset);
   const stage = useRef<HTMLDivElement>(null);
   const camera = useRef<number>(0);
   const [cameraActive, setCameraActive] = useState(false);
@@ -204,7 +204,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     setCameraActive(false);
     if (persist) writeRef.current(viewRef.current);
   }
-  function travel(goal: View, duration = 460) {
+  function travel(goal: View, duration = 490,easing:Easing=settings.easing) {
     stopCamera(false);
     const from = viewRef.current;
     const target = boundedView(goal);
@@ -215,8 +215,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     setCameraActive(true);
     const advance = (time: number) => {
       const t = Math.min(1, (time - start) / duration);
-      const step = t===1 ? 1 : 1 - Math.pow(2,-8*t)*(1-t);
-      update({x:from.x+(target.x-from.x)*step,y:from.y+(target.y-from.y)*step,zoom:from.zoom+(target.zoom-from.zoom)*step},t===1);
+      const step=easing==='glide'?t*t*t*(t*(t*6-15)+10):easing==='quick'?t*t*(3-2*t):(1-Math.cos(Math.PI*t))/2;
+      update({x:from.x+(target.x-from.x)*step,y:from.y+(target.y-from.y)*step,zoom:from.zoom*Math.pow(target.zoom/from.zoom,step)},t===1);
       if (t < 1) camera.current = requestAnimationFrame(advance);
       else { camera.current = 0; setCameraActive(false); }
     };
@@ -236,14 +236,20 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   }
   useImperativeHandle(api, () => ({
     center: () => unprojectPoint(viewRef.current, { x: size.width / 2, y: size.height / 2 }),
-    focusDevice(device,portId) {
+    focusDevice(device,portId,connection) {
       device=devices.find(candidate=>candidate.id===device.id)??device;
       const box = deviceSize(device);
       const zoom = Math.max(viewRef.current.zoom, .7);
       const port=device.ports.find(port=>port.id===portId);
       const at=port?portAnchor(device,port):{x:device.at.x+box.width/2,y:device.at.y+box.height/2};
-      const x=port?.side==='left'?size.width*.32:size.width/2;
-      travel({ zoom, x: x-at.x*zoom, y: size.height/2-at.y*zoom });
+      const x=connection?size.width/2:port?.side==='left'?size.width*.32:size.width/2;
+      travel({ zoom, x: x-at.x*zoom, y: size.height/2-at.y*zoom },530,connection?'glide':settings.easing);
+    },
+    fitConnection(id) {
+      const wire=wires.find(item=>item.cable.id===id);
+      if(!wire)return;
+      const linked=devices.filter(device=>device.id===wire.cable.from.deviceId||device.id===wire.cable.to.deviceId);
+      travel(fitView(linked,[wire],size),535,'glide');
     },
     fit, cancelDrag,
   }));
@@ -407,6 +413,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     setDragging(false);
   }
   function stepZoom(factor: number) {
+    stopCamera(false);
     update(zoomAt(viewRef.current, viewRef.current.zoom * factor, { x: size.width / 2, y: size.height / 2 }), true);
   }
   const draftDevice = source ? devices.find(device => device.id === source.deviceId) : undefined;
@@ -453,9 +460,9 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     const picked=selection?.kind==='cable'&&selection.id===cable.id;
     const emphasized=related.cables.has(cable.id);
     return <CanvasWire key={cable.id} wire={wire} index={index} picked={picked} emphasized={emphasized}
-      dim={!!(settings.focus&&selection&&!emphasized)} glow={picked&&settings.glow} endpointPulse={picked&&settings.glow&&!reduced&&!hidden}
+      dim={!!(settings.focus&&selection&&!emphasized)} glowLevel={settings.glow&&!reduced?settings.glowLevel:0} endpointPulse={picked&&settings.endpoints&&settings.strength>0&&!reduced&&!hidden}
       interactive={!space&&mode!=='pan'} onPick={stable.wire}/>;
-  }),[wires,shownDomains,selection,related,settings.focus,settings.glow,reduced,hidden,space,mode,stable.wire]);
+  }),[wires,shownDomains,selection,related,settings.focus,settings.glow,settings.glowLevel,settings.endpoints,settings.strength,reduced,hidden,space,mode,stable.wire]);
   const highlights=useMemo(()=>{
     const byDevice=new Map<string,Set<string>>();
     for(const end of related.endpoints) {
@@ -475,6 +482,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   const cardElements=useMemo(()=>page.devices.map(device=><CanvasCard key={device.id} device={resizing?.id===device.id&&draftNode?draftNode:device} at={moving?.id===device.id?moving.at:device.at} page={page}
     selected={selection?.kind==='device'&&selection.id===device.id} related={related.devices.has(device.id)}
     dim={!!(settings.focus&&selection&&!related.devices.has(device.id))} lift={moving?.id===device.id}
+    emphasis={settings.endpoints} portScale={reduced?1:motionPresets[settings.preset].portScale}
     canResize={allowResize&&(selection?.kind==='device'&&selection.id===device.id||selection?.kind==='cable'&&related.devices.has(device.id))}
     onResizeStart={resizeHandlers.start} onResizeKey={resizeHandlers.key}
     enter={newIds.has(device.id)} source={source} viewer={viewer} mapping={portMapping} highlights={highlights.get(device.id)??noHighlights}
@@ -482,8 +490,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     located={locatedPort?.deviceId===device.id?locatedPort.portId:undefined}
     snap={source&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
     onPort={stable.port} onMoveStart={startCard} onSelect={stable.select} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined}/>),
-    [page,selection,related,settings.focus,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,viewer,portMapping,highlights,invalidPort,locatedPort,snapAt,stable,startCard,!!onLocate,!!onLabel,!!onNotes]);
-  const animated=selection?.kind==='cable'&&settings.flow&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
+    [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,viewer,portMapping,highlights,invalidPort,locatedPort,snapAt,stable,startCard,!!onLocate,!!onLabel,!!onNotes]);
+  const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
   const flowInView=animated?.points.slice(1).some((point,index)=>{
     const a=projectPoint(view,animated.points[index]!);
     const b=projectPoint(view,point);
@@ -522,14 +530,13 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={3}/>
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
+          {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')}>
+            <FlowPulse key={animated.cable.id} d={path(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView}/>
+            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={path([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView}/>}
+          </g>}
           {draft && <path d={path(draft)} className="draft-wire" vectorEffect="non-scaling-stroke"/>}
         </g>
       </svg>
-      {animated&&<div className={'wire-motion-layer wire-flow wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')} aria-hidden="true"
-        style={{transform:'translate('+view.x+'px,'+view.y+'px) scale('+view.zoom+')'}}>
-        <FlowPulse key={animated.cable.id} points={animated.points} large={settings.intensity==='enhanced'} paused={!flowInView}/>
-        {dual&&<FlowPulse key={animated.cable.id+'-reverse'} points={animated.points} large={false} reverse paused={!flowInView}/>}
-      </div>}
       <div className="device-layer" style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }}>
         {cardElements}
         {!reduced && departures.map(device => <div className="device-card device-exit" key={'exit-'+device.id} aria-hidden="true" style={{left:device.at.x,top:device.at.y,...deviceSize(device)}} onAnimationEnd={() => setDepartures(items => items.filter(item => item.id!==device.id))}/>) }

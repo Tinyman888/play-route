@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useAnimate } from 'motion/react';
 import { FileText, Pencil } from 'lucide-react';
 import { type Device, type Endpoint, type Port, SIGNAL_LABEL_LIMIT } from '../domain/model';
 import { mappingFor, type Mapping } from '../domain/mapping';
@@ -9,7 +10,7 @@ export type PortAnnotationActions={
   onLabel?:(end:Endpoint,value:string)=>void;
   onNotes?:(end:Endpoint)=>void;
 };
-type BodyProps=PortAnnotationActions&{device:Device;mapping:Map<string,Mapping[]>;onLocate?:(link:Mapping)=>void};
+type BodyProps=PortAnnotationActions&{highlighted?:ReadonlySet<string>;located?:string;emphasis?:boolean;portScale?:number;device:Device;mapping:Map<string,Mapping[]>;onLocate?:(link:Mapping)=>void};
 
 export function SignalLabel({device,port,onLabel}:{device:Device;port:Port;onLabel?:PortAnnotationActions['onLabel']}) {
   const [draft,setDraft]=useState<string|null>(null);
@@ -69,7 +70,18 @@ function PhysicalPort({device,port,onLabel,onNotes}:{device:Device;port:Port}&Po
   </div>;
 }
 
-export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
+export function PatchBody({device,mapping,onLocate,onLabel,onNotes,highlighted,located,emphasis=true,portScale=1}:BodyProps) {
+  const [scope,animate]=useAnimate<HTMLDivElement>();
+  const previous=useRef<HTMLElement[]>([]);
+  useEffect(()=>{
+    if(!scope.current||(!previous.current.length&&!highlighted?.size&&!located))return;
+    const active=Array.from(scope.current.querySelectorAll<HTMLElement>('[data-emphasized=true] > :is(.patch-physical,.patch-references)'));
+    const inactive=previous.current.filter(element=>!active.includes(element));
+    if(inactive.length)void animate(inactive,{scale:1},{duration:portScale===1?0:.19,ease:'easeOut'});
+    if(active.length)void animate(active,{scale:portScale},{type:'spring',stiffness:355,damping:28,mass:.72});
+    previous.current=active;
+  },[animate,scope,highlighted,located,emphasis,portScale,device.projection]);
+  const lit=(id:string)=>emphasis&&(located===id||!!highlighted?.has(id));
   const layout=patchLayout(device);
   if(!layout)return null;
   const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,banks,headHeight}=layout;
@@ -79,7 +91,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
   function rows(side:'left'|'right',items:PatchRow[]) {
     const columns=side==='left'?tracks.slice(0,2):tracks.slice(-2);
     return <div className={'patch-bank patch-bank-'+side} style={{'--patch-row-tracks':grid(columns)} as React.CSSProperties}>
-      {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} style={{height:row.height,top:row.top}}>
+      {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} data-emphasized={lit(row.port.id)} style={{height:row.height,top:row.top}}>
         <PhysicalPort device={device} port={row.port} onLabel={onLabel} onNotes={onNotes}/>
         <References links={mappingFor(mapping,device,row.port)} onLocate={onLocate} description={row.port.logical||row.port.informational?'Reference interface':'Unconnected'}/>
       </div>:<div key={row.group+'-'+row.top} className="patch-group" style={{top:row.top,height:row.height}} title={row.group}>{row.group}</div>)}
@@ -88,13 +100,13 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
   function edge(side:'top'|'bottom',ports:Port[],height:number){
     if(!ports.length)return null;
     return <div className={'patch-edge patch-edge-'+side} style={{height,gridTemplateColumns:'repeat('+ports.length+',minmax(0,1fr))'}}>
-      {ports.map(port=><div className="patch-edge-cell" key={port.id} data-patch-port={port.id} title={port.group}>
+      {ports.map(port=><div className="patch-edge-cell" key={port.id} data-patch-port={port.id} data-emphasized={lit(port.id)} title={port.group}>
         <PhysicalPort device={device} port={port} onLabel={onLabel} onNotes={onNotes}/>
         {!!mappingFor(mapping,device,port).length&&<References links={mappingFor(mapping,device,port)} onLocate={onLocate} description="Unconnected"/>}
       </div>)}
     </div>;
   }
-  return <>
+  return <div ref={scope} className="patch-body-scope">
     {edge('top',top,topHeight)}
     <div className="patch-summary" style={{top:topHeight+headHeight}}>
       <span>{occupied}/{patchable} in use</span><span>{device.ports.length} interfaces</span>
@@ -110,5 +122,5 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes}:BodyProps) {
       </div>
     </>}
     {edge('bottom',bottom,bottomHeight)}
-  </>;
+  </div>;
 }

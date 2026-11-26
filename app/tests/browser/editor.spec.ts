@@ -38,7 +38,7 @@ test('guest draws HDMI and SDI, rejects an invalid cable, then reloads both link
   await page.getByRole('button', text('Dismiss message')).click();
   await page.getByRole('button', text('DSP-01 HDMI IN')).click();
   await expect(page.getByText('Preview route', { exact: true })).toBeVisible();
-  await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
+  await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('Locate destination', { exact: true })).toBeVisible();
   await page.getByRole('button', text('CAM-01 SDI OUT')).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', text('MON-01 SDI IN')).focus();
@@ -160,18 +160,19 @@ test('zoom clamps, pan keeps world positions and Fit shows the full diagram', as
 
 test('keyboard theme, project menu and read-only view preserve the graph', async ({ page }) => {
   await blank(page);
-  await page.getByRole('button', text('Appearance')).focus();
+  await page.getByRole('button', text('Settings')).focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('radio', text('Light')).focus();
+  await page.getByRole('radio', text('Slate Light')).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', text('Appearance')).click();
+  await page.getByRole('button', text('Settings')).click();
   await page.getByRole('radio', text('System')).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+  await page.keyboard.press('Escape');
   expect(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme)).toBe('dark');
   await page.getByRole('button', text('Project menu')).focus();
   await page.keyboard.press('Enter');
@@ -293,7 +294,7 @@ for (const width of [390, 768]) {
     await page.getByRole('dialog').getByRole('button', { name: /DSP-01 · HDMI IN/ }).tap();
     await expect(page.locator('.canvas-count')).toContainText(/2 devices.*1 cable/s);
     await page.getByRole('button', text('Inspector')).tap();
-    await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('Locate destination', { exact: true })).toBeVisible();
     if (width === 768) {
       const stage = canvas(page), bounds = (await stage.boundingBox())!;
       const x = bounds.x + 35, y = bounds.y + bounds.height - 120;
@@ -303,7 +304,7 @@ for (const width of [390, 768]) {
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 80, y, id: 0 }] });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await expect.poll(async () => Number(await stage.getAttribute('data-view-x')) - before).toBeCloseTo(80);
-      await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('DESTINATION', { exact: true })).toBeVisible();
+      await expect(page.getByRole('complementary',{name:'Inspector panel'}).getByText('Locate destination', { exact: true })).toBeVisible();
       await session.detach();
     }
     await page.getByRole('button', text('Close inspector')).tap();

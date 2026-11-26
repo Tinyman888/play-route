@@ -46,7 +46,7 @@ describe('complete patch layout',()=>{
     const key=device.id+'\u0000'+device.ports[0]!.id;
     mapping.set(key,[{}, {}, {}]);
     device.projection=projectPorts(device,'full',mapping);
-    expect(patchLayout(device)!.right.find(row=>row.port)?.height).toBe(86);
+    expect(patchLayout(device)!.right.find(row=>row.port)?.height).toBe(94);
   });
 
   it('recomputes an attached route on drag and reuses unrelated route objects',()=>{
