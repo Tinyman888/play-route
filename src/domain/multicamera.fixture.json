@@ -1,0 +1,727 @@
+{
+  "project": {
+    "schemaVersion": 1,
+    "id": "multicamera-demo",
+    "title": "Synthetic multicamera workflow",
+    "revision": 0,
+    "updatedAt": "2026-11-26T00:00:00+07:00",
+    "pages": [
+      {
+        "id": "production",
+        "name": "Production",
+        "groups": [
+          {
+            "id": "production",
+            "name": "Main stage"
+          }
+        ],
+        "equipment": [
+          {
+            "id": "dev-C1",
+            "template": {
+              "id": "camera",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "C1",
+            "name": "Demo camera C1",
+            "type": "camera",
+            "position": {
+              "x": 40,
+              "y": 30
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI output 1",
+                "direction": "output",
+                "connector": "BNC",
+                "side": "right",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "id": "C1-output-1",
+                "prototypeKey": "output-1"
+              }
+            ]
+          },
+          {
+            "id": "dev-C2",
+            "template": {
+              "id": "camera",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "C2",
+            "name": "Demo camera C2",
+            "type": "camera",
+            "position": {
+              "x": 40,
+              "y": 130
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI output 1",
+                "direction": "output",
+                "connector": "BNC",
+                "side": "right",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "id": "C2-output-1",
+                "prototypeKey": "output-1"
+              }
+            ]
+          },
+          {
+            "id": "dev-C3",
+            "template": {
+              "id": "camera",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "C3",
+            "name": "Demo camera C3",
+            "type": "camera",
+            "position": {
+              "x": 40,
+              "y": 230
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI output 1",
+                "direction": "output",
+                "connector": "BNC",
+                "side": "right",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "id": "C3-output-1",
+                "prototypeKey": "output-1"
+              }
+            ]
+          },
+          {
+            "id": "dev-SW",
+            "template": {
+              "id": "switcher",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "SW",
+            "name": "Demo switcher SW",
+            "type": "switcher",
+            "position": {
+              "x": 300,
+              "y": 120
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI input 1",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "SW-input-1",
+                "prototypeKey": "input-1"
+              },
+              {
+                "name": "SDI input 2",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 1,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "SW-input-2",
+                "prototypeKey": "input-2"
+              },
+              {
+                "name": "SDI input 3",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 2,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "SW-input-3",
+                "prototypeKey": "input-3"
+              },
+              {
+                "name": "SDI input 4",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 3,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "SW-input-4",
+                "prototypeKey": "input-4"
+              },
+              {
+                "name": "SDI output 1",
+                "direction": "output",
+                "connector": "BNC",
+                "side": "right",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "id": "SW-output-1",
+                "prototypeKey": "output-1"
+              },
+              {
+                "name": "SDI output 2",
+                "direction": "output",
+                "connector": "BNC",
+                "side": "right",
+                "order": 1,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "id": "SW-output-2",
+                "prototypeKey": "output-2"
+              }
+            ]
+          },
+          {
+            "id": "dev-MON",
+            "template": {
+              "id": "monitor",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "MON",
+            "name": "Demo monitor MON",
+            "type": "monitor",
+            "position": {
+              "x": 620,
+              "y": 80
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI input 1",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "MON-input-1",
+                "prototypeKey": "input-1"
+              }
+            ]
+          },
+          {
+            "id": "dev-REC",
+            "template": {
+              "id": "recorder",
+              "revision": 1
+            },
+            "groupId": "production",
+            "code": "REC",
+            "name": "Demo recorder REC",
+            "type": "recorder",
+            "position": {
+              "x": 620,
+              "y": 210
+            },
+            "size": {
+              "width": 150,
+              "height": 84
+            },
+            "ports": [
+              {
+                "name": "SDI input 1",
+                "direction": "input",
+                "connector": "BNC",
+                "side": "left",
+                "order": 0,
+                "capabilityIds": [
+                  "sdi3g"
+                ],
+                "inputLimit": 1,
+                "id": "REC-input-1",
+                "prototypeKey": "input-1"
+              }
+            ]
+          }
+        ],
+        "connections": [
+          {
+            "id": "cable-1",
+            "from": {
+              "deviceId": "dev-C1",
+              "portId": "C1-output-1"
+            },
+            "to": {
+              "deviceId": "dev-SW",
+              "portId": "SW-input-1"
+            },
+            "signalId": "sdi3g",
+            "waypoints": []
+          },
+          {
+            "id": "cable-2",
+            "from": {
+              "deviceId": "dev-C2",
+              "portId": "C2-output-1"
+            },
+            "to": {
+              "deviceId": "dev-SW",
+              "portId": "SW-input-2"
+            },
+            "signalId": "sdi3g",
+            "waypoints": []
+          },
+          {
+            "id": "cable-3",
+            "from": {
+              "deviceId": "dev-C3",
+              "portId": "C3-output-1"
+            },
+            "to": {
+              "deviceId": "dev-SW",
+              "portId": "SW-input-3"
+            },
+            "signalId": "sdi3g",
+            "waypoints": []
+          },
+          {
+            "id": "cable-4",
+            "from": {
+              "deviceId": "dev-SW",
+              "portId": "SW-output-1"
+            },
+            "to": {
+              "deviceId": "dev-MON",
+              "portId": "MON-input-1"
+            },
+            "signalId": "sdi3g",
+            "waypoints": []
+          },
+          {
+            "id": "cable-5",
+            "from": {
+              "deviceId": "dev-SW",
+              "portId": "SW-output-2"
+            },
+            "to": {
+              "deviceId": "dev-REC",
+              "portId": "REC-input-1"
+            },
+            "signalId": "sdi3g",
+            "waypoints": []
+          }
+        ]
+      }
+    ]
+  },
+  "templates": [
+    {
+      "id": "camera",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo camera",
+      "category": "camera",
+      "portPrototypes": [
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "switcher",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo switcher",
+      "category": "switcher",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-2",
+          "name": "SDI input 2",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 1,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-3",
+          "name": "SDI input 3",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 2,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "input-4",
+          "name": "SDI input 4",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 3,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "output-2",
+          "name": "SDI output 2",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 1,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo monitor",
+      "category": "monitor",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "recorder",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo recorder",
+      "category": "recorder",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "mixer",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo digital audio desk",
+      "category": "audio",
+      "portPrototypes": [
+        {
+          "key": "mic-1",
+          "name": "Mic 1",
+          "direction": "input",
+          "connector": "XLR",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "analog"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "net",
+          "name": "Network A",
+          "direction": "bidirectional",
+          "connector": "RJ45",
+          "side": "left",
+          "order": 1,
+          "capabilityIds": [
+            "dante",
+            "aes67",
+            "ethernet"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "encoder",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo encoder",
+      "category": "encoder",
+      "portPrototypes": [
+        {
+          "key": "input-1",
+          "name": "SDI input 1",
+          "direction": "input",
+          "connector": "BNC",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "net-out",
+          "name": "Contribution",
+          "direction": "output",
+          "connector": "virtual",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "srt"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    },
+    {
+      "id": "converter",
+      "revision": 1,
+      "manufacturer": "Imaginary Broadcast Lab",
+      "model": "Demo HDMI-to-SDI converter",
+      "category": "converter",
+      "portPrototypes": [
+        {
+          "key": "hdmi-in",
+          "name": "HDMI in",
+          "direction": "input",
+          "connector": "HDMI",
+          "side": "left",
+          "order": 0,
+          "capabilityIds": [
+            "hdmi"
+          ],
+          "inputLimit": 1
+        },
+        {
+          "key": "output-1",
+          "name": "SDI output 1",
+          "direction": "output",
+          "connector": "BNC",
+          "side": "right",
+          "order": 0,
+          "capabilityIds": [
+            "sdi3g"
+          ]
+        }
+      ],
+      "provenance": [
+        {
+          "kind": "synthetic",
+          "note": "Hand-authored equipment class for a Phase 1 fixture."
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "id": "sdi3g",
+      "name": "3G-SDI",
+      "domain": "video",
+      "transport": "SDI",
+      "medium": "copper",
+      "profile": "3G"
+    },
+    {
+      "id": "hdmi",
+      "name": "HDMI video",
+      "domain": "video",
+      "transport": "HDMI",
+      "medium": "copper",
+      "profile": "baseband"
+    },
+    {
+      "id": "st2110",
+      "name": "ST 2110-20 video",
+      "domain": "video",
+      "transport": "SMPTE ST 2110-20",
+      "medium": "fiber",
+      "profile": "example-fiber-path"
+    },
+    {
+      "id": "dante",
+      "name": "Dante audio",
+      "domain": "audio",
+      "transport": "Dante",
+      "medium": "copper",
+      "profile": "network-audio"
+    },
+    {
+      "id": "aes67",
+      "name": "AES67 audio",
+      "domain": "audio",
+      "transport": "AES67",
+      "medium": "copper",
+      "profile": "network-audio"
+    },
+    {
+      "id": "analog",
+      "name": "Balanced analog audio",
+      "domain": "audio",
+      "transport": "Analog",
+      "medium": "copper",
+      "profile": "balanced-mono"
+    },
+    {
+      "id": "srt",
+      "name": "SRT contribution",
+      "domain": "video",
+      "transport": "SRT",
+      "medium": "virtual",
+      "profile": "mpeg-ts"
+    },
+    {
+      "id": "ref",
+      "name": "Black burst",
+      "domain": "sync",
+      "transport": "Analog reference",
+      "medium": "copper",
+      "profile": "black-burst"
+    },
+    {
+      "id": "ethernet",
+      "name": "Ethernet link",
+      "domain": "network",
+      "transport": "Ethernet",
+      "medium": "copper",
+      "profile": "1000BASE-T"
+    }
+  ],
+  "viewports": [
+    {
+      "pageId": "production",
+      "translateX": 0,
+      "translateY": 0,
+      "zoom": 1
+    }
+  ],
+  "preferences": {
+    "theme": "system",
+    "gridVisible": true,
+    "snapEnabled": true,
+    "gridStep": 8,
+    "units": "metric",
+    "reducedMotion": false
+  }
+}
