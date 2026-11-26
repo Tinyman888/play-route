@@ -1,5 +1,7 @@
 # M1.4 · Patch table, anotasi sinyal, dan kompatibilitas
 
+This document describes the historical M1.4 implementation. [The M1.4.1 decision](50_M1_4_1_CANVAS_MOTION.md) supersedes automatic canvas Signal Label captions and fixed patch-table dimensions.
+
 ## Node dan geometri
 
 Node dengan bank kiri dan kanan mengikuti **Input | Source | Destination | Output**. Bank kiri dan kanan tumbuh independen dan tidak membuat port tambahan untuk mengisi kekosongan. Kelompok antarmuka muncul sebagai judul bagian pada Full. Baris normal 32 unit dunia. Baris dengan beberapa kabel valid memanjang sesuai jumlah rujukan. Port atas dan bawah mendapat baris tepi tersendiri. Lebar dibatasi untuk teks, dan bank tepi tumbuh dengan jumlah antarmuka. Nama dan rujukan panjang dapat dibaca di tooltip atau Inspector.

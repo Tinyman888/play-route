@@ -1,6 +1,8 @@
 # Start here · Play Route by PlayMedia
 
-Play Route is a local-first signal-planning workspace for broadcast engineers. Its internal ID is `play-route`. The app uses English and follows the owner-approved Professional & Technical direction. M1.4 is the current engineering checkpoint and awaits the owner's final acceptance. The engineering verdict is **PASS WITH NOTES**.
+> For active development, see [project status](../../PROJECT_STATUS.md) and [M1.4.1 QA](../51_M1_4_1_QA_AND_ACCEPTANCE.md). Codex continued development locally and Hermes onboarding is deferred. The repository table below records the immutable M1.4 handoff. The active M2 gate is `M1.4.1 APPROVED. BEGIN M2.`.
+
+Play Route is a local-first signal-planning workspace for broadcast engineers. Its internal ID is `play-route`. The app uses English and follows the owner-approved Professional & Technical direction. The historical M1.4 engineering handoff verdict was **PASS WITH NOTES**. Subsequent M1.4 owner UAT was 12/15.
 
 | Field | Checkpoint |
 |---|---|
@@ -29,4 +31,4 @@ From `app/` run `npm.cmd ci`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.
 
 Large diagrams can take longer to import and occasionally stutter. Full can overlap neighboring devices. In dense layouts a cable caption may be omitted, with full detail in Inspector. Route geometry is preliminary and project data stays in the selected browser profile. [Known issues](07_KNOWN_ISSUES.md)
 
-Hermes should onboard and give the owner a summary in simple Indonesian. M2 remains locked until `M1.4 APPROVED. BEGIN M2.`. Scope affecting security, cost, production infrastructure, commercial policy or data deletion needs distinct authorization.
+See the active project status for the current agent and gate. Scope affecting security, cost, production infrastructure, commercial policy or data deletion needs distinct authorization.

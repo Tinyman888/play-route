@@ -1,7 +1,7 @@
 # Next authorized action
 
-Hermes should onboard, inspect the Git status and tag, run the local preview from the permanent repository, read the functional and performance evidence, and summarize the current checkpoint in simple Indonesian. Provide the owner with the M1.4 acceptance checklist and confirm whether the normal preview preserves their usual browser profile if they choose to test it. Use synthetic fixtures for automation.
+Codex has continued development through M1.4.1. Hermes onboarding and capability auditing are deferred. Open the current [project status](../../PROJECT_STATUS.md), run the local M1.4.1 preview, and follow the [owner checklist](../51_M1_4_1_QA_AND_ACCEPTANCE.md) with synthetic fixtures. Owner acceptance is pending.
 
-Future engineering starts after the owner approves. The next roadmap item is M2 Advanced Editing and Offline. On approval, reconcile the original M2 rows with the requirements delivered early. Present an execution plan within the newly approved scope and keep separate infrastructure, security, commercial and deployment gates.
+M2 Advanced Editing and Offline remains locked until `M1.4.1 APPROVED. BEGIN M2.`. On approval, reconcile the original M2 rows with the work already delivered and preserve the separate infrastructure, security, commercial and deployment gates. A push of the local M1.4.1 checkpoint requires explicit permission.
 
-[Initialization prompt](HERMES_INITIALIZATION_PROMPT.md) · [Owner checklist](../47_M1_4_OWNER_ACCEPTANCE.md) · [Roadmap](08_ROADMAP_AND_MILESTONES.md)
+The [Hermes prompt](HERMES_INITIALIZATION_PROMPT.md) documents the previous M1.4 handoff and is preserved for future reference. [Roadmap](08_ROADMAP_AND_MILESTONES.md)

@@ -3,20 +3,17 @@
 | Item | Status |
 |---|---|
 | Workspace | `D:\Main Repo Folder\Play Route` |
-| Private GitHub source | [Tinyman888/play-route](https://github.com/Tinyman888/play-route) |
-| Branch | `main` |
-| Verified implementation commit | `33002c0bb6e3c22dea976f5fc0b8659f1d9bc44b` |
-| Checkpoint tag | `m1.4-handoff`. Resolve the tagged handoff commit with `git rev-parse 'm1.4-handoff^{commit}'`. |
-| Current milestone | M1.4 delivered for review |
-| Last task | Codex to Hermes Engineering Handoff |
-| Engineering verdict | PASS WITH NOTES |
-| Owner acceptance | M1.1–M1.3 UAT 14/14 per owner. M1.4 final acceptance pending. |
-| Preview | [Local preview](http://127.0.0.1:4317/), from this workspace |
-| Test results | 64 passed from D: (37 logic, 27 browser). Typecheck and production build passed. [QA and recovery](docs/handoff/06_TESTING_AND_QA.md) |
-| Known issues | [Performance, layout, routing and catalog limitations](docs/handoff/07_KNOWN_ISSUES.md) |
-| Next task | Hermes onboarding and owner review before M2 |
+| Active engineering agent | Codex. Hermes onboarding deferred. |
+| Local checkpoint | M1.4.1 on `feat/m1.4.1-canvas-motion`. Resolve the reviewed local state with `git rev-parse feat/m1.4.1-canvas-motion`. |
+| Historical private remote checkpoint | [Tinyman888/play-route](https://github.com/Tinyman888/play-route) · `main`, immutable tag `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d` |
+| Owner acceptance | M1.1–M1.3 UAT 14/14 per owner. M1.4 UAT 12/15. M1.4.1 UX review pending. |
+| Preview | [Local preview](http://127.0.0.1:4317/), launched from the authoritative workspace |
+| Engineering verdict | PASS WITH NOTES. 39 unit and 30 Chrome browser tests passed. |
+| Implementation | [M1.4.1 canvas and motion](docs/50_M1_4_1_CANVAS_MOTION.md) |
+| Verification | [M1.4.1 QA, comparison and owner checklist](docs/51_M1_4_1_QA_AND_ACCEPTANCE.md) |
+| Next task | Owner review of resize, captions, and motion. |
 
-M2 and later milestones remain locked. Release of M2 requires `M1.4 APPROVED. BEGIN M2.`. The next agent should start with [docs/handoff/00_START_HERE.md](docs/handoff/00_START_HERE.md).
+M2 and later milestones remain locked. M2 requires `M1.4.1 APPROVED. BEGIN M2.`. This checkpoint is local. A GitHub push requires separate owner authorization.
 
 ## Archived project status
 
@@ -62,6 +59,6 @@ Gate berikutnya menunggu kalimat owner `M1 UPGRADE APPROVED. BEGIN M2.` Infrastr
 
 ## Status terbaru · M1.4
 
-Instruksi owner menyatakan UAT M1.1–M1.3 14/14. M1.4 menambahkan patch table, Full I/O, Signal Label dan Port Notes, caption, warna header dan preferensi tampilan. Preview Windows tersedia untuk penilaian pemilik di alamat yang sama. [Laporan pemilik](49_M1_4_LAPORAN_PEMILIK.md) · [Uji lokal dan kinerja](48_M1_4_QA_AND_PERFORMANCE.md)
+Instruksi owner menyatakan UAT M1.1–M1.3 14/14. M1.4 menambahkan patch table, Full I/O, Signal Label dan Port Notes, caption, warna header dan preferensi tampilan. Preview Windows tersedia untuk penilaian pemilik di alamat yang sama. [Laporan pemilik](docs/49_M1_4_LAPORAN_PEMILIK.md) · [Uji lokal dan kinerja](docs/48_M1_4_QA_AND_PERFORMANCE.md)
 
-Gate berikutnya `M1.4 APPROVED. BEGIN M2.` M2 menunggu pelepasan gate oleh pemilik.
+Hasil UAT pemilik untuk M1.4 tercatat 12/15. [Hasil lengkap dan keputusan M1.4.1](docs/51_M1_4_1_QA_AND_ACCEPTANCE.md).

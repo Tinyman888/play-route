@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-27",
+  "browser": "Google Chrome 158.0.8127.88",
+  "dataIsolation": "Synthetic test data. Short isolated Chrome profile output paths.",
+  "baseline": {
+    "unitPassed": 37,
+    "browserPassed": 27,
+    "automatedPassed": 64,
+    "failed": 0,
+    "typecheckPassed": true,
+    "productionBuildPassed": true
+  },
+  "active": {
+    "unitPassed": 39,
+    "browserPassed": 30,
+    "automatedPassed": 69,
+    "failed": 0,
+    "typecheckPassed": true,
+    "productionBuildPassed": true
+  },
+  "actualLoopbackPreview": "http://127.0.0.1:4317/",
+  "verifiedWindowsLauncher": true,
+  "benchmarkSameCandidateAssets": true,
+  "manualResizeObservedWithLiteralWorldWidth": [
+    694.25,
+    844
+  ],
+  "m14OwnerUat": {
+    "passed": 12,
+    "total": 15
+  },
+  "m141OwnerAcceptance": "pending"
+}

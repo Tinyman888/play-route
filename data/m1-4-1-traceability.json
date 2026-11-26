@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "parent": "m1-4-traceability.json",
+  "previousOwnerUat": {
+    "passed": 12,
+    "total": 15,
+    "failed": [
+      "Text and column overlap",
+      "Cable caption visibility",
+      "Cable glow and pulse smoothness"
+    ]
+  },
+  "ownerAcceptance": "pending",
+  "releaseGate": "M1.4.1 APPROVED. BEGIN M2.",
+  "items": [
+    {
+      "id": "M1.4.1-SIZE",
+      "relatedRequirements": [
+        "CANVAS-007",
+        "NODE-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Width and corner handles, keyboard resize, automatic reset, one command per drag",
+      "evidence": "resize.spec, patch-layout.test"
+    },
+    {
+      "id": "M1.4.1-LAYOUT",
+      "relatedRequirements": [
+        "M1.4-01",
+        "M1.4-02",
+        "PORT-003"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Adaptive bank widths, contained wrapping, content minimum, all physical Full ports",
+      "evidence": "resize.spec, patch-table.spec"
+    },
+    {
+      "id": "M1.4.1-ANCHORS",
+      "relatedRequirements": [
+        "CANVAS-003",
+        "MAPPING-001",
+        "M1.4-03"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Live port, hit target and incident wire geometry at non-unit zoom",
+      "evidence": "resize.spec, motion.spec"
+    },
+    {
+      "id": "M1.4.1-PERSISTENCE",
+      "relatedRequirements": [
+        "PROJECT-007",
+        "PROJECT-009",
+        "PROJECT-011",
+        "M1.4-06"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Optional dimensions survive saved data, Chrome restart, export/import, modes and legacy replay",
+      "evidence": "resize.spec, patch-layout.test, same-origin-m141.json"
+    },
+    {
+      "id": "M1.4.1-CAPTIONS",
+      "relatedRequirements": [
+        "EDGE-005",
+        "M1.4-04"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Only explicit cable caption metadata draws on canvas. Preserve direct Signal Label reference and visibility preference.",
+      "evidence": "annotations.test, patch-table.spec, resize.spec"
+    },
+    {
+      "id": "M1.4.1-MOTION",
+      "relatedRequirements": [
+        "MOTION-001",
+        "M1.4-07"
+      ],
+      "status": "verified-for-delivered-scope",
+      "acceptance": "Path-paced core and trail, glow, endpoint selection feedback, reduced motion and hidden/offscreen handling",
+      "evidence": "motion.spec, resize.spec, benchmark and capture"
+    }
+  ]
+}

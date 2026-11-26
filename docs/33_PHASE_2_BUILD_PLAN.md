@@ -2,6 +2,8 @@
 
 **Status.** The owner gave `APPROVED. BEGIN PHASE 2 — BUILD FROM SCRATCH.` and authorized M1. M1 is delivered for owner review. Later implementation awaits the owner. [M1 evidence](40_M1_ENGINEERING_AND_TESTS.md) · [Scope](27_INDEPENDENT_PRODUCT_SPECIFICATION.md) · [Feature matrix](28_FINAL_FEATURE_REQUIREMENTS.md)
 
+**Current checkpoint.** Codex delivered M1.4.1 for local owner review following the M1.4 UAT result of 12/15. M2 requires `M1.4.1 APPROVED. BEGIN M2.`. [Refinement QA and checklist](51_M1_4_1_QA_AND_ACCEPTANCE.md)
+
 ## Milestones and dependency order
 
 | Milestone | Depends on | Scope and deliverables | Exit and owner involvement |

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "01-resize-kabel-tetap-menempel.mp4",
+    "durationSeconds": 5.96,
+    "decodePassed": true
+  },
+  {
+    "file": "02-pulsa-kabel-dan-reduced-motion.mp4",
+    "durationSeconds": 6.4,
+    "decodePassed": true
+  },
+  {
+    "file": "03-pan-zoom-dan-click-to-locate.mp4",
+    "durationSeconds": 5.48,
+    "decodePassed": true
+  },
+  {
+    "file": "04-diagram-200-perangkat.mp4",
+    "durationSeconds": 9.44,
+    "decodePassed": true
+  }
+]

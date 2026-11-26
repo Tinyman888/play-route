@@ -1,5 +1,7 @@
 # Product requirements and traceability
 
+The current refinement is tracked in [M1.4.1 traceability](../../data/m1-4-1-traceability.json). These records refine the existing product requirements. They leave the historical counts and original M2 scope intact.
+
 [Independent requirement matrix](../../data/product-requirements.json) is authoritative for the original specification. It has 102 rows, consisting of 101 in-scope requirements and one historical exclusion. The [M1 upgrade](../../data/m1-upgrade-traceability.json) adds 7 owner-scoped IDs, and [M1.4](../../data/m1-4-traceability.json) adds 8 scoped acceptance records that link back to earlier requirements. This gives **116 active traceable records**, or 117 rows including the exclusion. Related records overlap in scope. The count describes the matrix and its supplements.
 
 | Evidence status | Active records |
