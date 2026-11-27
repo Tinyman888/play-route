@@ -9,11 +9,11 @@
 | Local lab branch | `lab/m1.4.2-motion-design` |
 | Normal editor | Local M3.1 preview. [Editor](http://127.0.0.1:4317/) |
 | Separate lab preview | [Motion Design Lab](http://127.0.0.1:4341/) · [Source and startup](labs/motion-design/README.md) |
-| Owner UAT | Cinematic Motion Design Lab configuration approved. Evaluation of the integrated production preview is pending. Historical results were M1.4 12/15 and M1.4.1 10/13. |
+| Owner UAT | Cinematic Motion Design Lab configuration approved. M3.1 was owner-approved at 26/26. M3.1.1 and M3.1.2 follow as separate checkpoints. Historical results were M1.4 12/15 and M1.4.1 10/13. |
 | Verification | [Integrated results, benchmark and owner checklist](docs/57_MASTER_SCOPE_VERIFICATION.md) · [Requirements matrix](data/master-scope-traceability.json) |
 | Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. The integrated branch remains local and requires separate push authorization. |
 
-The next action is owner review of the integrated editor. Later product, infrastructure and commercial milestones retain their separate approval gates.
+The next authorized work is M3.1.1, followed by M3.1.2. Later product, infrastructure and commercial milestones retain their separate approval gates.
 
 ## Archived project status
 
