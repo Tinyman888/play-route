@@ -624,6 +624,12 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .wire-caption { pointer-events:none; }
 .wire-caption rect { fill:var(--raised); stroke:var(--rule-strong); stroke-width:1; }
 .wire-caption text { fill:var(--text); font:600 10px var(--mono); }
+.wire-adapter rect { stroke:var(--accent); stroke-dasharray:2.5 1.6; }
+.wire-adapter text { font-weight:700; }
+.media-accessories { padding:8px; }
+.media-accessories h3 { margin:6px 0 10px; font-size:.88rem; }
+.media-accessories .library-empty-card { margin:0 0 8px; }
+.media-accessories a { display:inline-block; margin-top:4px; font-size:.75rem; }
 .canvas-label-toggle { display:flex; gap:5px; align-items:center; margin-left:4px; white-space:nowrap; font-size:11px; color:var(--soft); }
 .canvas-label-toggle input { accent-color:var(--accent); }
 .preview-builder-node .device-head { position:absolute; top:var(--patch-head-top,0px); }

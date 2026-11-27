@@ -6,9 +6,8 @@ import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
 import { connectionTargets } from './domain/connection-targets';
-import { assessConversion, assessFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
+import { assessConversion, assessFiber, canPlanFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
 import { configureOptical } from './domain/converter-profiles';
-import { isCopperSdi } from './domain/signal-format';
 import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
 import { independentCopy, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
@@ -701,7 +700,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         </div>
         <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
-          cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
+          cableLabels={showCableLabels} showAdapters={preferences.showAdapters} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
@@ -760,7 +759,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'from'))}>Change Source</button>
             <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'to'))}>Change Destination</button>
             <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'label',id:cable.id}))}>Edit Cable Label</button>
-            {isCopperSdi(cable.signal)&&<button className="menu-row" onClick={closeThen(()=>startFiber(cable))}>Convert to Fiber Link</button>}
+            {canPlanFiber(cable.signal,endpointPort(page,cable.from),endpointPort(page,cable.to))&&<button className="menu-row" onClick={closeThen(()=>startFiber(cable))}>Convert to Fiber Link</button>}
           </>}
           <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'color',id:cable.id}))}>Change Color</button>
           {!one&&<button className="menu-row" onClick={closeThen(()=>command({type:'color-cables',pageId:page.id,cableIds:ids}))}>Reset Colors</button>}

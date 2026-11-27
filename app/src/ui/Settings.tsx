@@ -29,6 +29,7 @@ export function Settings({cableLabels,setCableLabels}:{cableLabels?:boolean;setC
       {section==='Motion & Visual Effects'&&<MotionControls/>}
       {section==='Canvas & Interaction'&&<>
         {setCableLabels&& <label className="motion-toggle">Show cable labels<input type="checkbox" checked={cableLabels} onChange={event=>setCableLabels(event.target.checked)}/></label>}
+        <label className="motion-toggle">Show Adapter Indicators<input type="checkbox" checked={preferences.showAdapters} onChange={event=>update({showAdapters:event.target.checked})}/></label>
         <label className="field">Default placement mode<select value={preferences.placement} onChange={event=>update({placement:event.target.value as Preferences['placement']})}>{placementModes.map(value=><option key={value} value={value}>{value[0]!.toUpperCase()+value.slice(1)}</option>)}</select></label>
         <label className="motion-toggle">Auto-select newly placed equipment<input type="checkbox" checked={preferences.autoSelect} onChange={event=>update({autoSelect:event.target.checked})}/></label>
       </>}

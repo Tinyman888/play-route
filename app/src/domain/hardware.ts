@@ -1,6 +1,7 @@
 import type { Device, Domain, NodeSize, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
 import { portAcceptsFormat } from './signal-format';
+import type { DeckBreakout } from './decklink-breakout';
 import type { DeckMode } from './decklink-mode';
 import type { Mapping } from './mapping';
 
@@ -14,12 +15,13 @@ export type HardwareProfile = {
   host?: string; designNotes?: string; components?: ComponentSnapshot[]; workstation?: WorkstationConfig; internalLinks?: { fromKey: string; toKey: string; kind: 'fixed' | 'assignable' }[];
   opticalModule?:string;
   deckMode?:DeckMode;
+  deckBreakout?:DeckBreakout;
   rules?:PortRule[];
   presetDefaults?:{mode?:DisplayMode;headerColor?:string;nodeSize?:NodeSize};
 };
 export type ComponentSnapshot = { id: string; label: string; model: string; profileId?: string; version?: number; modes?: Record<string, Role> };
 export type Gpu = { id: string; label: string; model: string; outputs: Record<string, number> };
-export type Card = { id: string; label: string; profileId: string; modes: Record<string, Role>; deckMode?:DeckMode };
+export type Card = { id: string; label: string; profileId: string; modes: Record<string, Role>; deckMode?:DeckMode; deckBreakout?:DeckBreakout };
 export type WorkstationConfig = {
   name: string; code: string; role: string; software: string; gpus: Gpu[]; cards: Card[];
   audio: { id: string; profileId: string; style: 'integrated' | 'standalone' } | null;

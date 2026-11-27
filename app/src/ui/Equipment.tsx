@@ -5,6 +5,7 @@ import { type Device } from '../domain/model';
 import { EquipmentIcon } from './primitives';
 import { manufacturerProfiles } from '../domain/manufacturers';
 import type { HardwareProfile } from '../domain/hardware';
+import { breakoutAssemblies, passiveAdapters } from '../domain/passive-adapters';
 import { equipmentMatches, equipmentPresentation, searchWords } from '../domain/equipment-presentation';
 
 export const templateDrag = 'application/x-play-route-template';
@@ -75,6 +76,14 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
         ['Duplex fiber','Two simplex paths can represent transmit and receive on a documented dual LC module.'],
         ['Additional media','SC, optical Ethernet and multimode combinations need verified endpoint profiles.'],
       ] as const).filter(item=>matchesName(item.join(' '))).map(([name,detail])=><div className="library-empty-card" key={name}><strong>{name}</strong><p>{detail}</p></div>)}
+      {tab==='library'&&shelf==='media'&&<section className="media-accessories" aria-label="Adapters & Breakout Cables"><h3>Adapters &amp; Breakout Cables</h3>
+        {[...passiveAdapters,...breakoutAssemblies].filter(item=>matchesName([item.name,item.connectorA,item.connectorB,item.protocol,item.medium,'passive adapter breakout','model'in item?item.model+' '+item.parent:''].join(' '))).map(item=><article className="library-empty-card" key={item.name}>
+          <strong>{item.name}</strong>
+          {'model'in item&&<p>Blackmagic Design · {item.model} · {item.parent}</p>}
+          <p>{item.connectorA} ↔ {item.connectorB} · {item.medium} · {item.protocol} · Passive</p>
+          <p>{item.limits}</p><a href={item.source} target="_blank" rel="noreferrer">Technical source</a>
+        </article>)}
+      </section>}
       {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag)}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
       {tab==='library'&&shelf==='personal'&&newCustom&&<div className="builder-entry row"><button className="button primary" onClick={newCustom}><Plus size={15}/> Device Builder</button>
         {importCustom&&<button className="button secondary" onClick={importCustom}>Import profile</button>}</div>}

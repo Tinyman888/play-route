@@ -8,9 +8,11 @@ import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
 import { ColorEditor } from './ColorEditor';
-import { isCopperSdi, isFiberMedium, isVideoFormat, isVideoPort, portAcceptsFormat } from '../domain/signal-format';
+import { isFiberMedium, isVideoFormat, isVideoPort, portAcceptsFormat } from '../domain/signal-format';
 import { supportsOpticalModules } from '../domain/converter-profiles';
 import { deckGroups } from '../domain/decklink-mode';
+import { connectorName, plannedAdaptation } from '../domain/passive-adapters';
+import { canPlanFiber } from '../domain/conversion';
 import { PhysicalPortMap, type DeckConfigIntent } from './QuickPortConfig';
 import type { RouteStatus } from '../domain/router';
 
@@ -212,6 +214,8 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
   function cablePanel(c:Cable) {
     const signal=signals[c.signal],source=endpointPort(page,c.from),destination=endpointPort(page,c.to);
     const optical=source?.optical;
+    const format=source?.format??destination?.format;
+    const adapter=plannedAdaptation(source,destination,c.signal,format);
     const inherited=actions.mapping.get(endpointKey(c.to))?.find(link=>link.cable.id===c.id);
     return <>
       <div className="inspect-summary"><span className={'inspect-avatar domain-'+(signal?.domain??'video')}><CableIcon size={23}/></span>
@@ -227,12 +231,20 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
       {source&&destination&&(isVideoPort(source)&&isVideoPort(destination))&&<section className="inspect-section">
         <h4>Video format</h4><p>{source.format??destination.format??'Unknown / Auto'}</p>
       </section>}
+      {source&&destination&&c.signal!=='unknown'&&<section className="inspect-section" aria-label="Physical connection">
+        <h4>Physical connection</h4>
+        <p>Transport · {signal?.medium}</p><p>Source connector · {connectorName(source.connector)}</p><p>Destination connector · {connectorName(destination.connector)}</p>
+        {adapter&&<><p><strong>Passive adaptation · {adapter.label}</strong></p><p>Signal conversion · Not required on this cable</p>
+          <p>{adapter.spec.name} or an appropriately rated passive adapter with compatible cable.</p>
+          {adapter.spec.protocol==='HDMI'&&!format&&<p>Conditional · Declare the video format and verify the assembly rating.</p>}
+          <small>{adapter.spec.limits}</small></>}
+      </section>}
       {optical&&<section className="inspect-section"><h4>Optical media</h4>
         <p>{optical.fiber} · {optical.topology} · {optical.connector} · {optical.wavelength?optical.wavelength+' nm':'Wavelength unverified'}</p>
         <p>{c.lengthMeters?c.lengthMeters.toLocaleString('en-US')+' m planned':'Length unspecified'}</p>
         {!actions.viewer&&<button className="button secondary" onClick={()=>setEditLength(c.id)}>Edit planned length</button>}
       </section>}
-      {!actions.viewer&&isCopperSdi(c.signal)&&source?.connector==='BNC'&&destination?.connector==='BNC'&&
+      {!actions.viewer&&canPlanFiber(c.signal,source,destination)&&
         <button className="button secondary" onClick={()=>actions.convertFiber(c)}>Convert to Fiber Link</button>}
       <section className="inspect-section"><h4>Cable color</h4><ColorSummary cables={[c]}/>
         {!actions.viewer&&<button className="button secondary" onClick={colorButton}>Edit cable color</button>}

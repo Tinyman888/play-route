@@ -54,7 +54,7 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
               const swapId=availableSwap(page,cable.id,other,end);
               return <div className="reconnect-option" key={port.id}>
               <button type="button" className="picker-row" disabled={current||!verdict.ok&&!convertible} onClick={()=>choose(target)}>
-                <span><strong>{portText(port)}</strong><small>{port.connector} · {current?'Current port':verdict.ok?'Available':convertible?'Check converter options':occupied?'Occupied · '+verdict.message:verdict.message}{port.signalLabel?' · '+port.signalLabel:''}</small></span>
+                <span><strong>{portText(port)}</strong><small>{port.connector} · {current?'Current port':verdict.ok?verdict.adapter?.label??'Available':convertible?'Check converter options':occupied?'Occupied · '+verdict.message:verdict.message}{port.signalLabel?' · '+port.signalLabel:''}</small></span>
                 {(verdict.ok||convertible)&&!current&&<ArrowRight size={15}/>}
               </button>
               {swapId&&<button type="button" className="button secondary" aria-label={'Swap with '+port.label} onClick={()=>swap(swapId)}><Shuffle size={14}/> Swap</button>}

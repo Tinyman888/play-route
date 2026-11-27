@@ -5,13 +5,14 @@ import { instantiate, type HardwareProfile } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
 import { endpointPort, id, WORLD_LIMIT, type Cable, type Device, type Endpoint, type Page, type Point, type Port, type VideoFormat } from './model';
 import { projectPorts } from './port-view';
+import { adapterSupports, coaxSdiForm, connectorName, hdmiForm, passiveBetween, plannedAdaptation } from './passive-adapters';
 import { formats3g, formats12g, isCopperSdi, opticalRate, portAcceptsFormat, signalCarries, validatePlannedLength } from './signal-format';
 
 type Replacement = {original:Cable;retain:CableEnd};
 type Hop = {profile:HardwareProfile;fromKey:string;toKey:string;input?:VideoFormat;output?:VideoFormat};
 export type ChainOption = {
   id:string; name:string; hops:Hop[]; signals:string[]; conditional:boolean; details:string;
-  maxMeters?:number; configuration?:string;
+  maxMeters?:number; configuration?:string; adaptations?:string[];
 };
 export type Assist = {
   from:Endpoint;to:Endpoint;reason:string;options:ChainOption[];replacement?:Replacement;
@@ -19,8 +20,16 @@ export type Assist = {
 };
 
 const profileById=(id:string)=>manufacturerProfiles.find(profile=>profile.id===id);
-const accepted=(port:Pick<Port,'capabilities'|'format'>,candidate:Pick<Port,'capabilities'>,format?:VideoFormat)=>
-  port.capabilities.filter(rate=>candidate.capabilities.includes(rate)&&(!format||signalCarries(rate,format)));
+type CablePort=Parameters<typeof passiveBetween>[0];
+function accepted(port:CablePort,candidate:CablePort,format?:VideoFormat){
+  const mixed=connectorName(port.connector)!==connectorName(candidate.connector);
+  const adapter=mixed?passiveBetween(port,candidate):undefined;
+  if(mixed&&!adapter)return [];
+  return port.capabilities.filter(rate=>candidate.capabilities.includes(rate)&&(!format||signalCarries(rate,format))&&(!adapter||adapterSupports(adapter,rate,format)));
+}
+function adaptations(from:CablePort,input:CablePort,output:CablePort,to:CablePort,first:string,last:string,inputFormat?:VideoFormat,outputFormat?:VideoFormat){
+  return [plannedAdaptation(from,input,first,inputFormat)?.label,plannedAdaptation(output,to,last,outputFormat)?.label].filter((value):value is string=>!!value);
+}
 const commonHd = formats3g.filter(format=>!format.startsWith('480')&&!format.startsWith('576')&&!format.startsWith('720'));
 const commonUhd = formats12g.filter(format=>format.startsWith('2160'));
 function pathFormats(profile:HardwareProfile) {
@@ -50,8 +59,8 @@ function pathUse(profile:HardwareProfile,source:Port,destination:Port):PathUse|u
 }
 
 export function convertibleConnectors(a?:Port,b?:Port) {
-  const hdmi=(port?:Port)=>port?.connector==='HDMI'&&port.capabilities.includes('hdmi');
-  const bnc=(port?:Port)=>port?.connector==='BNC'&&port.capabilities.some(isCopperSdi);
+  const hdmi=(port?:Port)=>port&&hdmiForm(port.connector)&&port.capabilities.includes('hdmi');
+  const bnc=(port?:Port)=>port&&coaxSdiForm(port.connector)&&port.capabilities.some(isCopperSdi);
   return !!(hdmi(a)&&bnc(b)||bnc(a)&&hdmi(b));
 }
 
@@ -60,7 +69,7 @@ export function assessConversion(page:Page,from:Endpoint,to:Endpoint,replacement
   const verdict=validateLink(base,from,to);
   const source=endpointPort(page,from),target=endpointPort(page,to);
   const common={kind:'converter' as const,from,to,replacement,options:[]};
-  if(verdict.ok)return {...common,status:'direct',reason:'The ports can be connected directly.'};
+  if(verdict.ok)return {...common,status:'direct',reason:verdict.adapter?'The ports require a passive '+verdict.adapter.label+' assembly.':'The ports can be connected directly.'};
   if(!source||!target||!convertibleConnectors(source,target)||!['connector','profile','format'].includes(verdict.code)){
     return {...common,status:'incompatible',reason:verdict.message};
   }
@@ -73,7 +82,7 @@ export function assessConversion(page:Page,from:Endpoint,to:Endpoint,replacement
     for(const path of profile.internalLinks??[]){
       const input=profile.sockets.find(port=>port.key===path.fromKey);
       const output=profile.sockets.find(port=>port.key===path.toKey);
-      if(path.kind!=='fixed'||!input||!output||input.connector!==source.connector||output.connector!==target.connector)continue;
+      if(path.kind!=='fixed'||!input||!output)continue;
       if(use.input&&(!portAcceptsFormat(source,use.input)||!portAcceptsFormat(input,use.input)))continue;
       if(use.output&&(!portAcceptsFormat(output,use.output)||!portAcceptsFormat(target,use.output)))continue;
       if(replacement&&((replacement.retain==='from'&&!accepted(source,input,use.input).includes(replacement.original.signal))||
@@ -86,7 +95,8 @@ export function assessConversion(page:Page,from:Endpoint,to:Endpoint,replacement
       if(!inputSignal||!outputSignal)continue;
       const hop={profile,fromKey:input.key,toKey:output.key,input:use.input,output:use.output};
       return [{id:profile.id,name:profile.manufacturer+' · '+profile.name,hops:[hop],signals:[inputSignal,outputSignal],
-        conditional:!source.format||!target.format,details:input.label+' → '+output.label,configuration:use.configuration}];
+        conditional:!source.format||!target.format,details:input.label+' → '+output.label,configuration:use.configuration,
+        adaptations:adaptations(source,input,output,target,inputSignal,outputSignal,use.input,use.output)}];
     }
     return [];
   });
@@ -98,14 +108,18 @@ export function assessConversion(page:Page,from:Endpoint,to:Endpoint,replacement
   return {...common,options,status:options.every(option=>option.conditional)?'conditional':options.every(option=>option.configuration)?'configuration':'required',reason:verdict.message};
 }
 
+export function canPlanFiber(signal:string,source?:Port,target?:Port){
+  return isCopperSdi(signal)&&!!source&&!!target&&coaxSdiForm(source.connector)&&coaxSdiForm(target.connector);
+}
+
 export function assessFiber(page:Page,cable:Cable):Assist {
   const {from,to,signal}=cable;
   const replacement={original:cable,retain:'from' as const};
   const source=endpointPort(page,from),target=endpointPort(page,to);
   const common={kind:'fiber' as const,from,to,replacement,options:[]};
   const format=source?.format??target?.format, optical=opticalRate(signal);
-  if(!source||!target||source.connector!=='BNC'||target.connector!=='BNC'||!optical)
-    return {...common,status:'incompatible',reason:'Fiber conversion requires a verified copper BNC SDI link.'};
+  if(!source||!target||!canPlanFiber(signal,source,target)||!optical)
+    return {...common,status:'incompatible',reason:'Fiber conversion requires a verified coaxial SDI link.'};
   const candidates:{id:string;name:string;tx:HardwareProfile;rx:HardwareProfile;configuration?:string}[]=[];
   for(const id of ['fe1121','fe1121-12g']){
     const tx=profileById(id+'-tx'),rx=profileById(id+'-rx');
@@ -119,11 +133,11 @@ export function assessFiber(page:Page,cable:Cable):Assist {
   const options=candidates.flatMap(({id,name,tx,rx,configuration}):ChainOption[]=>{
     const i=tx.sockets.find(port=>port.key==='sdi-in'),a=tx.sockets.find(port=>port.key==='fiber-out');
     const o=rx.sockets.find(port=>port.key==='sdi-out'||port.key==='sdi-out-1'),b=rx.sockets.find(port=>port.key==='fiber-in');
-    if(!i||!a?.optical||!o||!b?.optical||!i.capabilities.includes(signal)||!o.capabilities.includes(signal)||!a.capabilities.includes(optical)||!b.capabilities.includes(optical))return [];
+    if(!i||!a?.optical||!o||!b?.optical||!accepted(source,i,format).includes(signal)||!accepted(o,target,format).includes(signal)||!a.capabilities.includes(optical)||!b.capabilities.includes(optical))return [];
     if(format&&!signalCarries(signal,format))return [];
     const hops=[{profile:tx,fromKey:i.key,toKey:a.key,input:format,output:format},{profile:rx,fromKey:b.key,toKey:o.key,input:format,output:format}];
     return [{id,name,hops,signals:[signal,optical,signal],conditional:!format,configuration,
-      maxMeters:a.optical.maxMeters,details:'LC · single-mode · simplex · '+(a.optical.wavelength??'unverified')+' nm'}];
+      adaptations:adaptations(source,i,o,target,signal,signal,format,format),maxMeters:a.optical.maxMeters,details:'LC · single-mode · simplex · '+(a.optical.wavelength??'unverified')+' nm'}];
   });
   return {...common,status:!options.length?'unverified':format?'required':'conditional',options,
     reason:options.length?'Replace the planned copper run with two SDI leads and one optical run.':

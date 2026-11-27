@@ -57,6 +57,7 @@ export function ConversionDialog({page,assist,close,confirm}:{page:Page;assist:A
           {fiber?<Cable size={17}/>:<CircuitBoard size={17}/>}
           <span><strong>{option.name}</strong><small>{option.details}</small>
             <small>{option.conditional?'Conditional · verify the active formats.':'Verified for the declared formats.'}</small>
+            {option.adaptations?.length?<small>Passive connection · {option.adaptations.join(' · ')}</small>:null}
             {option.configuration&&<small>{option.configuration}</small>}
             {fiber&&<small>{option.maxMeters?'Published limit · '+option.maxMeters.toLocaleString('en-US')+' m':'Published limit unavailable for this configuration'}</small>}
           </span>

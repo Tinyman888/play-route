@@ -20,7 +20,7 @@ export function connectionTargets(page:Page,source:Endpoint|null,reconnect?:{cab
       const available=verdict.ok||!reconnect&&verdict.code==='loopback';
       const occupied=!verdict.ok&&(verdict.code==='capacity'||verdict.code==='duplicate'||verdict.code==='mode'&&verdict.message.includes('already in use'));
       const status=available?'available':occupied?'occupied':'incompatible';
-      feedback.set(endpointKey(endpoint),{status,message:verdict.ok?'Available':verdict.message});
+      feedback.set(endpointKey(endpoint),{status,message:verdict.ok?verdict.adapter?.label??'Available':verdict.message});
       const convertible=!verdict.ok&&['connector','format','profile'].includes(verdict.code)&&convertibleConnectors(fixed,port);
       if(available||occupied||convertible){
         const ports=reveal.get(device.id)??new Set<string>();

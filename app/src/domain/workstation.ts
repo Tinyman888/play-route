@@ -1,5 +1,6 @@
 import { audioProfiles, deckProfiles, manufacturerProfiles } from './manufacturers';
 import { type ComponentSnapshot, type HardwareProfile, socket, sockets, type Socket, type WorkstationConfig } from './hardware';
+import { deckBreakoutProfile } from './decklink-breakout';
 import { operatingDeckSockets, type DeckMode } from './decklink-mode';
 import { reviseDevice } from './hardware';
 import { boundedText, folded, id, type Device, type Role } from './model';
@@ -32,7 +33,7 @@ export function workstationProfile(config:WorkstationConfig, profileId='workstat
     if(!profile) throw new Error('Choose a supported DeckLink card for each slot.');
     const label=boundedText(card.label,22,'Capture card label');
     parts.push({id:card.id,label,model:profile.name,profileId:profile.id,version:profile.version,modes:card.modes});
-    const planned=operatingDeckSockets(profile,card.deckMode??'independent',card.modes);
+    const planned=operatingDeckSockets(deckBreakoutProfile(profile,card.deckBreakout),card.deckMode??'independent',card.modes);
     for(const source of planned) {
       const role=source.role;
       ports.push({...source,key:card.id+':'+profile.id+':'+source.key,component:label,group:label,

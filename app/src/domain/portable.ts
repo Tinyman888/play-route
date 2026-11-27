@@ -5,6 +5,7 @@ import { configureOptical, opticalModules, supportsOpticalModules } from './conv
 import { isVideoFormat, portAcceptsFormat } from './signal-format';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
+import { deckBreakoutAllowed, deckBreakoutProfile } from './decklink-breakout';
 import { canPairDeck, operatingDeckSockets } from './decklink-mode';
 import type { Domain } from './model';
 import fixture from './multicamera.fixture.json';
@@ -89,6 +90,7 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
   const catalogProfile=manufacturerProfiles.find(item=>item.id===profile.id && item.version===profile.version);
   const module=opticalModules.find(item=>item.id===raw.opticalModule);
   let trusted=catalogProfile&&module&&supportsOpticalModules(catalogProfile)?configureOptical(catalogProfile,module.id):catalogProfile;
+  if(trusted&&deckBreakoutAllowed(trusted.id,raw.deckBreakout))trusted=deckBreakoutProfile(trusted,raw.deckBreakout);
   if(trusted&&raw.deckMode==='paired'&&canPairDeck(trusted.id))trusted={...trusted,deckMode:'paired',sockets:operatingDeckSockets(trusted,'paired',{})};
   else if(trusted&&raw.deckMode==='independent'&&trusted.id.startsWith('decklink-'))trusted={...trusted,deckMode:'independent'};
   if(kind==='manufacturer') {
@@ -142,7 +144,7 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
         const modes=Object.fromEntries(entries.map(([key,mode])=>[identifier(key),enumValue<Role>(mode,['input','output','bidirectional'],'card mode')]));
         const canonical=manufacturerProfiles.find(item=>item.id===profileId);
         if(deckMode==='paired'&&canonical)operatingDeckSockets(canonical,deckMode,modes);
-        return {id:identifier(row.id),label:text(row.label,22,'Card label'),profileId,deckMode,modes};
+        return {id:identifier(row.id),label:text(row.label,22,'Card label'),profileId,deckMode,modes,deckBreakout:deckBreakoutAllowed(profileId,row.deckBreakout)?row.deckBreakout:undefined};
       }),
       audio:cg?{id:identifier(cg.id),profileId:identifier(cg.profileId),style:enumValue<'standalone'|'integrated'>(cg.style,['standalone','integrated'],'audio placement')}:null,
       ethernet:integer(w.ethernet,0,24,'Ethernet count'),usbA:integer(w.usbA,0,24,'USB-A count'),usbC:integer(w.usbC,0,24,'USB-C count'),power:integer(w.power,0,24,'power count'),

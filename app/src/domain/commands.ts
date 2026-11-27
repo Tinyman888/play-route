@@ -1,12 +1,13 @@
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
 import { endpointKey } from './mapping';
+import { adapterSupports, connectorName, passiveBetween, type PassiveAdaptation } from './passive-adapters';
 import { isVideoFormat, isVideoPort, opticalMismatch, portAcceptsFormat, signalCarries, validatePlannedLength } from './signal-format';
 import type { VideoFormat } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
-  { ok: true; choices: string[]; cycle: boolean; provisional: boolean };
+  { ok: true; choices: string[]; cycle: boolean; provisional: boolean; adapter?:PassiveAdaptation; conditional?:boolean };
 const linkError = (code: LinkError, message: string): LinkResult => ({ ok: false, code, message });
 
 export function reachable(page: Page, start: string, finish: string, excluding?: string) {
@@ -76,15 +77,19 @@ export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowled
   const comboPath = [source.connector,target.connector].includes('XLR/TRS combo') && [source.connector,target.connector].some(c=>c==='XLR'||c==='TRS 6.35mm');
   const custom=source.connector.startsWith('Custom:')||target.connector.startsWith('Custom:');
   const knownCustom=!!source.compatibility&&!!target.compatibility&&folded(source.compatibility)===folded(target.compatibility);
-  if (custom?!knownCustom:!usbPath&&!comboPath&&source.connector!==target.connector) return linkError('connector', source.connector + ' cannot connect directly to ' + target.connector + '. Add a compatible converter or verify the custom connector.');
-  const choices = source.capabilities.filter(signal => signal !== 'unknown' && target.capabilities.includes(signal) && signals[signal] && (!format || signalCarries(signal,format)));
-  const provisional = choices.length === 0 && (source.capabilities.includes('unknown') || target.capabilities.includes('unknown'));
+  const mixed=source.connector!==target.connector&&connectorName(source.connector)!==connectorName(target.connector);
+  const adapter=mixed&&!custom?passiveBetween(source,target):undefined;
+  if (custom?!knownCustom:!usbPath&&!comboPath&&mixed&&!adapter) return linkError('connector', source.connector + ' cannot connect directly to ' + target.connector + '. Add a compatible converter or verify the custom connector.');
+  const shared = source.capabilities.filter(signal => signal !== 'unknown' && target.capabilities.includes(signal) && signals[signal] && (!format || signalCarries(signal,format)));
+  const choices=adapter?shared.filter(signal=>adapterSupports(adapter,signal,format)):shared;
+  if(adapter&&shared.length&&!choices.length)return linkError(format?'format':'profile','The verified passive assembly does not cover the selected signal rate or video format.');
+  const provisional = !adapter && choices.length === 0 && (source.capabilities.includes('unknown') || target.capabilities.includes('unknown'));
   if (choices.length === 0 && !provisional && format) return linkError('format','The ports have no shared signal profile for '+format+'.');
   if (choices.length === 0 && !provisional) return linkError('profile', 'These ports have no signal profile in common.');
   const occupancy=linkOccupancy(page,from,to,source,target,index);
   if(occupancy)return occupancy;
   if (from.deviceId === to.deviceId && !acknowledged) return linkError('loopback', 'These ports are on the same device. Confirm the loopback to connect them.');
-  return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, cycle: !index && reachable(page, to.deviceId, from.deviceId) };
+  return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, ...(adapter?{adapter,conditional:adapter.spec.protocol==='HDMI'&&!format}:{}), cycle: !index && reachable(page, to.deviceId, from.deviceId) };
 }
 
 export type CableEnd='from'|'to';
