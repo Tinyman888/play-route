@@ -4,6 +4,7 @@ import { portAcceptsFormat } from './signal-format';
 import type { DeckBreakout } from './decklink-breakout';
 import type { DeckMode } from './decklink-mode';
 import type { Mapping } from './mapping';
+import type { TelevisionMetadata } from './broadcast-equipment';
 
 export type Provenance = { publisher: string; url: string; panel?: string; section: string; reviewed: string; scope: 'reviewed-ports' | 'documented' | 'user-created' };
 export type Socket = Omit<Port, 'id'|'signalLabel'|'notes'|'format'> & { key: string; group: string; function: string };
@@ -14,6 +15,7 @@ export type HardwareProfile = {
   kind: 'manufacturer' | 'custom' | 'workstation' | 'software'; sockets: Socket[]; provenance?: Provenance;
   host?: string; designNotes?: string; components?: ComponentSnapshot[]; workstation?: WorkstationConfig; internalLinks?: { fromKey: string; toKey: string; kind: 'fixed' | 'assignable' }[];
   opticalModule?:string;
+  television?:TelevisionMetadata;
   deckMode?:DeckMode;
   deckBreakout?:DeckBreakout;
   rules?:PortRule[];

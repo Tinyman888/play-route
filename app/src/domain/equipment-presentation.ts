@@ -1,6 +1,7 @@
 import type { HardwareProfile } from './hardware';
 import { signals } from './model';
 import { deckInfo } from './decklink-catalog';
+import { cameraId,embedderId,televisionId } from './broadcast-equipment';
 
 type Presentation = {title:string;subtitle:string;detail:string;categoryIcon:string;keywords:string[]};
 
@@ -38,6 +39,8 @@ export function equipmentPresentation(profile:HardwareProfile):Presentation {
 
 function describeEquipment(profile:HardwareProfile):Presentation {
   const amount=profile.sockets.length+' '+(profile.sockets.length===1?'connector':'connectors');
+  if(profile.id===televisionId)return {title:'Television (TV)',subtitle:'Generic · Configurable Display',detail:amount,categoryIcon:'television',
+    keywords:['TV','Television','Display','HDMI Display','Caster TV','Production TV','Confidence Monitor']};
   if(profile.kind!=='manufacturer')return {title:profile.name,subtitle:profile.manufacturer||profile.category,detail:amount,categoryIcon:profile.category,keywords:[]};
 
   const switcher=/^atem-([24])me-constellation-(hd|4k)$/.exec(profile.id);
@@ -49,6 +52,8 @@ function describeEquipment(profile:HardwareProfile):Presentation {
     inventory.some(port=>port.capabilities.includes('sdi3g')||port.capabilities.includes('sdi3ga'))?'3G-SDI':undefined;
   const keywords:string[]=[];
   let [title,categoryIcon]=convention[profile.category]??[profile.name,profile.category];
+  if(profile.id===cameraId)[title,categoryIcon]=['Studio Camera','camera'];
+  if(profile.id===embedderId)[title,categoryIcon]=['Audio to SDI Embedder','audio'];
   if(switcher)title='Video Switcher · '+switcher[1]+' M/E '+switcher[2]!.toUpperCase();
   const deck=deckInfo(profile.id);
   if(profile.category==='Capture and Playback'){

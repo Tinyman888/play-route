@@ -14,6 +14,7 @@ const end=(deviceId:string,portId:string):Endpoint=>({deviceId,portId});
 describe('reviewed equipment',()=>{
   it('has exact physical counts and unique identities for every reviewed model',()=>{
     const byModel={
+      'mini-converter-audio-to-sdi-4k':9,'studio-camera-4k-pro-g2':13,
       'atem-2me-constellation-hd':42,'atem-2me-constellation-4k':42,'atem-4me-constellation-hd':83,'atem-4me-constellation-4k':83,
       'blackmagic-videohub-20x20-12g':45,'blackmagic-videohub-40x40-12g':86,
       'decklink-duo-2':5,'decklink-duo-2-mini':5,'decklink-quad-2':9,'decklink-quad-hdmi-recorder':4,'decklink-mini-recorder-4k':2,'decklink-mini-monitor-4k':2,

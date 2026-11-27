@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, ArrowRight, AudioLines, Cable, Camera, CircuitBoard, GitFork, Grid2X2, Monitor, Network, Radio, Server, SwitchCamera, Workflow, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, AudioLines, Cable, Camera, CircuitBoard, GitFork, Grid2X2, Monitor, Network, Radio, Server, SwitchCamera, Tv, Workflow, X } from 'lucide-react';
 
 export function EquipmentIcon({ category, size = 17 }: { category: string; size?: number }) {
-  const icons = { camera: Camera, switcher: Workflow, display: Monitor, recorder: Server, computer: Monitor, converter: ArrowRight, bidirectional: ArrowLeftRight, transmitter: Radio, receiver: Cable, router: Grid2X2, 'capture card': CircuitBoard, distribution: GitFork, audio: AudioLines, network: Network, sync: Radio, control: SwitchCamera };
+  const icons = { camera: Camera, switcher: Workflow, display: Monitor, television: Tv, recorder: Server, computer: Monitor, converter: ArrowRight, bidirectional: ArrowLeftRight, transmitter: Radio, receiver: Cable, router: Grid2X2, 'capture card': CircuitBoard, distribution: GitFork, audio: AudioLines, network: Network, sync: Radio, control: SwitchCamera };
   const Icon = icons[category.toLowerCase() as keyof typeof icons] ?? Server;
   return <Icon size={size} strokeWidth={1.65} aria-hidden="true" />;
 }

@@ -15,6 +15,7 @@ import { connectorName, plannedAdaptation } from '../domain/passive-adapters';
 import { canPlanFiber } from '../domain/conversion';
 import { PhysicalPortMap, type DeckConfigIntent } from './QuickPortConfig';
 import type { RouteStatus } from '../domain/router';
+import { configurableBroadcastProfile,embedderId,embedderOutputStatus } from '../domain/broadcast-equipment';
 
 export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
 export function cableSelectionIds(selection:Selection):string[] {
@@ -80,17 +81,20 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     setQueryGroups(null);
     requestAnimationFrame(()=>document.getElementById('inspect-'+locatedGroup.id)?.scrollIntoView({block:'nearest'}));
   },[locatedGroup,located]);
+  const profile=device.hardware?.profile;
   const active=rows.filter(row=>row.links.length).length;
   return <>
-    <div className="inspect-summary"><span className="inspect-avatar"><EquipmentIcon category={device.category} size={23}/></span>
+    <div className="inspect-summary"><span className="inspect-avatar"><EquipmentIcon category={profile?.icon??device.category} size={23}/></span>
       <div><div className="item-code">{device.code}</div><h3>{device.name}</h3>
         <p>{device.hardware?(device.hardware.manufacturer||device.category)+' · Profile v'+device.hardware.version:'Generic template · '+device.category}</p></div></div>
     {!viewer&&<div className="inspect-device-actions"><button className="button secondary" onClick={()=>setEditing({name:device.name,code:device.code})}><Pencil size={13}/> Edit identity</button>
       <button className="button secondary" onClick={()=>setColor(true)}>Header color</button>
       {device.nodeSize&&<button className="button secondary" onClick={()=>resetSize(device.id)}>Reset Size</button>}
       {device.hardware?.workstation&&savePreset&&<button className="button secondary" onClick={()=>savePreset(device)}>Save as preset</button>}
-      {(device.hardware?.workstation||device.ports.some(port=>port.modes?.length))&&<button className="button secondary" onClick={()=>configure(device)}>Configure hardware</button>}
+      {(device.hardware?.workstation||configurableBroadcastProfile(profile)||device.ports.some(port=>port.modes?.length))&&<button className="button secondary" onClick={()=>configure(device)}>Configure hardware</button>}
       {upgrade&&<button className="button secondary" onClick={()=>upgrade(device)}>Update to profile v{nextVersion}</button>}</div>}
+    {profile?.id===embedderId&&<p className="inspect-annotation">Audio mode · {profile.variant}</p>}
+    {profile?.television&&<p className="inspect-annotation">{[profile.television.screenSize,profile.television.resolution,profile.television.intendedUse].filter(Boolean).join(' · ')||'Display details unspecified'}</p>}
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}
     {device.hardware?.provenance&&<div className="inspect-source"><a className="source-link" target="_blank" rel="noreferrer" href={device.hardware.provenance.url}>{device.hardware.kind==='manufacturer'?'Manufacturer documentation':'Profile reference'}</a></div>}
     <dl className="inspector-grid"><div><dt>INTERFACES USED</dt><dd>{active} / {device.ports.filter(port=>!port.informational).length}</dd></div><div><dt>PHYSICAL SOCKETS</dt><dd>{device.ports.filter(port=>!port.logical).length}</dd></div></dl>
@@ -224,6 +228,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
     </>;
   }
   function cablePanel(c:Cable) {
+    const sourceStatus=embedderOutputStatus(page,c);
     const signal=signals[c.signal],source=endpointPort(page,c.from),destination=endpointPort(page,c.to);
     const optical=source?.optical;
     const format=source?.format??destination?.format;
@@ -280,6 +285,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
            <strong>Checking route</strong>}
         </div>
       </div>
+      {sourceStatus&&<div className="route-notice warning">{sourceStatus}</div>}
       {c.signal==='unknown'&&<div className="route-notice warning">The signal profile is unverified.</div>}
       {reachable(page,c.to.deviceId,c.from.deviceId,c.id)&&<div className="route-notice warning">This link participates in a loop.</div>}
       {editLength===c.id&&<MetadataForm title="Planned fiber length" close={()=>setEditLength(null)} save={value=>actions.saveFiberLength(c.id,value?Number(value):undefined)}>

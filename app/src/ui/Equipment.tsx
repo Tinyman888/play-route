@@ -3,7 +3,7 @@ import { Box, Check, ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { catalog, type Template } from '../domain/catalog';
 import { type Device } from '../domain/model';
 import { EquipmentIcon } from './primitives';
-import { manufacturerProfiles } from '../domain/manufacturers';
+import { equipmentProfiles } from '../domain/manufacturers';
 import type { HardwareProfile } from '../domain/hardware';
 import { breakoutAssemblies, passiveAdapters } from '../domain/passive-adapters';
 import { equipmentMatches, equipmentPresentation, searchWords } from '../domain/equipment-presentation';
@@ -76,7 +76,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   const matchesName=(value:string)=>q.every(word=>searchWords(value).some(term=>term.includes(word)));
   const templates = catalog.filter(template =>matchesName(template.name+' '+template.category+' '+template.ports.map(port=>port.label).join(' ')));
   const placed = devices.filter(device => matchesName(device.name+' '+device.code));
-  const pool=useMemo(()=>shelf==='hardware'?manufacturerProfiles:personal.filter(profile=>
+  const pool=useMemo(()=>shelf==='hardware'?equipmentProfiles:personal.filter(profile=>
     shelf==='personal'?profile.kind!=='workstation':profile.kind==='workstation'),[shelf,personal]);
   const profiles=useMemo(()=>shelf==='media'?[]:pool.filter(profile=>
     (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&equipmentMatches(profile,q)&&

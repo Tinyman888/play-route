@@ -34,7 +34,8 @@ import { rehearsalDemo } from './domain/rehearsal-demo';
 import { usePlayRoute } from './store';
 import { Canvas, SignalFilters, type CanvasApi, type ContextEvent, type Mode } from './ui/Canvas';
 import { Equipment, workstationDrag } from './ui/Equipment';
-import { manufacturerProfiles } from './domain/manufacturers';
+import { equipmentProfiles } from './domain/manufacturers';
+import { configurableBroadcastProfile } from './domain/broadcast-equipment';
 import { Inspector, cableSelectionIds, type InspectorEdit, type Selection } from './ui/Inspector';
 import { Modal, Popover } from './ui/primitives';
 import { useMotion } from './motion';
@@ -338,8 +339,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if(viewer||chainPlacement)return;
     cancelAction();setMode('select');
     if(key===workstationDrag){setPendingDrop(center);setBuildWorkstation('new');return;}
-    const equipment=[...manufacturerProfiles,...personal].find(item=>item.id===key);
-    if(equipment?.kind!=='workstation'&&equipment?.sockets.some(port=>port.modes?.length)){
+    const equipment=[...equipmentProfiles,...personal].find(item=>item.id===key);
+    if(equipment&&equipment.kind!=='workstation'&&(configurableBroadcastProfile(equipment)||equipment.sockets.some(port=>port.modes?.length))){
       setPendingDrop(center);setProfile(equipment);return;
     }
     const template=equipment??catalog.find(item=>item.id===key);

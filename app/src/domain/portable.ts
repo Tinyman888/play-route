@@ -2,6 +2,7 @@ import { boundedText, type Cable, type Device, type Endpoint, folded, id, type P
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, readNodeSize, type ProjectPresentation } from './model';
 import { validateCable } from './commands';
 import { configureOptical, opticalModules, supportsOpticalModules } from './converter-profiles';
+import { configureEmbedder,embedderId,televisionId } from './broadcast-equipment';
 import { isVideoFormat, portAcceptsFormat } from './signal-format';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
@@ -87,9 +88,14 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
     const val=optional(raw[field],field==='notes'||field==='description'||field==='designNotes'?400:120);
     if(val) profile[field]=val;
   }
+  if(kind==='custom'&&profile.id===televisionId&&raw.television){
+    const m=object(raw.television);
+    profile.television={screenSize:optional(m.screenSize,32),resolution:optional(m.resolution,60),intendedUse:optional(m.intendedUse,100)};
+  }
   const catalogProfile=manufacturerProfiles.find(item=>item.id===profile.id && item.version===profile.version);
   const module=opticalModules.find(item=>item.id===raw.opticalModule);
   let trusted=catalogProfile&&module&&supportsOpticalModules(catalogProfile)?configureOptical(catalogProfile,module.id):catalogProfile;
+  if(trusted?.id===embedderId&&raw.variant==='AES/EBU Digital')trusted=configureEmbedder(trusted,'AES/EBU Digital');
   if(trusted&&deckBreakoutAllowed(trusted.id,raw.deckBreakout))trusted=deckBreakoutProfile(trusted,raw.deckBreakout);
   if(trusted&&raw.deckMode==='paired'&&canPairDeck(trusted.id))trusted={...trusted,deckMode:'paired',sockets:operatingDeckSockets(trusted,'paired',{})};
   else if(trusted&&raw.deckMode==='independent'&&trusted.id.startsWith('decklink-'))trusted={...trusted,deckMode:'independent'};

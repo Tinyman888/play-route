@@ -1,0 +1,162 @@
+{
+  "verified": "2026-11-28",
+  "equipment": [
+    {
+      "id": "mini-converter-audio-to-sdi-4k",
+      "manufacturer": "Blackmagic Design",
+      "model": "Mini Converter Audio to SDI 4K",
+      "source": "https://www.blackmagicdesign.com/products/miniconverters/techspecs/W-CONM-05",
+      "manual": {
+        "title": "Blackmagic Converters Installation and Operation Manual",
+        "revision": "July 2024",
+        "url": "https://documents.blackmagicdesign.com/UserManuals/BlackmagicConvertersManual.pdf",
+        "pages": "67–70, numbered diagram p. 67, switch 8 p. 68"
+      },
+      "verified": "reviewed-ports",
+      "inventory": [
+        "TRS 6.35 mm inputs 1–4",
+        "Mini-B USB configuration",
+        "BNC SDI OUT",
+        "BNC ALT SDI IN",
+        "BNC SDI IN",
+        "12 V DC input"
+      ],
+      "videoRates": [
+        "SD",
+        "1.5G",
+        "3G",
+        "6G"
+      ],
+      "formats": {
+        "sd": [
+          "525i59.94",
+          "625i50"
+        ],
+        "hd": [
+          "720p50",
+          "720p59.94",
+          "720p60",
+          "1080i50",
+          "1080i59.94",
+          "1080i60",
+          "1080p23.98",
+          "1080p24",
+          "1080p25",
+          "1080p29.97",
+          "1080p30",
+          "1080p47.95",
+          "1080p48",
+          "1080p50",
+          "1080p59.94",
+          "1080p60",
+          "1080PsF23.98",
+          "1080PsF24",
+          "1080PsF25",
+          "1080PsF29.97",
+          "1080PsF30"
+        ],
+        "dci2k": [
+          "23.98p",
+          "24p",
+          "25p",
+          "29.97p",
+          "30p",
+          "47.95p",
+          "48p",
+          "50p",
+          "59.94p",
+          "60p",
+          "23.98PsF",
+          "24PsF",
+          "25PsF",
+          "29.97PsF",
+          "30PsF"
+        ],
+        "uhd": [
+          "2160p23.98",
+          "2160p24",
+          "2160p25",
+          "2160p29.97",
+          "2160p30"
+        ],
+        "dci4k": [
+          "23.98p",
+          "24p",
+          "25p",
+          "29.97p",
+          "30p"
+        ]
+      },
+      "configured": [
+        "Balanced Analog (one channel per socket)",
+        "AES/EBU Digital (two channels per socket)"
+      ],
+      "limitations": "Planner exposes its existing supported timing subset. Primary and alternate are failover, and output depends on a planned SDI feed."
+    },
+    {
+      "id": "studio-camera-4k-pro-g2",
+      "manufacturer": "Blackmagic Design",
+      "model": "Studio Camera 4K Pro G2",
+      "source": "https://www.blackmagicdesign.com/products/blackmagicstudiocamera/techspecs/W-CST-12",
+      "manual": {
+        "title": "Blackmagic Studio Camera Installation and Operation Manual",
+        "revision": "March 2025",
+        "url": "https://documents.blackmagicdesign.com/UserManuals/BlackmagicStudioCameraManual4k.pdf?_v=1742540410000",
+        "pages": "15–17, left/right panel connector callouts"
+      },
+      "verified": "reviewed-ports",
+      "inventory": [
+        "2 × USB-C expansion",
+        "3.5 mm stereo mic/line or LTC",
+        "3.5 mm TRRS headset",
+        "2 × XLR mic/line with phantom power",
+        "XLR-5 talkback headset",
+        "HDMI 2.0 output",
+        "BNC SDI output",
+        "BNC SDI program return",
+        "RJ45 10G Ethernet and Type 4 PoE",
+        "locking DC",
+        "XLR-4 DC"
+      ],
+      "videoRates": [
+        "1.5G",
+        "3G",
+        "6G",
+        "12G"
+      ],
+      "hd": [
+        "1080i50",
+        "1080i59.94",
+        "1080i60",
+        "1080p23.98",
+        "1080p24",
+        "1080p25",
+        "1080p29.97",
+        "1080p30",
+        "1080p50",
+        "1080p59.94",
+        "1080p60"
+      ],
+      "uhd": [
+        "2160p23.98",
+        "2160p24",
+        "2160p25",
+        "2160p29.97",
+        "2160p30",
+        "2160p50",
+        "2160p59.94",
+        "2160p60"
+      ],
+      "limitations": "Ethernet is informational. Blackmagic camera transport, control, PoE, tally and talkback are shared functions and do not add sockets."
+    },
+    {
+      "id": "generic-television",
+      "verified": "user-configurable",
+      "inventory": [
+        "1–4 HDMI inputs",
+        "informational power reference"
+      ],
+      "limitations": "Brand, model, screen size, resolution and use are optional declarations. Current HDMI input selection is outside the plan."
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "scope": "External sockets and supported planner signal families for the reviewed exact model. Null means no reviewed value was recorded.",
   "date": "2026-11-26",
-  "milestoneExtensions": ["m312-converter-source-register.json", "m313-decklink-source-register.json"],
+  "milestoneExtensions": ["m312-converter-source-register.json", "m313-decklink-source-register.json", "m3141-broadcast-source-register.json"],
   "profiles": [
     {
       "id": "atem-2me-constellation-hd",

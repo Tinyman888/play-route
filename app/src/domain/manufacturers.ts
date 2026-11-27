@@ -2,6 +2,7 @@ import { type HardwareProfile, socket as p, sockets as many, type Socket, type P
 import type { Domain } from './model';
 import { converterProfiles } from './converter-profiles';
 import { additionalDeckProfiles } from './decklink-catalog';
+import { audioEmbedder,genericTelevision,studioCamera } from './broadcast-equipment';
 
 const bmd='https://www.blackmagicdesign.com/products/';
 const source=(path:string,caseName:string,panel?:string):Provenance=>({publisher:'Blackmagic Design',url:bmd+path+'/techspecs',section:caseName+' · Connections and physical panel',panel:panel?'https://images.blackmagicdesign.com/images/products/'+path+'/techspecs/connections/'+panel+'.png':undefined,reviewed:'2026-11-26',scope:'reviewed-ports'});
@@ -115,7 +116,7 @@ const hyperdeck=macro('hyperdeck-studio-hd-mini','HyperDeck Studio HD Mini','Rec
 ],source('hyperdeckstudio','HyperDeck Studio HD Mini','hyperdeck-studio-hd-mini'));
 
 export const manufacturerProfiles:HardwareProfile[]=[
-  ...converterProfiles,
+  ...converterProfiles,audioEmbedder,studioCamera,
   atem(2,'HD'),atem(2,'4K'),atem(4,'HD'),atem(4,'4K'),videohub(20),videohub(40),
   deck('decklink-duo-2','DeckLink Duo 2',4,'BNC','PCIe Gen 2 x4'),
   deck('decklink-duo-2-mini','DeckLink Duo 2 Mini',4,'Mini-DIN SDI','PCIe Gen 2 x4'),
@@ -130,6 +131,7 @@ export const manufacturerProfiles:HardwareProfile[]=[
   ...(['3G','12G'] as const).flatMap(rate=>(['hdmi-sdi','sdi-hdmi','both'] as const).map(kind=>converter(kind,rate))),
   bmdDa(false),bmdDa(true),avDa('SD1141',4),avDa('SD1191',9),avDa('SD1151-12G',5,true),avCross,umc,focus3,focus4,hyperdeck,
 ];
+export const equipmentProfiles=[...manufacturerProfiles,genericTelevision];
 export const deckProfiles=manufacturerProfiles.filter(profile=>profile.category==='Capture and Playback');
 export const audioProfiles=manufacturerProfiles.filter(profile=>profile.category==='Audio Interfaces');
 export const softwareProfiles:HardwareProfile[]=['vMix','OBS Studio'].map(name=>({ id:'software-'+name.toLowerCase().replaceAll(' ','-'),name,version:1,manufacturer:'',model:name,category:'Software Systems',domain:'video',code:'SW',kind:'software',sockets:[],designNotes:'Software assignment only. Add a configured workstation for physical interfaces.' }));
