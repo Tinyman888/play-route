@@ -4,16 +4,16 @@
 |---|---|
 | Workspace | `D:\Main Repo Folder\Play Route` |
 | Active agent | Codex. Hermes onboarding deferred. |
-| Working stage | M3.1.3 Hardware Library & Physical Port Refinement · integrated owner review pending |
-| Active local branch | `feat/m313-hardware-refinement` |
+| Working stage | M3.1.4 Professional Cable Routing & Interaction Refinement |
+| Active local branch | `feat/m314-professional-routing` |
 | Local lab branch | `lab/m1.4.2-motion-design` |
 | Normal editor | Local M3.1.3 preview. [Editor](http://127.0.0.1:4317/) |
 | Separate lab preview | [Motion Design Lab](http://127.0.0.1:4341/) · [Source and startup](labs/motion-design/README.md) |
-| Owner UAT | Cinematic Motion Design Lab configuration approved. M3.1 was owner-approved at 26/26. M3.1.1 and M3.1.2 owner UAT was postponed. M3.1.3 and the integrated UAT await owner testing. Historical results were M1.4 12/15 and M1.4.1 10/13. |
+| Owner UAT | Cinematic Motion Design Lab configuration approved. M3.1 was owner-approved at 26/26. Integrated M3.1.1–M3.1.3 was owner-approved at 61/61. Overall disposition PASS WITH NOTES. Historical results were M1.4 12/15 and M1.4.1 10/13. |
 | Verification | [M3.1.3 owner report](docs/69_M313_OWNER_REPORT.md) · [Integrated checklist](docs/68_M313_INTEGRATED_OWNER_UAT.md) · [Requirements matrix](data/m313-traceability.json) |
 | Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. The integrated branch remains local and requires separate push authorization. |
 
-The owner’s next step is to review the local M3.1.3 Hardware & Connector Workshop. Later product, infrastructure and commercial changes have separate approval gates.
+The owner’s next step is to review the seven M3.1.4 refinements after verification. [Protected baseline](docs/70_M314_BASELINE.md) Later product, infrastructure and commercial changes have separate approval gates.
 
 ## Archived project status
 
