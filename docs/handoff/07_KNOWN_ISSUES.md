@@ -1,5 +1,7 @@
 # Known issues and technical debt
 
+M3.1.2 covers documented HDMI↔SDI paths and same-family Optical SDI pairings. The SC2040-3G and SC2020-12G optical pairing remain outside guaranteed recommendations. The planner models a limited published timing subset and basic length limits. Hardware setup, field measurements, EDID/HDCP and an optical power budget need external verification. [M3.1.2 catalog and decisions](../60_M312_CONVERTER_AND_OPTICAL_ADR.md)
+
 The integrated M3.1 editor has bounded search, spacing limits in shared corridors and a provisional view during dragging or resizing. A blocked cable is dashed and described in Inspector. Dense diagrams can still have slow interactions. [Current test and performance results](../57_MASTER_SCOPE_VERIFICATION.md)
 
 > The table records the historical M1.4 handoff. M1.4.1 owner UAT identified unresolved glow/trail quality, Locate/Fit easing and overall UI/motion quality. The [Motion Design Lab](../52_M1_4_2_MOTION_DESIGN_LAB.md) provides prototypes for owner evaluation. For current measurements, custom-only captions, and outstanding limitations, see [M1.4.1 QA](../51_M1_4_1_QA_AND_ACCEPTANCE.md). Full Mode still allows separate nodes to overlap at nearby world positions.

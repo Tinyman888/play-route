@@ -1,0 +1,10 @@
+{
+  "scope": "Owner instruction of 2026-11-27",
+  "predecessor": {"stage":"M3.1","checkpoint":"0fd9ba23036bd77f72fc585353331f752fe75a24","ownerUat":"26/26"},
+  "groups": [
+    {"sections":"M3.1.1 · paste, context, presets, Software Systems, reconnect, visibility, swap","engineering":"verified","ownerUat":"pending","evidence":["docs/59_M311_ADVANCED_EDITING.md","app/tests/advanced-editing.test.ts","app/tests/browser/advanced-editing.spec.ts"]},
+    {"sections":"§§30–44 · reviewed converters, suggestions, timing, placement, atomic insertion and reconnection","engineering":"verified with catalog limits","ownerUat":"pending","evidence":["data/equipment/m312-converter-source-register.json","app/tests/conversion.test.ts","app/tests/browser/conversion.spec.ts"]},
+    {"sections":"§§45–59 · optical media, TX and RX, SFP, Smart Fiber Link and mapping","engineering":"verified for supported pairings","ownerUat":"pending","evidence":["docs/60_M312_CONVERTER_AND_OPTICAL_ADR.md","app/tests/conversion.test.ts","app/tests/browser/conversion.spec.ts"]},
+    {"sections":"§§64–76 · performance, migration, regressions, sample and delivery","engineering":"see actual counts and limits in owner report","ownerUat":"pending","evidence":["docs/61_M312_OWNER_REPORT.md","app/evidence/m311-m312","app/scripts/capture-advanced.mjs","app/scripts/benchmark-advanced.mjs","app/scripts/verify-master-migration.mjs"]}
+  ]
+}

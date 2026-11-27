@@ -1,0 +1,1808 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-27",
+  "scope": "Verified physical interfaces, reviewed conversion paths and narrowly scoped optical module pairings",
+  "profiles": [
+    {
+      "id": "micro-converter-hdmi-to-sdi-3g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter HDMI to SDI 3G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-output-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-output-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-output-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-output-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "micro-converter-sdi-to-hdmi-3g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter SDI to HDMI 3G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "micro-converter-bidirectional-sdi-hdmi-3g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter BiDirectional SDI/HDMI 3G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "micro-converter-hdmi-to-sdi-12g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter HDMI to SDI 12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-output-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-output-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-output-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-output-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "micro-converter-sdi-to-hdmi-12g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter SDI to HDMI 12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "micro-converter-bidirectional-sdi-hdmi-12g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Micro Converter BiDirectional SDI/HDMI 12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/microconverters/techspecs",
+      "details": "Power-supply bundles have the same chassis connector inventory. HDMI compatibility is modeled at the transport level.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB-C CONFIG / POWER",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "mini-converter-optical-fiber-12g",
+      "manufacturer": "Blackmagic Design",
+      "model": "Mini Converter Optical Fiber 12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.blackmagicdesign.com/products/miniconverters/techspecs",
+      "details": "Requires an optional Optical SDI SFP. Transmit and receive independently. LC TX and RX are separate simplex legs of the installed module.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sfp",
+          "label": "SFP MODULE SLOT",
+          "connector": "SFP",
+          "role": "bidirectional",
+          "informational": true,
+          "capabilities": []
+        },
+        {
+          "key": "dc",
+          "label": "DC IN · 6–36 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": []
+    },
+    {
+      "id": "fe1121-tx",
+      "manufacturer": "AVMATRIX",
+      "model": "FE1121 TX",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/FE1121-3G-1310nm-User-Manual-250523.pdf",
+      "details": "Supplied 1310 nm detachable directional module. The verified design uses LC single-mode simplex fiber. Published distance is a planning limit.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "fiber-out",
+          "label": "OPTICAL OUT",
+          "connector": "Fiber LC",
+          "role": "output",
+          "capabilities": [
+            "opticalSd",
+            "opticalHd",
+            "optical3g"
+          ],
+          "optical": {
+            "protocol": "SDI",
+            "fiber": "Single-mode",
+            "connector": "Fiber LC",
+            "topology": "Simplex",
+            "wavelength": 1310,
+            "pair": "fe1121",
+            "maxMeters": 20000
+          }
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "fiber-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "fe1121-rx",
+      "manufacturer": "AVMATRIX",
+      "model": "FE1121 RX",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/FE1121-3G-1310nm-User-Manual-250523.pdf",
+      "details": "Supplied 1310 nm detachable directional module. The verified design uses LC single-mode simplex fiber. Published distance is a planning limit.",
+      "interfaces": [
+        {
+          "key": "fiber-in",
+          "label": "OPTICAL IN",
+          "connector": "Fiber LC",
+          "role": "input",
+          "capabilities": [
+            "opticalSd",
+            "opticalHd",
+            "optical3g"
+          ],
+          "optical": {
+            "protocol": "SDI",
+            "fiber": "Single-mode",
+            "connector": "Fiber LC",
+            "topology": "Simplex",
+            "wavelength": 1310,
+            "pair": "fe1121",
+            "maxMeters": 20000
+          }
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "fiber-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "fiber-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "fe1121-12g-tx",
+      "manufacturer": "AVMATRIX",
+      "model": "FE1121-12G TX",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/FE1121-12G-1310nm-User-Manual-250523.pdf",
+      "details": "Supplied 1310 nm detachable directional module. The verified design uses LC single-mode simplex fiber. Published distance is a planning limit.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "fiber-out",
+          "label": "OPTICAL OUT",
+          "connector": "Fiber LC",
+          "role": "output",
+          "capabilities": [
+            "opticalSd",
+            "opticalHd",
+            "optical3g",
+            "optical6g",
+            "optical12g"
+          ],
+          "optical": {
+            "protocol": "SDI",
+            "fiber": "Single-mode",
+            "connector": "Fiber LC",
+            "topology": "Simplex",
+            "wavelength": 1310,
+            "pair": "fe1121-12g",
+            "maxMeters": 10000
+          }
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "fiber-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "fe1121-12g-rx",
+      "manufacturer": "AVMATRIX",
+      "model": "FE1121-12G RX",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/FE1121-12G-1310nm-User-Manual-250523.pdf",
+      "details": "Supplied 1310 nm detachable directional module. The verified design uses LC single-mode simplex fiber. Published distance is a planning limit.",
+      "interfaces": [
+        {
+          "key": "fiber-in",
+          "label": "OPTICAL IN",
+          "connector": "Fiber LC",
+          "role": "input",
+          "capabilities": [
+            "opticalSd",
+            "opticalHd",
+            "optical3g",
+            "optical6g",
+            "optical12g"
+          ],
+          "optical": {
+            "protocol": "SDI",
+            "fiber": "Single-mode",
+            "connector": "Fiber LC",
+            "topology": "Simplex",
+            "wavelength": 1310,
+            "pair": "fe1121-12g",
+            "maxMeters": 10000
+          }
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "fiber-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "fiber-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc1120",
+      "manufacturer": "AVMATRIX",
+      "model": "SC1120",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC1120-User-Manual-2017.1.15.pdf",
+      "details": "Automatic backup input is a separate physical port. The recommendation models the primary input and selected HDMI output.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "alt-sdi",
+          "label": "ALT SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "av-output",
+          "label": "AV OUT",
+          "connector": "TRS 3.5mm",
+          "role": "output",
+          "capabilities": [
+            "composite"
+          ]
+        },
+        {
+          "key": "aes3-input",
+          "label": "AES/EBU IN",
+          "connector": "TRS 6.35mm",
+          "role": "input",
+          "capabilities": [
+            "aes3"
+          ]
+        },
+        {
+          "key": "analog-input",
+          "label": "ANALOG AUDIO IN",
+          "connector": "TRS 3.5mm",
+          "role": "input",
+          "capabilities": [
+            "analog"
+          ]
+        },
+        {
+          "key": "aes3-output",
+          "label": "AES/EBU OUT",
+          "connector": "TRS 6.35mm",
+          "role": "output",
+          "capabilities": [
+            "aes3"
+          ]
+        },
+        {
+          "key": "analog-output",
+          "label": "ANALOG AUDIO OUT",
+          "connector": "TRS 3.5mm",
+          "role": "output",
+          "capabilities": [
+            "analog"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB CONFIG",
+          "connector": "Micro USB-B",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        },
+        {
+          "key": "dc",
+          "label": "DC IN · 6–24 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc2031",
+      "manufacturer": "AVMATRIX",
+      "model": "SC2031",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC2031-User-Manual-2019.2.19.pdf",
+      "details": "Select one active video source. The verified HDMI path supports scaling, deinterlacing and frame-rate conversion to the listed SDI timings.",
+      "interfaces": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "av-input",
+          "label": "AV IN",
+          "connector": "TRS 3.5mm",
+          "role": "input",
+          "capabilities": [
+            "composite"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "576i50",
+            "720p50",
+            "720p60",
+            "1080i50",
+            "1080i60",
+            "1080p24",
+            "1080p25",
+            "1080p30",
+            "1080p50",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "576i50",
+            "720p50",
+            "720p60",
+            "1080i50",
+            "1080i60",
+            "1080p24",
+            "1080p25",
+            "1080p30",
+            "1080p50",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-out-3",
+          "label": "SDI OUT 03",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "576i50",
+            "720p50",
+            "720p60",
+            "1080i50",
+            "1080i60",
+            "1080p24",
+            "1080p25",
+            "1080p30",
+            "1080p50",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "aes3-input",
+          "label": "AES/EBU IN",
+          "connector": "TRS 6.35mm",
+          "role": "input",
+          "capabilities": [
+            "aes3"
+          ]
+        },
+        {
+          "key": "analog-input",
+          "label": "ANALOG AUDIO IN",
+          "connector": "TRS 3.5mm",
+          "role": "input",
+          "capabilities": [
+            "analog"
+          ]
+        },
+        {
+          "key": "aes3-output",
+          "label": "AES/EBU OUT",
+          "connector": "TRS 6.35mm",
+          "role": "output",
+          "capabilities": [
+            "aes3"
+          ]
+        },
+        {
+          "key": "analog-output",
+          "label": "ANALOG AUDIO OUT",
+          "connector": "TRS 3.5mm",
+          "role": "output",
+          "capabilities": [
+            "analog"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB CONFIG",
+          "connector": "Micro USB-B",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        },
+        {
+          "key": "dc",
+          "label": "DC IN · 6–24 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-3",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc2030",
+      "manufacturer": "AVMATRIX",
+      "model": "SC2030",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://avmatrixjp.net/product/signal-converter/sc2030/",
+      "details": "Select one active input. Both converted SDI outputs and the HDMI output follow the selected source configuration.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "analog-input",
+          "label": "ANALOG AUDIO IN",
+          "connector": "TRS 3.5mm",
+          "role": "input",
+          "capabilities": [
+            "analog"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "Micro USB-B",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        },
+        {
+          "key": "dc-1",
+          "label": "DC IN 1 · 6–23 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        },
+        {
+          "key": "dc-2",
+          "label": "DC IN 2 · 6–23 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc2020-12g",
+      "manufacturer": "AVMATRIX",
+      "model": "SC2020-12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC2020-12G-User-manual-2602.pdf",
+      "details": "Electrical cross-conversion uses the manufacturer DIP mode with SDI input selected. The optional SFP interface is reference-only because the pairing is unverified.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-loop",
+          "label": "HDMI LOOP OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-out-1",
+          "label": "HDMI OUT 01",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-out-2",
+          "label": "HDMI OUT 02",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sfp",
+          "label": "SFP MODULE SLOT",
+          "connector": "SFP",
+          "role": "bidirectional",
+          "informational": true,
+          "capabilities": []
+        },
+        {
+          "key": "usb",
+          "label": "USB CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "capabilities": [
+            "usb"
+          ]
+        },
+        {
+          "key": "dc",
+          "label": "DC IN · 12 V",
+          "connector": "Locking DC",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "hdmi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-mini-sc1221",
+      "manufacturer": "AVMATRIX",
+      "model": "Mini SC1221",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/Mini-SC1221-User-Manual-250523.pdf",
+      "details": "USB power connector refers to the manufacturer revision shown in the linked documentation.",
+      "interfaces": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB POWER",
+          "connector": "USB-C",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-mini-sc1112",
+      "manufacturer": "AVMATRIX",
+      "model": "Mini SC1112",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://avmatrixjp.net/product/signal-converter/sc1112/",
+      "details": "USB power connector refers to the manufacturer revision shown in the linked documentation.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB POWER",
+          "connector": "USB-C",
+          "role": "input",
+          "informational": true,
+          "capabilities": []
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc1221-12g",
+      "manufacturer": "AVMATRIX",
+      "model": "SC1221-12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC1221-12G-User-Manual-240906-.pdf",
+      "details": "Verified UHD timings use the documented input/output timing tables.",
+      "interfaces": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-loop",
+          "label": "HDMI LOOP OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-1",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "sdi-out-2",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "hdmi-in",
+          "toKey": "hdmi-loop",
+          "kind": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "av-sc1112-12g",
+      "manufacturer": "AVMATRIX",
+      "model": "SC1112-12G",
+      "verified": "Manufacturer source reviewed",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC1112-12G-User-Manual-240906.pdf",
+      "details": "Verified UHD timings use the documented input/output timing tables.",
+      "interfaces": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-loop",
+          "label": "SDI LOOP OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "usb",
+          "label": "USB / POWER / CONFIG",
+          "connector": "USB-C",
+          "role": "bidirectional",
+          "informational": false,
+          "capabilities": [
+            "usb"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "fromKey": "sdi-in",
+          "toKey": "sdi-loop",
+          "kind": "fixed"
+        },
+        {
+          "fromKey": "sdi-in",
+          "toKey": "hdmi-out",
+          "kind": "fixed"
+        }
+      ]
+    }
+  ],
+  "opticalModules": [
+    {
+      "id": "bmd-smpte-3g",
+      "name": "Blackmagic 3G-SDI SFP Optical Module",
+      "rates": 3
+    },
+    {
+      "id": "bmd-smpte-6g",
+      "name": "Blackmagic 6G-SDI SFP Optical Module",
+      "rates": 4
+    },
+    {
+      "id": "bmd-smpte-12g",
+      "name": "Blackmagic 12G-SDI SFP Optical Module",
+      "rates": 5
+    }
+  ],
+  "supplementarySources": [
+    {
+      "scope": "Blackmagic Optical Fiber 12G independent LC paths and 12G distance example",
+      "url": "https://documents.blackmagicdesign.com/UserManuals/BlackmagicConvertersManual.pdf"
+    },
+    {
+      "scope": "Mini SC1221 and Mini SC1112 USB-C revision",
+      "url": "https://avmatrixjp.net/news/pdf/20250731.pdf"
+    },
+    {
+      "scope": "Official AVMATRIX signal converter catalog",
+      "url": "https://www.avmatrixusa.com/product/signal-converter/"
+    }
+  ],
+  "excluded": [
+    {
+      "model": "AVMATRIX SC2040-3G",
+      "scope": "Physical profile and converter recommendations",
+      "reason": "An exact regional product and SFP pairing could not be verified from a primary manufacturer source accessible for this milestone."
+    },
+    {
+      "model": "AVMATRIX SC2020-12G optical variants",
+      "scope": "Optical module and optical pairing",
+      "reason": "The manual shows the slot and selectable SDI or SFP input. The exact compatible optical module, connector and pairing reference were insufficient for guaranteed use.",
+      "source": "https://www.avmatrixusa.com/wp-content/uploads/2026/07/SC2020-12G-User-manual-2602.pdf"
+    },
+    {
+      "model": "Cross-vendor SFP, generic optical Ethernet, SC and multimode variants",
+      "scope": "Guaranteed optical pairings",
+      "reason": "The current paired profiles and application tests cover documented single-mode LC Optical SDI paths."
+    }
+  ]
+}

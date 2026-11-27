@@ -4,16 +4,16 @@
 |---|---|
 | Workspace | `D:\Main Repo Folder\Play Route` |
 | Active agent | Codex. Hermes onboarding deferred. |
-| Working stage | A.2, M2.1, M2.2 and M3.1 integrated preview for owner review |
-| Active local branch | `feat/master-scope` |
+| Working stage | M3.1.1 Advanced Editing and M3.1.2 Smart Converter & Optical Fiber · owner review pending |
+| Active local branch | `feat/m311-m312` |
 | Local lab branch | `lab/m1.4.2-motion-design` |
-| Normal editor | Local M3.1 preview. [Editor](http://127.0.0.1:4317/) |
+| Normal editor | Local M3.1.2 preview. [Editor](http://127.0.0.1:4317/) |
 | Separate lab preview | [Motion Design Lab](http://127.0.0.1:4341/) · [Source and startup](labs/motion-design/README.md) |
-| Owner UAT | Cinematic Motion Design Lab configuration approved. M3.1 was owner-approved at 26/26. M3.1.1 and M3.1.2 follow as separate checkpoints. Historical results were M1.4 12/15 and M1.4.1 10/13. |
-| Verification | [Integrated results, benchmark and owner checklist](docs/57_MASTER_SCOPE_VERIFICATION.md) · [Requirements matrix](data/master-scope-traceability.json) |
+| Owner UAT | Cinematic Motion Design Lab configuration approved. M3.1 was owner-approved at 26/26. M3.1.1 and M3.1.2 await owner UAT. Historical results were M1.4 12/15 and M1.4.1 10/13. |
+| Verification | [M3.1.2 verification and owner checklist](docs/61_M312_OWNER_REPORT.md) · [Requirements matrix](data/m311-m312-traceability.json) |
 | Remote | Private [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves `m1.4-handoff` at `d83a7660742103829cbe1c4f0a8d7a1de767185d`. The integrated branch remains local and requires separate push authorization. |
 
-The next authorized work is M3.1.1, followed by M3.1.2. Later product, infrastructure and commercial milestones retain their separate approval gates.
+The owner’s next step is to review the local M3.1.2 preview. Later product, infrastructure and commercial changes have separate approval gates.
 
 ## Archived project status
 

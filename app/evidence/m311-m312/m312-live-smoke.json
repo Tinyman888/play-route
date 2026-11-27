@@ -1,0 +1,14 @@
+{
+  "url": "http://127.0.0.1:4317/",
+  "chrome": "158.0.8127.88",
+  "checkedAt": "2026-11-27T03:56:08.288Z",
+  "storage": [
+    "play-route.local.v1"
+  ],
+  "previewMarker": "PLAY_ROUTE_M312",
+  "sample": true,
+  "converterInsert": true,
+  "undo": true,
+  "remoteOrigins": [],
+  "errors": []
+}

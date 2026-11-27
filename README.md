@@ -1,11 +1,11 @@
 # Play Route by PlayMedia
 
-The normal editor runs the integrated **M3.1** local preview. The approved [Motion Design Lab](labs/motion-design/README.md) remains a separate development preview. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [Integrated tests and owner checklist](docs/57_MASTER_SCOPE_VERIFICATION.md)
+The normal editor runs the integrated **M3.1.2** local preview. The approved [Motion Design Lab](labs/motion-design/README.md) remains a separate development preview. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [Laporan dan checklist pemilik](docs/61_M312_OWNER_REPORT.md)
 
 From `app/`, run `npm ci` and `npm run build`. On Windows open [Buka Play Route.cmd](Buka%20Play%20Route.cmd) from the root. The app opens at [127.0.0.1:4317](http://127.0.0.1:4317/).
 
-- Open **Arena Signal Rehearsal** in the editor home screen for the example production and the routing exercises.
-- [Scope and verification matrix](data/master-scope-traceability.json)
+- Open **Arena Signal Rehearsal** in the editor home screen for the example production, routing exercises and the **Converter & Fiber Workshop** page.
+- [Scope and verification matrix](data/m311-m312-traceability.json)
 - [Start here](docs/handoff/00_START_HERE.md)
 - [Startup and tests](docs/handoff/05_DEVELOPMENT_WORKFLOW.md)
 - [Home-directory-independent recovery and personal data backup](docs/handoff/13_RECOVERY_GUIDE.md)

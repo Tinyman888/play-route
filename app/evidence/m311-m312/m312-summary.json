@@ -1,0 +1,43 @@
+{
+  "version": "M3.1.2",
+  "date": "2026-11-27",
+  "verdict": "PASS WITH NOTES",
+  "m31Baseline": {
+    "ownerAccepted": "26/26",
+    "unitPassed": 51,
+    "browserPassed": 42
+  },
+  "release": {
+    "typecheck": "pass",
+    "build": "pass",
+    "unitPassed": 58,
+    "browserPassed": 51,
+    "failed": 0,
+    "skipped": 0
+  },
+  "migrationVersions": [
+    "M1.4",
+    "M1.4.1",
+    "M3.1"
+  ],
+  "workloads": [
+    10,
+    50,
+    100,
+    200
+  ],
+  "records": [
+    "m312-browser.json",
+    "m312-migration.json",
+    "m312-performance.json",
+    "m312-advanced-performance.json",
+    "m312-pre-optimization.json",
+    "m312-live-smoke.json"
+  ],
+  "visuals": {
+    "screenshots": 23,
+    "browserRecordings": 4,
+    "syntheticProjectsOnly": true
+  },
+  "ownerAcceptance": "pending"
+}
