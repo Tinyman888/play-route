@@ -199,17 +199,27 @@ test('workshop runs offline and exposes optical mismatch and the Cable & Media s
   await expect(page.getByRole('alert')).toContainText('pairing has not been verified');
 });
 
-test('drag rejects unverified optical pairing before adding a cable',async({page})=>{
-  const demo=rehearsalDemo(),workshop=demo.pages.find(candidate=>candidate.title==='Converter & Fiber Workshop')!;
-  const devices=['CFS-TX','CFS-WRONG'].map((code,index)=>({
-    ...workshop.devices.find(device=>device.code===code)!,at:{x:50+index*560,y:100},
-  }));
-  await page.goto('/');await file(page,{...demo,pages:[{...workshop,devices,cables:[]}]});
-  const out=devices[0]!.ports.find(port=>port.label==='OPTICAL OUT')!;
-  const input=devices[1]!.ports.find(port=>port.label==='OPTICAL IN')!;
-  await dragPorts(page,out.id,input.id);
-  await expect(port(page,input.id).locator('..')).toHaveAttribute('data-port-status','incompatible');
-  await page.mouse.up();
-  await expect(page.getByRole('alert')).toContainText('pairing has not been verified');
-  await expect(page.locator('[data-wire-id]')).toHaveCount(0);
+test('drag rejects an optical pairing or protocol mismatch before adding a cable',async({page})=>{
+  const demo=rehearsalDemo();
+  for(const [outCode,inCode,protocol,message] of [
+    ['CFS-TX','CFS-WRONG','SDI','pairing has not been verified'],
+    ['LAB-ETHERNET','HW-RX','Ethernet','Both ports need verified optical modules'],
+  ] as const){
+    const network={id:'ethernet-test',code:'LAB-ETHERNET',name:'Optical Ethernet fixture',templateId:'test',category:'Network',
+      ports:[{id:'test-lc',label:'OPTICAL ETHERNET',role:'output' as const,side:'right' as const,order:0,capacity:1,
+        connector:'Fiber LC',capabilities:['ethernet'],optical:{protocol:'Ethernet' as const,connector:'Fiber LC' as const,
+          fiber:'Single-mode' as const,topology:'Duplex' as const,pair:'test-network-pair'}}]};
+    const devices=[outCode,inCode].map((code,index)=>({
+      ...(code===network.code?network:demo.pages.flatMap(page=>page.devices).find(device=>device.code===code)!),
+      defaultMode:'full' as const,at:{x:50+index*560,y:100},
+    }));
+    await page.goto('/');await file(page,{...fixture(),pages:[{id:'optics',title:'Optical validation',devices,cables:[]}]});
+    const out=devices[0]!.ports.find(port=>port.optical?.protocol===protocol&&port.role!=='input')!;
+    const input=devices[1]!.ports.find(port=>port.optical?.protocol==='SDI'&&port.role==='input')!;
+    await dragPorts(page,out.id,input.id);
+    await expect(port(page,input.id).locator('..')).toHaveAttribute('data-port-status','incompatible');
+    await page.mouse.up();
+    await expect(page.getByRole('alert')).toContainText(message);
+    await expect(page.locator('[data-wire-id]')).toHaveCount(0);
+  }
 });

@@ -101,7 +101,12 @@ export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteSce
     const {cable,from,to,a,b,key}=pair;
     const origin=portAnchor(from,a),destination=portAnchor(to,b);
     const index=positions.get(cable.id)!;
-    const spread=Math.min(index,12)*spacing;
+    const normal=normals[a.side];
+    const forward=normal.x*(destination.x-origin.x)+normal.y*(destination.y-origin.y);
+    const shift=normal.x*(destination.y-origin.y)+normal.y*(destination.x-origin.x);
+    const targetNormal=normals[b.side];
+    const facing=normal.x===-targetNormal.x&&normal.y===-targetNormal.y;
+    const spread=Math.min(index,12)*spacing*(facing&&forward>0&&shift>0?-1:1);
     const signature=JSON.stringify([key,a.id,b.id,origin.x,origin.y,destination.x,destination.y]);
     const ends={from:JSON.stringify([from.id,a.id]),to:JSON.stringify([to.id,b.id])};
     return {...pair,origin,destination,index,spread,signature,ends};

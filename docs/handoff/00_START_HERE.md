@@ -1,6 +1,6 @@
 # Start here · Play Route by PlayMedia
 
-> For active development, see [project status](../../PROJECT_STATUS.md) and the [Motion Design Lab decision](../52_M1_4_2_MOTION_DESIGN_LAB.md). Codex is active. Hermes onboarding is deferred. The table records the immutable M1.4 handoff. The Cinematic motion gate passed. The integrated editor awaits owner review.
+> For active development, see [project status](../../PROJECT_STATUS.md) and the [Motion Design Lab decision](../52_M1_4_2_MOTION_DESIGN_LAB.md). Codex is active. Hermes onboarding is deferred. The table records the immutable M1.4 handoff. The Cinematic motion gate passed. M3.1.4 awaits [owner review](../75_M314_OWNER_CHECKLIST.md).
 
 Play Route is a local-first signal-planning workspace for broadcast engineers. Its internal ID is `play-route`. The app uses English and follows the owner-approved Professional & Technical direction. The historical M1.4 engineering handoff verdict was **PASS WITH NOTES**. Subsequent M1.4 owner UAT was 12/15.
 
@@ -27,7 +27,7 @@ The tag resolves the immutable delivery commit. The implementation SHA above ide
 
 ## Run and verify
 
-From `app/` run `npm.cmd ci`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build`. Double-click `Buka Play Route.cmd` from the repository root. Set `PLAY_ROUTE_TEST_URL=http://127.0.0.1:4317` in the shell and run `npm.cmd run test:e2e` from `app/`. Chrome is required for browser tests. Launch Arena Signal Rehearsal for the synthetic main production and routing exercises.
+From `app/` run `npm.cmd ci`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build`. Double-click `Buka Play Route.cmd` from the repository root. Set `PLAY_ROUTE_TEST_URL=http://127.0.0.1:4317` in the shell and run `npm.cmd run test:e2e` from `app/`. Chrome is required for browser tests. Launch Arena Signal Rehearsal for Professional Routing Workshop and Interaction Refinement.
 
 Large diagrams can take longer to import and occasionally stutter. Full can overlap neighboring devices. In dense layouts a cable caption may be omitted, with full detail in Inspector. Automatic route geometry is derived locally and project data stays in the selected browser profile. [Known issues](07_KNOWN_ISSUES.md)
 

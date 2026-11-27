@@ -11,7 +11,7 @@ const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrad
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
 if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
-const master=['M3.1','M3.1.1','M3.1.2','M3.1.3'].includes(release);
+const master=['M3.1','M3.1.1','M3.1.2','M3.1.3','M3.1.4'].includes(release);
 const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
 const routeReadout=page=>stage(page).evaluate(canvas=>({
   computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
@@ -230,7 +230,7 @@ async function extras(browser) {
 }
 
 async function repeatedDrag(browser,rounds){
-  const cases=[['M3.1.2',baseline],['M3.1.3',url]],opened=[];
+  const cases=[[process.env.PLAY_ROUTE_BENCH_BASELINE_RELEASE??'M3.1.2',baseline],[release,url]],opened=[];
   try{
     for(const [version,address] of cases){
       const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});

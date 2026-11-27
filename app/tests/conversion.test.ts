@@ -82,6 +82,17 @@ describe('Smart Converter Assist',()=>{
 });
 
 describe('Optical SDI',()=>{
+  it('rejects a verified optical Ethernet protocol at an optical SDI input',()=>{
+    const tx=instantiate(profile('fe1121-tx'),{x:0,y:0},[]);
+    const rx=instantiate(profile('fe1121-rx'),{x:700,y:90},[]);
+    const output=tx.ports.find(port=>port.optical&&port.role==='output')!;
+    output.optical={...output.optical!,protocol:'Ethernet'};
+    output.capabilities=['ethernet'];
+    const input=rx.ports.find(port=>port.optical&&port.role==='input')!;
+    expect(validateLink(fixture(tx,rx).pages[0]!,{deviceId:tx.id,portId:output.id},{deviceId:rx.id,portId:input.id}))
+      .toMatchObject({ok:false,code:'optical',message:'Optical SDI and optical Ethernet use different protocols.'});
+  });
+
   it('keeps an empty slot unavailable and checks manufacturer pairing and stable identity',()=>{
     const host=profile('mini-converter-optical-fiber-12g');
     const base=instantiate(host,{x:0,y:0},[]);

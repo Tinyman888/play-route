@@ -4,11 +4,11 @@ import { dirname } from 'node:path';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-const [old14,old141,updated,output='test-results/same-origin-master-migration.json',old31,old311,old312]=process.argv.slice(2);
-const target=old312?'PLAY_ROUTE_M313':old31?'PLAY_ROUTE_M312':'PLAY_ROUTE_MASTER';
+const [old14,old141,updated,output='test-results/same-origin-master-migration.json',old31,old311,old312,old313]=process.argv.slice(2);
+const target=old313?'PLAY_ROUTE_M314':old312?'PLAY_ROUTE_M313':old31?'PLAY_ROUTE_M312':'PLAY_ROUTE_MASTER';
 const versions=[['M1.4',old14,'PLAY_ROUTE_M14'],['M1.4.1',old141,'PLAY_ROUTE_M141'],
   ...(old31?[['M3.1',old31,'PLAY_ROUTE_MASTER']]:[]),...(old311?[['M3.1.1',old311,'PLAY_ROUTE_MASTER']]:[]),
-  ...(old312?[['M3.1.2',old312,'PLAY_ROUTE_M312']]:[])];
+  ...(old312?[['M3.1.2',old312,'PLAY_ROUTE_M312']]:[]),...(old313?[['M3.1.3 post-hotfix',old313,'PLAY_ROUTE_M313']]:[])];
 const port=4322, origin='http://127.0.0.1:'+port+'/';
 let server;
 async function start(script,marker){
@@ -70,7 +70,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const results=[];
 try {
   for(const [version,launcher,marker] of versions){
-    const presets=['M3.1','M3.1.1','M3.1.2'].includes(version);
+    const presets=['M3.1','M3.1.1','M3.1.2','M3.1.3 post-hotfix'].includes(version);
     console.log('Checking '+version);
     const browserContext=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
     const page=await browserContext.newPage();
@@ -127,7 +127,7 @@ try {
     const before=await snapshot(page),raw=await storedProject(page),beforeJson=await exportProject(page),address=page.url();
     if(presets)includeStoredProfileMetadata(beforeJson,raw);
     let converted;
-    if(version==='M3.1.2'){
+    if(version==='M3.1.2'||version==='M3.1.3 post-hotfix'){
       await page.getByRole('link',{name:'Play Route home'}).click();
       await b(page,'Open Arena Signal Rehearsal').click();await b(page,'Converter & Fiber Workshop').click();
       await page.locator('.wire.wire-media').waitFor();await save(page);

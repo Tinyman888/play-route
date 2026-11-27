@@ -1,0 +1,171 @@
+{
+  "milestone": "M3.1.4",
+  "baseline": "ad76fea2481b9729ae3170f29a71262fbe503a78",
+  "approvedIntegratedOwnerUat": {
+    "result": "PASS",
+    "approved": 61,
+    "total": 61
+  },
+  "refinements": [
+    "Node motion",
+    "Modal dismissal",
+    "Library drag",
+    "Column width",
+    "Overlapping cable lanes",
+    "Drag-to-connect",
+    "Complex topology readability"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "description": "Feasible independent cable lanes",
+      "evidence": "router.ts, lane-routing.ts, professional-routing.test.ts",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-02",
+      "description": "Detect unresolved collinear overlap",
+      "evidence": "professional-routing.test.ts and routing-quality.json",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-03",
+      "description": "Organize dense breakouts and shared corridors",
+      "evidence": "Professional Routing Workshop and eight-cable corridor",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-04",
+      "description": "Retain perpendicular crossings",
+      "evidence": "professional-routing.test.ts and crossing screenshot",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-05",
+      "description": "Preserve accurate physical endpoints",
+      "evidence": "router.test.ts, resize.spec.ts and routing-quality.json",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-06",
+      "description": "Deterministic initial routing and stable local edits",
+      "evidence": "professional-routing.test.ts and routing-quality.json",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-07",
+      "description": "Safe text selection in Edit identity",
+      "evidence": "interaction-m314.spec.ts and recording 08",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-08",
+      "description": "Output-first drag-to-connect",
+      "evidence": "conversion.spec.ts and recording 04",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-09",
+      "description": "Input-first drag-to-connect",
+      "evidence": "conversion.spec.ts, recovery smoke and recording 04",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-10",
+      "description": "Click-to-connect and reconnection",
+      "evidence": "editor.spec.ts, advanced-editing.spec.ts and recording 02",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-11",
+      "description": "Animated library drag preview",
+      "evidence": "interaction-m314.spec.ts and recording 07",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-12",
+      "description": "Accurate equipment placement",
+      "evidence": "interaction-m314.spec.ts and workflow.spec.ts",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-13",
+      "description": "Proportional responsive node columns",
+      "evidence": "patch-layout.test.ts, resize.spec.ts and recording 09",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-14",
+      "description": "DeckLink readability hotfix",
+      "evidence": "physical-ports.spec.ts and screenshots 16–18",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-15",
+      "description": "Structural node motion",
+      "evidence": "node-transition.ts, resize.spec.ts and recording 06",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-16",
+      "description": "Inline direction motion",
+      "evidence": "physical-ports.spec.ts and recording 05",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-17",
+      "description": "Consistent animated cable endpoints",
+      "evidence": "resize.spec.ts and routing-quality.json",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-18",
+      "description": "Reduced Motion",
+      "evidence": "appearance.spec.ts, resize.spec.ts and recording 06",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-19",
+      "description": "Converter, optical and passive adapter workflows",
+      "evidence": "conversion.spec.ts, passive-adapters.spec.ts and routing-workshop.spec.ts",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-20",
+      "description": "Protect previously approved owner UAT",
+      "evidence": "Protected 61/61 owner baseline and full production regression",
+      "status": "verified-with-notes"
+    },
+    {
+      "id": "REQ-21",
+      "description": "Measured routing quality",
+      "evidence": "routing-quality.json and measure-routing-m314.mjs",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-22",
+      "description": "Fresh comparison against latest hotfix",
+      "evidence": "Production four-size and interleaved browser benchmarks",
+      "status": "verified-with-notes"
+    },
+    {
+      "id": "REQ-23",
+      "description": "Same-origin storage and identities",
+      "evidence": "release-migration.json and verify-master-migration.mjs",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-24",
+      "description": "Automated regression",
+      "evidence": "verified-chrome.json, verified-unit.json and production build",
+      "status": "verified"
+    },
+    {
+      "id": "REQ-25",
+      "description": "Actual visual evidence",
+      "evidence": "Release screenshots, nine Chrome interaction recordings and visual-checks.json",
+      "status": "verified"
+    }
+  ],
+  "ownerDeltaUat": "Pending owner review"
+}

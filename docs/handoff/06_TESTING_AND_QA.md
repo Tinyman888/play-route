@@ -1,6 +1,6 @@
 # Testing and QA
 
-> This page preserves the M1.4 handoff verification. See [M1.4.1 results](../51_M1_4_1_QA_AND_ACCEPTANCE.md) for the current local build.
+> For the current local build, see [M3.1.4 verification](../74_M314_VERIFICATION.md) and the [delta UAT](../75_M314_OWNER_CHECKLIST.md). This page preserves M1.4 handoff verification.
 
 The migrated M1.4 application ran from `D:\Main Repo Folder\Play Route`. The tested toolchain was Windows 11 Pro, Node 26.8.1, npm 11.19.0 and desktop Chrome. Dependency restoration used the committed npm lockfile.
 

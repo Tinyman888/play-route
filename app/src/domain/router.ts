@@ -186,17 +186,25 @@ export function routeOrthogonal(from:Terminal,to:Terminal,obstacles:RouteBox[],r
     const extB={x:b.x+normals[to.side].x*lane,y:b.y+normals[to.side].y*lane};
     candidates.push(...(fromDirection%2?[left,right].map(x=>[a,...channelX(extA,extB,x),b]):[top,bottom].map(y=>[a,...channelY(extA,extB,y),b])));
   }
-  let best:Point[]|undefined,bestScore=Infinity;
+  let best:Point[]|undefined,bestScore=Infinity,bestCrossings=0;
   function consider(options:Point[][]){
     for(const candidate of options){
       const points=simplify(candidate);
       if(!validCandidate(points,fromDirection,toDirection,obstacles,available))continue;
-      const score=routeScore(points,fromDirection,(toDirection+2)%4);
-      if(score<bestScore){best=points;bestScore=score;}
+      const base=routeScore(points,fromDirection,(toDirection+2)%4);
+      if(base>=bestScore)continue;
+      let crossings=0;
+      if(reservations){
+        for(let index=1;index<points.length&&crossings<6;index++){
+          crossings+=reservations.crossings(points[index-1]!,points[index]!,6-crossings);
+        }
+      }
+      const score=base+crossings*30;
+      if(score<bestScore){best=points;bestScore=score;bestCrossings=crossings;}
     }
   }
   consider(candidates);
-  if(!best&&reservations&&occupied){
+  if(reservations&&(bestCrossings>0||!best&&occupied)){
     const step=reservations.spacing;
     const offsets=[-1,1,-2,2,-3,3,-4,4,-6,6];
     consider(offsets.flatMap(offset=>[

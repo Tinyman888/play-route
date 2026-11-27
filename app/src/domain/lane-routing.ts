@@ -31,6 +31,27 @@ export class LaneReservations {
     }
     return true;
   }
+  crossings(a:Point,b:Point,limit:number){
+    const next=segment(a,b);
+    if(!next||limit<=0)return 0;
+    const rows=this.lanes[next.axis===0?1:0];
+    const first=Math.floor(next.start/this.spacing),last=Math.floor(next.end/this.spacing);
+    let count=0;
+    function countCrossings(tracks:Segment[]|undefined){
+      for(const track of tracks??[]){
+        if(!track.guard&&next!.start<track.line&&track.line<next!.end&&track.start<next!.line&&next!.line<track.end&&++count===limit)break;
+      }
+    }
+    if(last-first<rows.size){
+      for(let bucket=first;bucket<=last&&count<limit;bucket++)countCrossings(rows.get(bucket));
+    }else{
+      for(const [bucket,tracks] of rows){
+        if(bucket>=first&&bucket<=last)countCrossings(tracks);
+        if(count===limit)break;
+      }
+    }
+    return count;
+  }
   reserve(points:Point[],ends:EscapeEnds){
     for(let i=1;i<points.length;i++){
       const escape=i===1?ends.from:i===points.length-1?ends.to:undefined;
