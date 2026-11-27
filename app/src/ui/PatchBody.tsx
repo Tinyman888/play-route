@@ -95,26 +95,27 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
     if(!scope.current||(!previous.current.length&&!motionPorts?.size&&!located))return;
     const active=Array.from(scope.current.querySelectorAll<HTMLElement>('[data-motion-endpoint=true] > :is(.patch-physical,.patch-references)'));
     const inactive=previous.current.filter(element=>!active.includes(element));
-    if(inactive.length)void animate(inactive,{scale:1},{duration:portScale===1?0:.19,ease:'easeOut'});
-    if(active.length)void animate(active,{scale:portScale},{type:'spring',stiffness:355,damping:28,mass:.72});
+    if(inactive.length)void animate(inactive,{filter:'brightness(1)'},{duration:portScale===1?0:.19,ease:'easeOut'});
+    if(active.length)void animate(active,{filter:'brightness('+ (1+(portScale-1)*3) +')'},{duration:portScale===1?0:.19,ease:'easeOut'});
     previous.current=active;
   },[animate,scope,motionPorts,located,emphasis,portScale,device.projection]);
   const lit=(id:string)=>emphasis&&(located===id||!!highlighted?.has(id));
   const moves=(id:string)=>emphasis&&(located===id||!!motionPorts?.has(id));
   const layout=patchLayout(device);
   if(!layout)return null;
-  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,banks,headHeight,deckRows,width}=layout;
-  const grid=(values:number[])=>values.map(value=>value+'px').join(' ');
+  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,headHeight,deckRows,width}=layout;
+  const trackStyle=Object.fromEntries(columns.map((name,index)=>['--patch-'+name,tracks[index]+'px'])) as React.CSSProperties;
+  const grid=columns.map(name=>'var(--patch-'+name+')').join(' ');
   const deck=deckGroups(device);
   const occupied=device.projection?.counts.size ?? 0;
   const patchable=device.ports.filter(port=>!port.informational&&!port.logical).length;
   function rows(side:'left'|'right',items:PatchRow[]) {
     const rowTracks=side==='left'?tracks.slice(0,2):tracks.slice(-2);
-    return <div className={'patch-bank patch-bank-'+side} style={{'--patch-row-tracks':grid(rowTracks)} as React.CSSProperties}>
+    return <div className={'patch-bank patch-bank-'+side}>
       {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} data-emphasized={lit(row.port.id)} data-motion-endpoint={moves(row.port.id)} style={{height:row.height,top:row.top}}>
         <PhysicalPort device={device} port={row.port} width={side==='left'?rowTracks[0]!:rowTracks[1]!} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deckRows?.get(row.port.id)}/>
         <References links={mappingFor(mapping,device,row.port)} onLocate={onLocate} description={row.port.logical||row.port.informational?'Reference interface':'Unconnected'}/>
-      </div>:<div key={row.group+'-'+row.top} className="patch-group" style={{top:row.top,height:row.height}} title={row.group}>{row.group}
+      </div>:<div key={row.group+'-'+row.top} className="patch-group" style={{top:row.top,height:row.height}} title={row.group}><span className="patch-group-label">{row.group}</span>
         {onDeckConfig&&(side==='left'||!columns.includes('input'))&&deck.filter(group=>group.label===row.group&&group.ports.some(({port})=>port.modes)).map(group=>
           <button key={group.id} type="button" className="patch-quick-config" title="Quick Port Configuration" aria-label={'Quick Port Configuration for '+group.label}
             onPointerDown={event=>event.stopPropagation()} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}}
@@ -131,17 +132,17 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
       </div>)}
     </div>;
   }
-  return <div ref={scope} className="patch-body-scope">
+  return <div ref={scope} className="patch-body-scope" style={trackStyle}>
     {edge('top',top,topHeight)}
     <div className="patch-summary" style={{top:topHeight+headHeight}}>
       <span>{occupied}/{patchable} in use</span><span>{device.ports.length} interfaces</span>
       <span className="node-socket-count">{device.projection?.mode}</span>
     </div>
     {columns.length>0&&<>
-      <div className="patch-columns" style={{top:tableTop-PATCH_COLUMN_HEADER,gridTemplateColumns:grid(tracks)}} aria-label="Patch table columns">
+      <div className="patch-columns" style={{top:tableTop-PATCH_COLUMN_HEADER,gridTemplateColumns:grid}} aria-label="Patch table columns">
         {columns.map(col=><span key={col} data-patch-column={col}>{col.toUpperCase()}</span>)}
       </div>
-      <div className={'patch-table '+(columns.length===4?'two-banks':'one-bank')} style={{top:tableTop,bottom:bottomHeight,gridTemplateColumns:grid(banks)}} aria-label="Patch table">
+      <div className={'patch-table '+(columns.length===4?'two-banks':'one-bank')} style={{top:tableTop,bottom:bottomHeight,gridTemplateColumns:grid}} aria-label="Patch table">
         {columns.includes('input')&&rows('left',left)}
         {columns.includes('output')&&rows('right',right)}
       </div>

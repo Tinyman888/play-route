@@ -86,7 +86,7 @@ const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected
   useNodeTransition(article,device,layout,suspendMotion);
   const box=deviceSize(device);
   const header=headerColorFor(device);
-  const style={left:device.at.x,top:device.at.y,...box,'--patch-head-top':(layout?.headTop??0)+'px','--patch-head-height':(layout?.headHeight??45)+'px',
+  const style={left:device.at.x,top:device.at.y,...box,'--patch-head-top':(layout?.headTop??0)+'px','--patch-head-height':(layout?.headHeight??45)+'px','--patch-code-width':(layout?.codeWidth??52)+'px',
     ...(at!==device.at?{translate:(at.x-device.at.x)+'px '+(at.y-device.at.y)+'px'}:{}),
     ...(header?{'--node-header':header,'--node-header-ink':contrastInk(header)}:{})} as CSSProperties;
   return <article ref={article} className={'device-card domain-'+deviceDomain(device)+(layout?' patch-node':'')+(selected?' device-selected':'')+(related?' device-related':'')+(dim?' scene-dim':'')+(lift?' device-lifted':'')+(enter?' device-enter':'')}

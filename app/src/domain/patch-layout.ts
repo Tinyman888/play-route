@@ -8,8 +8,8 @@ type Column = 'input' | 'source' | 'destination' | 'output';
 export type PatchRow = { port?: Port; group?: string; top: number; height: number };
 export type PatchLayout = {
   width: number; height: number; minWidth: number; minHeight: number;
-  headTop: number; headHeight: number; tableTop: number;
-  columns: Column[]; tracks: number[]; banks: number[];
+  headTop: number; headHeight: number; codeWidth:number; tableTop: number;
+  columns: Column[]; tracks: number[];
   left: PatchRow[]; right: PatchRow[]; top: Port[]; bottom: Port[];
   topHeight: number; bottomHeight: number; anchors: Map<string,Point>; visible: Set<string>;
   deckRows?: ReadonlyMap<string,DeckRow>;
@@ -128,7 +128,7 @@ function physicalCardRows(device:Device,left:Port[],right:Port[],leftWidths:[num
     if(!ports.length)continue;
     if(showGroups){
       const name=group.label;
-      const height=Math.max(16,4+lineCount(name,Math.min(leftWidths[0]+leftWidths[1],rightWidths[0]+rightWidths[1])-18,6)*11);
+      const height=Math.max(16,4+lineCount(name,Math.min(leftWidths[0]+leftWidths[1],rightWidths[0]+rightWidths[1])-36,6)*11);
       if(left.length)l.rows.push({group:name,top,height});
       if(right.length)r.rows.push({group:name,top,height});
       top+=height;
@@ -199,7 +199,6 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   };
   const leftTracks = tracksFor(leftBank,leftDemand), rightTracks = tracksFor(rightBank,rightDemand);
   const tracks = compact ? [] : [...(hasLeft ? leftTracks : []),...(hasRight ? [...rightTracks].reverse() : [])];
-  const banks = both ? [leftBank,rightBank] : [width];
   const groups = projection.mode==='full' && !!device.hardware;
   const cards=deckGroups(device);
   const deckRows=cards.length?new Map(cards.flatMap(group=>group.ports.map(item=>[item.port.id,{group,item}] as const))):undefined;
@@ -213,7 +212,7 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   };
   const topHeight = bankHeight(top), bottomHeight = bankHeight(bottom);
   const codeWidth = clamp(device.code.length*6+8,25,width*.28);
-  const headWidth = width-codeWidth-52;
+  const headWidth = width-codeWidth-63;
   const headHeight = Math.max(45,12+scale*(lineCount(device.name,headWidth,8*scale)*16+lineCount(text,headWidth,6.5*scale)*12));
   const tableTop = topHeight+headHeight+23+(columns.length ? PATCH_COLUMN_HEADER : 0);
   const minHeight = Math.max(93,tableTop+Math.max(leftRows.total,rightRows.total,compact ? 23 : 10)+bottomHeight+4);
@@ -236,7 +235,7 @@ export function patchLayout(device: Device): PatchLayout | undefined {
         {x:width*fraction,y:edge==='top' ? 0 : height});
     }
   }
-  const layout: PatchLayout = {width,height,minWidth,minHeight,headTop:topHeight,headHeight,tableTop,columns,tracks,banks,
+  const layout: PatchLayout = {width,height,minWidth,minHeight,headTop:topHeight,headHeight,codeWidth,tableTop,columns,tracks,
     left:leftRows.rows,right:rightRows.rows,top,bottom,topHeight,bottomHeight,anchors,visible,deckRows};
   if (device.nodeSize) bucket.sized.set(device.nodeSize,layout);
   else bucket.auto = layout;

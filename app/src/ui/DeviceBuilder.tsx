@@ -82,7 +82,7 @@ function NodePreview({profile}:{profile:HardwareProfile}) {
     <div className="port-view-selectors">{(['compact','connected','full'] as const).map(item=><button key={item} type="button" aria-pressed={mode===item} onClick={()=>setMode(item)}>{titled(item)}</button>)}</div>
     <p>{profile.sockets.filter(port=>!port.logical).length} physical · {mode}</p>
     <div className="preview-viewport full-preview" style={{height:size.height*scale+20}}>
-      <div className="device-card preview-card patch-node preview-builder-node" style={{width:size.width,height:size.height,transform:'scale('+scale+')','--patch-head-top':layout.headTop+'px','--patch-head-height':layout.headHeight+'px',...(color?{'--node-header':color,'--node-header-ink':contrastInk(color)}:{})} as CSSProperties}>
+      <div className="device-card preview-card patch-node preview-builder-node" style={{width:size.width,height:size.height,transform:'scale('+scale+')','--patch-head-top':layout.headTop+'px','--patch-head-height':layout.headHeight+'px','--patch-code-width':layout.codeWidth+'px',...(color?{'--node-header':color,'--node-header-ink':contrastInk(color)}:{})} as CSSProperties}>
         <div className="device-head"><NodeHeading device={device}/></div>
         <PatchBody device={device} mapping={map}/>
         {device.ports.filter(port=>device.projection?.visible.includes(port.id)).map(port=>{
