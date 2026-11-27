@@ -13,6 +13,7 @@ import { portText } from '../domain/hardware';
 import { cableCaption, deriveMapping, endpointKey, mappingFor, type Mapping } from '../domain/mapping';
 import { NodeHeading } from './NodeHeading';
 import { PatchBody, type PortAnnotationActions } from './PatchBody';
+import { useNodeTransition } from './node-transition';
 import { patchLayout, resizePatch } from '../domain/patch-layout';
 import { contrastInk, headerColorFor } from '../domain/header-color';
 import { isFiberMedium } from '../domain/signal-format';
@@ -72,21 +73,23 @@ const PortHandle=memo(function PortHandle({ device, port, source, page, viewer, 
   </div>;
 });
 
-const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected,related,dim,lift,enter,bad,snap,located,highlights,motionPorts,mapping,onPort,onPortDragStart,onMoveStart,onSelect,onNodeMenu,onLabel,onNotes,onDirection,onDeckConfig,onLocate,canResize,onResizeStart,onResizeKey,emphasis,portScale,targetFeedback}:PortAnnotationActions&{
+const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected,related,dim,lift,enter,bad,snap,located,highlights,motionPorts,mapping,onPort,onPortDragStart,onMoveStart,onSelect,onNodeMenu,onLabel,onNotes,onDirection,onDeckConfig,onLocate,canResize,onResizeStart,onResizeKey,emphasis,portScale,targetFeedback,suspendMotion}:PortAnnotationActions&{
   device:Device;page:Page;source:Endpoint|null;viewer:boolean;selected:boolean;related:boolean;dim:boolean;lift:boolean;enter:boolean;
-  at:Point; targetFeedback?:Props['targetFeedback']; canResize:boolean; emphasis:boolean; portScale:number;
+  at:Point; targetFeedback?:Props['targetFeedback']; canResize:boolean; emphasis:boolean; portScale:number; suspendMotion:boolean;
   onResizeStart:(event:ReactPointer<HTMLButtonElement>,device:Device,axis:ResizeAxis)=>void;
   onResizeKey:(device:Device,axis:ResizeAxis,dx:number,dy:number)=>void;
   bad?:string;snap?:string;located?:string;highlights:ReadonlySet<string>;motionPorts:ReadonlySet<string>;mapping:Map<string,Mapping[]>;
   onPort:(endpoint:Endpoint,pointer:boolean)=>void;onPortDragStart:(event:ReactPointer<HTMLButtonElement>,endpoint:Endpoint)=>void;onMoveStart:(event:ReactPointer<HTMLElement>,device:Device)=>void;onSelect:Props['onSelection'];onNodeMenu:Props['onNodeMenu'];onLocate?:Props['onLocate'];
 }) {
   const layout=patchLayout(device);
+  const article=useRef<HTMLElement>(null);
+  useNodeTransition(article,device,layout,suspendMotion);
   const box=deviceSize(device);
   const header=headerColorFor(device);
   const style={left:device.at.x,top:device.at.y,...box,'--patch-head-top':(layout?.headTop??0)+'px','--patch-head-height':(layout?.headHeight??45)+'px',
     ...(at!==device.at?{translate:(at.x-device.at.x)+'px '+(at.y-device.at.y)+'px'}:{}),
     ...(header?{'--node-header':header,'--node-header-ink':contrastInk(header)}:{})} as CSSProperties;
-  return <article className={'device-card domain-'+deviceDomain(device)+(layout?' patch-node':'')+(selected?' device-selected':'')+(related?' device-related':'')+(dim?' scene-dim':'')+(lift?' device-lifted':'')+(enter?' device-enter':'')}
+  return <article ref={article} className={'device-card domain-'+deviceDomain(device)+(layout?' patch-node':'')+(selected?' device-selected':'')+(related?' device-related':'')+(dim?' scene-dim':'')+(lift?' device-lifted':'')+(enter?' device-enter':'')}
     onContextMenu={event=>{if(!viewer&&onNodeMenu&&!(event.target instanceof Element&&event.target.closest('input,textarea,[contenteditable]'))){event.preventDefault();event.stopPropagation();onNodeMenu(event,device.id);}}}
     data-device-id={device.id} data-world-x={at.x} data-world-y={at.y} data-display-mode={device.projection?.mode} style={style}>
     <button className="device-head" aria-label={'Inspect '+device.name+' '+device.code} aria-pressed={selected}
@@ -660,6 +663,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     selected={selection?.kind==='device'&&selection.id===device.id} related={related.devices.has(device.id)}
     dim={!!(settings.focus&&selection&&!related.devices.has(device.id))} lift={moving?.id===device.id}
     emphasis={settings.endpoints} portScale={reduced?1:motionPresets[settings.preset].portScale}
+    suspendMotion={reduced||hidden||!!targetFeedback||resizing?.id===device.id||moving?.id===device.id}
     canResize={allowResize&&(selection?.kind==='device'&&selection.id===device.id||selection?.kind==='cable'&&related.devices.has(device.id))}
     onResizeStart={resizeHandlers.start} onResizeKey={resizeHandlers.key}
     enter={newIds.has(device.id)} source={source??portDrag??null} viewer={viewer} mapping={portMapping} highlights={highlights.get(device.id)??noHighlights} motionPorts={motionPorts.get(device.id)??noHighlights}
@@ -667,7 +671,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     located={locatedPort?.deviceId===device.id?locatedPort.portId:undefined}
     snap={(source||portDrag)&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
     targetFeedback={targetFeedback} onPort={stable.port} onPortDragStart={startPort} onMoveStart={startCard} onSelect={stable.select} onNodeMenu={stable.menu} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined} onDirection={onDirection?stable.direction:undefined} onDeckConfig={onDeckConfig?stable.deckConfig:undefined}/>),
-    [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,portDrag,viewer,portMapping,highlights,motionPorts,targetFeedback,invalidPort,locatedPort,snapAt,stable,startPort,startCard,!!onLocate,!!onLabel,!!onNotes,!!onDirection,!!onDeckConfig]);
+    [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,hidden,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,portDrag,viewer,portMapping,highlights,motionPorts,targetFeedback,invalidPort,locatedPort,snapAt,stable,startPort,startCard,!!onLocate,!!onLabel,!!onNotes,!!onDirection,!!onDeckConfig]);
   const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&wire.route?.state!=='blocked'&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
   const flowInView=animated?.points.slice(1).some((point,index)=>{
     const a=projectPoint(view,animated.points[index]!);

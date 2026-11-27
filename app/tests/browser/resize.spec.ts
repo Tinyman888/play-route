@@ -158,6 +158,34 @@ test('resize follows the live pointer at non-unit zoom with wrapped columns, att
   await anchorsAreAttached(page);
 });
 
+test('display transitions keep the live anchors attached and stop immediately in reduced motion',async({page})=>{
+  await importProject(page,fixture());
+  const node=card(page,'graphics'),panel=page.getByRole('complementary',{name:'Inspector panel'});
+  await control(node,'Inspect '+name+' GFX').press('Enter');
+  const captures=await node.evaluateHandle(element=>{
+    const modes:string[]=[];
+    new MutationObserver(events=>events.forEach(change=>{
+      if(change.attributeName==='data-node-transition'&&(element as HTMLElement).dataset.nodeTransition){
+        modes.push((element as HTMLElement).dataset.displayMode??'');
+      }
+    })).observe(element,{attributes:true});
+    return modes;
+  });
+  for(const mode of ['Compact','Connected','Full']){
+    await control(panel,mode).click();
+    await expect(node).toHaveAttribute('data-display-mode',mode.toLowerCase());
+    await anchorsAreAttached(page);
+  }
+  expect(await captures.jsonValue()).toEqual(expect.arrayContaining(['compact','connected','full']));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await expect(page.locator('.node-transition-port,.node-transition-outline')).toHaveCount(0);
+  const count=(await captures.jsonValue()).length;
+  await control(panel,'Compact').click();
+  await anchorsAreAttached(page);
+  expect((await captures.jsonValue()).length).toBe(count);
+});
+
 test('ATEM, Videohub, workstation, converter, distributor and 80-port custom device resize in Full',async({page})=>{
   const required=['atem-2me-constellation-hd','atem-4me-constellation-hd','blackmagic-videohub-40x40-12g',
     'micro-converter-hdmi-to-sdi-3g','mini-converter-sdi-distribution'];

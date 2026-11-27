@@ -66,7 +66,7 @@ function PhysicalPort({device,port,onLabel,onNotes,onDirection,deck,width}:{devi
   const end={deviceId:device.id,portId:port.id};
   const channel=deck?.item.logical;
   const paired=deck?.group.mode==='paired';
-  const button=onDirection&&port.modes?.length&&deck?<button type="button" className="patch-direction" disabled={paired}
+  const button=onDirection&&port.modes?.length&&deck?<button type="button" className="patch-direction" data-direction={port.role} disabled={paired}
     title={paired?'Direction is fixed by the paired profile':'Change operating direction'}
     aria-label={'Change direction for '+device.code+' · '+port.label}
     onPointerDown={event=>event.stopPropagation()} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}}

@@ -37,6 +37,16 @@ test('inline direction review keeps the connected cable until confirmed and Undo
   await b(page,'Reset zoom to 100%').click();
   await expect(stage(page)).toHaveAttribute('data-inline-ports','true');
   const first=()=>b(page,'Change direction for CG · DeckLink 1 · SDI 01 OUT');
+  const cardNode=page.locator('.device-card').filter({has:first()});
+  const movement=await cardNode.evaluateHandle(element=>{
+    const records:{text:string;inert:boolean}[]=[];
+    new MutationObserver(changes=>changes.forEach(change=>change.addedNodes.forEach(node=>{
+      if(node instanceof HTMLElement&&node.classList.contains('node-transition-port')){
+        records.push({text:node.textContent??'',inert:node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).pointerEvents==='none'});
+      }
+    }))).observe(element,{childList:true});
+    return records;
+  });
   await first().press('Enter');
   const review=page.getByRole('dialog',{name:'Change port direction?',exact:true});
   await expect(review).toContainText('CG Main · DeckLink 1 · SDI 01 OUT');
@@ -45,37 +55,43 @@ test('inline direction review keeps the connected cable until confirmed and Undo
   await expect(review.getByRole('button',{name:'Disconnect & Change'})).toBeDisabled();
   await review.getByRole('button',{name:'Cancel',exact:true}).click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
+  expect(await movement.jsonValue()).toEqual([]);
   await first().press('Enter');
   await review.getByRole('checkbox',{name:'Disconnect 1 affected cable'}).check();
   await review.getByRole('button',{name:'Disconnect & Change'}).click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(0);
   await expect(page.locator('[data-patch-port="'+out.id+'"]')).toContainText('CG Fill');
+  expect(await movement.jsonValue()).toEqual([{text:'SDI 01 IN',inert:true}]);
   await b(page,'Undo').click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
   await b(page,'Redo').click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(0);
+  await expect(page.locator('.node-transition-port,.node-transition-outline')).toHaveCount(0);
+  await expect(page.locator('[data-patch-port="'+out.id+'"]')).toHaveCount(1);
 });
 
 test('ports, channel numbers and direction controls fit inside every narrow row at large font size',async({page})=>{
   const {card}=await fixture(page,true);
-  await b(page,'Settings').click();
-  await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByLabel('Font size').selectOption('Large');
-  await b(page,'Close dialog').click();
   await b(page,'Reset zoom to 100%').click();
   await expect(stage(page)).toHaveAttribute('data-inline-ports','true');
   await expect(stage(page)).toHaveAttribute('data-camera','idle');
   const ids=card.ports.filter(({port})=>port.role==='output').map(({port})=>port.id);
-  for(const id of ids){
-    const row=page.locator('[data-patch-port="'+id+'"]');
-    await expect(row.locator('.patch-direction')).toBeVisible();
-    await expect.poll(()=>row.evaluate(element=>{
-      const bounds=element.getBoundingClientRect();
-      return [...element.querySelectorAll('.patch-port-name,.patch-port-meta,.patch-direction')].every(child=>{
-        const item=child.getBoundingClientRect();
-        return item.top>=bounds.top-1&&item.bottom<=bounds.bottom+1;
-      });
-    })).toBe(true);
+  for(const [theme,fontsize] of [['Midnight Grid','Large'],['Slate Light','Small'],['Graphite Blue','Default'],['Olive Tech','Large']] as const){
+    await b(page,'Settings').click();
+    await page.getByRole('radio',{name:theme,exact:true}).click();
+    await page.getByLabel('Font size').selectOption(fontsize);
+    await b(page,'Close dialog').click();
+    for(const id of ids){
+      const row=page.locator('[data-patch-port="'+id+'"]');
+      await expect(row.locator('.patch-direction')).toBeVisible();
+      await expect.poll(()=>row.evaluate(element=>{
+        const bounds=element.getBoundingClientRect(),physical=element.querySelector('.patch-physical')!.getBoundingClientRect();
+        return [...element.querySelectorAll('.patch-port-name,.patch-port-meta,.patch-direction')].every(child=>{
+          const item=child.getBoundingClientRect();
+          return item.top>=bounds.top-1&&item.bottom<=bounds.bottom+1&&item.left>=physical.left-1&&item.right<=physical.right+1;
+        });
+      })).toBe(true);
+    }
   }
 });
 

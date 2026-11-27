@@ -31,6 +31,29 @@ describe('complete patch layout',()=>{
     }
   });
 
+  it('keeps empty mapping columns compact and adapts mapped text within a manual width',()=>{
+    const profile=manufacturerProfiles.find(item=>item.id==='atem-2me-constellation-hd')!;
+    const device=instantiate(profile,{x:0,y:0},[]);
+    const empty=patchLayout({...device,projection:projectPorts(device,'full',new Map())})!;
+    expect(empty.tracks[0]).toBeGreaterThan(empty.tracks[1]!);
+    expect(empty.tracks[3]).toBeGreaterThan(empty.tracks[2]!);
+    expect(empty.width).toBeLessThan(548);
+    const output=device.ports.find(port=>port.role==='output'&&port.side==='right')!;
+    const wide={...device,nodeSize:{width:440}};
+    const far={...instantiate(profile,{x:900,y:0},[]),name:'International replay and recording position '.repeat(4)};
+    const input=far.ports.find(port=>port.role==='input'&&port.side==='left')!;
+    const long=deriveMapping({id:'mapping',title:'Mapping',devices:[wide,far],cables:[{
+      id:'mapping-line',from:{deviceId:wide.id,portId:output.id},to:{deviceId:far.id,portId:input.id},signal:'sdi3g'
+    }]});
+    const emptyWide=patchLayout({...wide,projection:projectPorts(wide,'full',new Map(),null,1.16)})!;
+    const mapped=patchLayout({...wide,projection:projectPorts(wide,'full',long,null,1.16)})!;
+    expect(mapped.width).toBe(440);
+    expect(mapped.tracks[2]).toBeGreaterThan(emptyWide.tracks[2]!);
+    expect(mapped.tracks[2]).toBeLessThanOrEqual(mapped.tracks[3]!);
+    expect(mapped.right.find(row=>row.port?.id===output.id)?.height).toBeGreaterThan(42);
+    expect(mapped.anchors.get(output.id)?.x).toBe(440);
+  });
+
   it('keeps independent lanes, expands legitimate fan-out, and keeps reference interfaces',()=>{
     const profile:HardwareProfile={id:'synthetic',kind:'custom',version:1,name:'Test stage',manufacturer:'',model:'',category:'Custom Devices',domain:'video',code:'STG',
       sockets:[socket('out','Out','output','HDMI',['hdmi'],'Video',{capacity:3}),socket('ref','Sync','input','BNC',['ref'],'Reference',{side:'top'}),

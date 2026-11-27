@@ -148,16 +148,21 @@ function physicalCardRows(device:Device,left:Port[],right:Port[],leftWidths:[num
   return {left:l,right:r};
 }
 
-function columnDemand(ports: Port[], links: Map<string,Mapping[]> | undefined) {
-  let physical = 0, mapping = 0;
-  for (const port of ports) {
-    const {name,meta} = physicalText(port);
-    physical = Math.max(physical,name.length,meta.length,port.signalLabel?.length ?? 0);
-    for (const link of links?.get(port.id) ?? []) {
-      mapping = Math.max(mapping,(link.deviceName?.length ?? 0)+(link.signalLabel?.length ?? 0)+3,link.portName?.length ?? 0);
+function columnDemand(ports:Port[],links:Map<string,Mapping[]>|undefined,scale:number,header:string){
+  const mapMin=Math.ceil(header.length*5.5+16);
+  let physical=90,mapping=mapMin,mapped=false;
+  for(const port of ports){
+    const {name,meta}=physicalText(port);
+    const title=name.length+(port.modes?.length?7:0);
+    physical=Math.max(physical,24+5.7*scale*Math.max(title,meta.length)+
+      (port.modes?.length?18:0)+(port.notes?8:0));
+    for(const link of links?.get(port.id)??[]){
+      mapped=true;
+      const length=Math.max((link.deviceName?.length??0)+(link.signalLabel?.length??0)+3,link.portName?.length??0);
+      mapping=Math.max(mapping,16+Math.min(length,30)*5.5*scale);
     }
   }
-  return {physical:clamp(physical*5.5+30,90,230),mapping:clamp(mapping*5.5+24,85,280)};
+  return {physical:Math.min(219,physical),mapping:Math.min(166,mapping),mapMin,mapped};
 }
 
 export function patchLayout(device: Device): PatchLayout | undefined {
@@ -176,21 +181,21 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   const top = shown('top'), bottom = shown('bottom'), left = shown('left'), right = shown('right');
   const hasLeft = overall.left.length>0, hasRight = overall.right.length>0, both = hasLeft && hasRight;
   const columns: Column[] = compact ? [] : [...(hasLeft ? ['input','source'] as const : []),...(hasRight ? ['destination','output'] as const : [])];
-  const leftDemand = columnDemand(left,projection.mappings), rightDemand = columnDemand(right,projection.mappings);
-  const leftTotal = leftDemand.physical + leftDemand.mapping, rightTotal = rightDemand.physical + rightDemand.mapping;
-  const minWidth = Math.max(compact ? 180 : both ? 304 : 184, Math.max(top.length,bottom.length)*EDGE_MIN_WIDTH);
-  const base = compact ? 218 : device.hardware ? (both ? 548 : 326) : both ? 304 : 194;
-  const text = headingMetadata(device);
-  const longContent = Math.max(device.name.length-32,text.length-38,0)*3.25;
-  const wideCells = compact ? 0 : Math.max(leftTotal,rightTotal)-250;
-  const automatic = base + Math.min(210, Math.max(longContent,wideCells,0));
-  const width = Math.max(minWidth, device.nodeSize?.width ?? automatic);
-  const leftBank = both ? Math.round(width*clamp(leftTotal/(leftTotal+rightTotal),.40,.60)) : width;
-  const rightBank = both ? width-leftBank : width;
-  const tracksFor = (bank: number, demand: typeof leftDemand): [number,number] => {
-    const preferred = Math.round(bank*demand.physical/(demand.physical+demand.mapping));
-    const physical = clamp(preferred,68,bank-53);
-    return [physical,bank-physical];
+  const leftDemand=columnDemand(overall.left,projection.mappings,scale,'SOURCE');
+  const rightDemand=columnDemand(overall.right,projection.mappings,scale,'DESTINATION');
+  const leftTotal=leftDemand.physical+leftDemand.mapping,rightTotal=rightDemand.physical+rightDemand.mapping;
+  const minWidth=Math.max(compact?180:both?304:184,Math.max(top.length,bottom.length)*EDGE_MIN_WIDTH);
+  const text=headingMetadata(device);
+  const headingWidth=(compact?218:both?328:202)+Math.min(96,Math.max(device.name.length-32,text.length-38,0)*3.25);
+  const tableWidth=compact?0:clamp((hasLeft?leftTotal:0)+(hasRight?rightTotal:0),0,both?528:340);
+  const automatic=Math.ceil(Math.max(headingWidth,tableWidth)/8)*8;
+  const width=Math.max(minWidth,device.nodeSize?.width??automatic);
+  const leftBank=both?Math.round(clamp(width*leftTotal/(leftTotal+rightTotal),
+    Math.max(leftDemand.mapMin+70,width*.40),Math.min(width-rightDemand.mapMin-70,width*.60))):width;
+  const rightBank=both?width-leftBank:width;
+  const tracksFor=(bank:number,demand:typeof leftDemand):[number,number]=>{
+    const mapping=demand.mapped?clamp(Math.round(demand.mapping),demand.mapMin,Math.max(demand.mapMin,Math.round(bank*.46))):demand.mapMin;
+    return [bank-mapping,mapping];
   };
   const leftTracks = tracksFor(leftBank,leftDemand), rightTracks = tracksFor(rightBank,rightDemand);
   const tracks = compact ? [] : [...(hasLeft ? leftTracks : []),...(hasRight ? [...rightTracks].reverse() : [])];
