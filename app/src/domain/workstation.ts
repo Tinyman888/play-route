@@ -1,6 +1,8 @@
 import { audioProfiles, deckProfiles, manufacturerProfiles } from './manufacturers';
 import { type ComponentSnapshot, type HardwareProfile, socket, sockets, type Socket, type WorkstationConfig } from './hardware';
-import { boundedText, folded, id } from './model';
+import { operatingDeckSockets, type DeckMode } from './decklink-mode';
+import { reviseDevice } from './hardware';
+import { boundedText, folded, id, type Device, type Role } from './model';
 
 export const workstationRoles=['Production PC','vMix Main','vMix Backup','OBS PC','Observer PC','Graphics PC','CG Main','CG Backup','Replay PC','Streaming PC','Recording PC','LED Output PC','Audio PC','Control PC','Custom Workstation'];
 export const gpuOutputs:Record<string,string>={'HDMI':'hdmi','DisplayPort':'dp','USB-C display':'dp','DVI':'dvi','VGA':'vga'};
@@ -30,11 +32,11 @@ export function workstationProfile(config:WorkstationConfig, profileId='workstat
     if(!profile) throw new Error('Choose a supported DeckLink card for each slot.');
     const label=boundedText(card.label,22,'Capture card label');
     parts.push({id:card.id,label,model:profile.name,profileId:profile.id,version:profile.version,modes:card.modes});
-    for(const source of profile.sockets) {
-      const role=source.modes ? (card.modes[source.key]??'input') : source.role;
-      if (source.modes && !source.modes.includes(role)) throw new Error(label+' does not support that connector mode.');
-      ports.push({...source,key:card.id+':'+profile.id+':'+source.key,component:label,role,
-        side:role==='output'?'right':'left',group:label,label:label+' · '+source.label+(source.modes?(role==='input'?' IN':' OUT'):'')});
+    const planned=operatingDeckSockets(profile,card.deckMode??'independent',card.modes);
+    for(const source of planned) {
+      const role=source.role;
+      ports.push({...source,key:card.id+':'+profile.id+':'+source.key,component:label,group:label,
+        exclusive:source.exclusive?card.id+':'+source.exclusive:undefined,label:label+' · '+source.label+(source.modes?(role==='input'?' IN':' OUT'):'')});
     }
   }
   if(config.audio&&!audioProfiles.some(item=>item.id===config.audio?.profileId)) throw new Error('Choose a supported audio interface.');
@@ -56,6 +58,18 @@ export function workstationProfile(config:WorkstationConfig, profileId='workstat
   return {id:profileId, version, name, code, category:'Workstations', domain:'video', manufacturer:'User-configured', model:config.role, kind:'workstation',
     description:config.software?config.software+' workstation':undefined,designNotes:'Host interfaces are user-specified. PCIe lane, driver and optional paired modes require independent confirmation.',
     sockets:ports.map((port,order)=>({...port,order})),components:parts,workstation:structuredClone(config)};
+}
+export function configureDeckDevice(device:Device,groupId:string,mode:DeckMode,modes:Record<string,Role>):Device{
+  const profile=device.hardware?.profile;
+  if(!profile)throw new Error('The equipment profile is unavailable.');
+  if(profile.workstation){
+    if(!profile.workstation.cards.some(card=>card.id===groupId))throw new Error('The installed card is unavailable.');
+    const config={...profile.workstation,cards:profile.workstation.cards.map(card=>card.id===groupId?{...card,deckMode:mode,modes}:card)};
+    return reviseDevice(device,{...workstationProfile(config,profile.id,profile.version),presetDefaults:profile.presetDefaults});
+  }
+  const canonical=deckProfiles.find(item=>item.id===profile.id);
+  if(!canonical||groupId!=='standalone')throw new Error('This equipment is not a reviewed DeckLink card.');
+  return reviseDevice(device,{...profile,deckMode:mode,sockets:operatingDeckSockets(profile,mode,modes,'original')});
 }
 export function standaloneAudio(config:WorkstationConfig) {
   return config.audio?.style==='standalone'?manufacturerProfiles.find(item=>item.id===config.audio?.profileId):undefined;

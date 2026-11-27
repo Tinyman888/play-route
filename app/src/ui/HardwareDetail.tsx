@@ -19,7 +19,7 @@ export function HardwareDetail({ profile, close, place, copy, editing=false }: {
       <div className="profile-ports">
         {Array.from(new Set(profile.sockets.map(port=>port.group))).map(group=><details key={group} open><summary>{group} <span>{profile.sockets.filter(port=>port.group===group).length}</span></summary>
           {profile.sockets.filter(port=>port.group===group).map(port=><div className="profile-port" key={port.key}><strong>{port.label}</strong><span>{port.connector} · {port.informational?'Informational':port.role}</span>
-            {port.modes&&profile.kind!=='workstation'&&<select aria-label={'Mode for '+port.label} value={modes[port.key]??''} onChange={e=>setModes(old=>({...old,[port.key]:e.target.value as Role}))}>
+            {port.modes&&profile.kind!=='workstation'&&<select disabled={profile.deckMode==='paired'} aria-label={'Mode for '+port.label} value={modes[port.key]??''} onChange={e=>setModes(old=>({...old,[port.key]:e.target.value as Role}))}>
               {[...new Set([...(port.modes.includes('bidirectional')?[]:['bidirectional' as const]),...port.modes])].map(mode=><option key={mode} value={mode}>{mode==='bidirectional'&&!port.modes?.includes(mode)?'Unassigned':mode}</option>)}</select>}</div>)}
         </details>)}
       </div>

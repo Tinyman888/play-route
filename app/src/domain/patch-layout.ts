@@ -1,3 +1,4 @@
+import { deckGroups } from './decklink-mode';
 import { groupedPort } from './hardware';
 import type { Mapping } from './mapping';
 import { NODE_SIZE_LIMIT, type Device, type NodeSize, type Point, type Port, type Side, type Size } from './model';
@@ -71,9 +72,13 @@ function mappingHeight(links: Mapping[], width: number, scale:number) {
   }, 0);
 }
 
+function patchRowHeight(port:Port,widths:[number,number],projection:NonNullable<Device['projection']>){
+  const scale=projection.scale??1,links=projection.mappings?.get(port.id)??[];
+  const base=32+Math.max(0,(projection.counts.get(port.id)??0)-1)*27;
+  return Math.max(base,Math.ceil(physicalHeight(port,widths[0],scale)*1.1+2),Math.ceil(mappingHeight(links,widths[1],scale)*1.1)+4);
+}
 function sideRows(ports: Port[], widths: [number,number], projection: NonNullable<Device['projection']>, showGroups: boolean) {
   const rows: PatchRow[] = [];
-  const scale=projection.scale??1;
   let top = 0, previous = '';
   for (const port of ports) {
     const group = groupedPort(port);
@@ -83,13 +88,48 @@ function sideRows(ports: Port[], widths: [number,number], projection: NonNullabl
       top += height;
       previous = group;
     }
-    const links = projection.mappings?.get(port.id) ?? [];
-    const base = 32 + Math.max(0,(projection.counts.get(port.id) ?? 0)-1)*27;
-    const height = Math.max(base, Math.ceil(physicalHeight(port,widths[0],scale)*1.1+2), Math.ceil(mappingHeight(links,widths[1],scale)*1.1) + 4);
+    const height=patchRowHeight(port,widths,projection);
     rows.push({port,top,height});
     top += height;
   }
   return {rows,total:top};
+}
+
+function physicalCardRows(device:Device,left:Port[],right:Port[],leftWidths:[number,number],rightWidths:[number,number],showGroups:boolean){
+  const projection=device.projection!;
+  const sections=deckGroups(device).filter(group=>group.ordered&&group.ports.some(({port})=>port.modes?.length));
+  if(!sections.length)return;
+  const listed=new Set([...left,...right].map(port=>port.id));
+  if(!sections.some(group=>group.ports.some(({port})=>listed.has(port.id))))return;
+  const cardIds=new Set(sections.flatMap(group=>group.ports.map(({port})=>port.id)));
+  const first=Math.min(...sections.flatMap(group=>group.ports.map(({port})=>port.order)));
+  const generic=(ports:Port[],widths:[number,number],before:boolean)=>sideRows(ports.filter(port=>
+    !cardIds.has(port.id)&&(port.order<first)===before),widths,projection,showGroups);
+  const l=generic(left,leftWidths,true),r=generic(right,rightWidths,true);
+  let top=Math.max(l.total,r.total);
+  for(const group of sections){
+    const ports=group.ports.filter(({port})=>listed.has(port.id));
+    if(!ports.length)continue;
+    if(showGroups){
+      const name=group.label;
+      const height=Math.max(16,4+lineCount(name,Math.min(leftWidths[0]+leftWidths[1],rightWidths[0]+rightWidths[1])-18,6)*11);
+      if(left.length)l.rows.push({group:name,top,height});
+      if(right.length)r.rows.push({group:name,top,height});
+      top+=height;
+    }
+    for(const {port} of ports){
+      const dest=port.side==='right'?r:l;
+      const height=patchRowHeight(port,port.side==='right'?rightWidths:leftWidths,projection);
+      dest.rows.push({port,top,height});
+      top+=height;
+    }
+  }
+  const tail=(side:typeof l,remaining:typeof l)=>{
+    side.rows.push(...remaining.rows.map(row=>({...row,top:row.top+top})));
+    side.total=top+remaining.total;
+  };
+  tail(l,generic(left,leftWidths,false));tail(r,generic(right,rightWidths,false));
+  return {left:l,right:r};
 }
 
 function columnDemand(ports: Port[], links: Map<string,Mapping[]> | undefined) {
@@ -140,7 +180,9 @@ export function patchLayout(device: Device): PatchLayout | undefined {
   const tracks = compact ? [] : [...(hasLeft ? leftTracks : []),...(hasRight ? [...rightTracks].reverse() : [])];
   const banks = both ? [leftBank,rightBank] : [width];
   const groups = projection.mode==='full' && !!device.hardware;
-  const leftRows = sideRows(left,leftTracks,projection,groups), rightRows = sideRows(right,rightTracks,projection,groups);
+  const aligned=physicalCardRows(device,left,right,leftTracks,rightTracks,groups);
+  const leftRows=aligned?.left??sideRows(left,leftTracks,projection,groups);
+  const rightRows=aligned?.right??sideRows(right,rightTracks,projection,groups);
   const bankHeight = (ports: Port[]) => {
     if (!ports.length) return 0;
     const cell = width / ports.length;

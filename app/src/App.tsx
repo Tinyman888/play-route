@@ -12,15 +12,17 @@ import { isCopperSdi } from './domain/signal-format';
 import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
 import { independentCopy, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
-import { endLabel, inspectReconnect, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
-import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
+import { endLabel, inspectReconnect, planDeviceChange, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
+import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme, type Role } from './domain/model';
 import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
 import { deriveMapping, type Mapping } from './domain/mapping';
 import { defaultDisplayMode, projectPorts } from './domain/port-view';
 import type { DisplayMode } from './domain/hardware';
 import { PortNoteEditor } from './ui/AnnotationDialogs';
-import { standaloneAudio, workstationProfile } from './domain/workstation';
+import { configureDeckDevice, standaloneAudio, workstationProfile } from './domain/workstation';
 import { HardwareDetail } from './ui/HardwareDetail';
+import { deckGroups, type DeckMode } from './domain/decklink-mode';
+import { QuickPortConfig, type DeckConfigIntent } from './ui/QuickPortConfig';
 import { WorkstationBuilder } from './ui/WorkstationBuilder';
 import { WorkstationPreset } from './ui/WorkstationPreset';
 import { DeviceImpact } from './ui/DeviceImpact';
@@ -184,13 +186,14 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [chainPlacement,setChainPlacement]=useState<{value:Assist;option:ChainOption;length?:number;positions:Point[]}|null>(null);
   const [opticalDevice,setOpticalDevice]=useState<Device|null>(null);
   const [swap,setSwap]=useState<{ids:[string,string];end:CableEnd;pageId:string}|null>(null);
-  const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'}|null>(null);
+  const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'|'replace';expected?:number}|null>(null);
   const [editPreset,setEditPreset]=useState<HardwareProfile|null>(null);
   const [presetError,setPresetError]=useState('');
   const [editHardware,setEditHardware]=useState<Device|null>(null);
   const [builder,setBuilder]=useState<{initial?:HardwareProfile; editing?:boolean; importing?:boolean}|null>(null);
   const importEquipment=useRef<HTMLInputElement>(null);
-  const [impact,setImpact]=useState<{before:Device; device:Device}|null>(null);
+  const [impact,setImpact]=useState<{before:Device; device:Device;portReview?:{title:string;detail:string}}|null>(null);
+  const [deckConfig,setDeckConfig]=useState<DeckConfigIntent|null>(null);
   const [located,setLocated]=useState<Endpoint|null>(null);
   const [note,setNote]=useState<Endpoint|null>(null);
   const localPresentation=workspace.presentation?.[project.id];
@@ -244,7 +247,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setPicker(false);
     setChoice(null);
     setLocated(null);
-    setNote(null);
+    setNote(null);setDeckConfig(null);
     setDrawer(null);
     choosePage(project.id, target.id);
   }
@@ -457,7 +460,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const profile=device.hardware?.profile;
     if(!profile?.workstation)return;
     const ports=new Map(device.ports.map(port=>[port.key,port]));
-    setPreset({intent:'save',profile:{...profile,name:device.name,code:device.code,
+    const saved=personal.find(item=>item.id===profile.id&&item.kind==='workstation');
+    setPreset({intent:saved?'replace':'save',expected:saved?.version,profile:{...profile,name:device.name,code:device.code,
       workstation:{...profile.workstation,name:device.name,code:device.code},
       presetDefaults:{mode:layouts[device.id]??defaultDisplayMode(device),headerColor:device.headerColor,nodeSize:device.nodeSize},
       sockets:profile.sockets.map(port=>({...port,alias:ports.get(port.key)?.alias??port.alias}))}});
@@ -500,6 +504,51 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     requestAnimationFrame(()=>canvasApi.current?.focusDevice(found,port.id,!!cableId));
   }
   const locate=(link:Mapping)=>showEndpoint(link.other,link.cable.id);
+  function highlightPhysical(end:Endpoint){
+    if(!endpointPort(page,end))return;
+    select({kind:'device',id:end.deviceId});setLocated(end);
+  }
+  function openDeckConfig(intent:DeckConfigIntent){
+    if(viewer)return;
+    cancelAction();setMode('select');setDeckConfig(intent);
+  }
+  const deckDevice=deckConfig?page.devices.find(device=>device.id===deckConfig.deviceId):undefined;
+  const deckGroup=deckDevice?deckGroups(deckDevice).find(group=>group.id===deckConfig?.groupId):undefined;
+  function applyDeckConfig(intent:DeckConfigIntent,mode:DeckMode,modes:Record<string,Role>){
+    if(viewer)return;
+    const before=page.devices.find(device=>device.id===intent.deviceId);
+    const group=before&&deckGroups(before).find(value=>value.id===intent.groupId);
+    if(!before||!group)throw new Error('This card is no longer available.');
+    const updated=configureDeckDevice(before,group.id,mode,modes);
+    const changed=updated.ports.filter(port=>before.ports.find(previous=>previous.id===port.id)?.role!==port.role);
+    if(!changed.length&&group.mode===mode){setDeckConfig(null);return;}
+    const result=planDeviceChange(page,updated);
+    if(result.invalid.length){
+      setDeckConfig(null);
+      const record=changed.length===1?changed[0]:undefined;
+      const old=record&&before.ports.find(port=>port.id===record.id);
+      setImpact({before,device:updated,portReview:{title:record?'Change port direction?':'Review port configuration',
+        detail:record?group.model+' · '+old?.label+' · '+old?.role.toUpperCase()+' → '+record.role.toUpperCase():
+          group.model+' · '+changed.length+' directions updated. Review the affected connections.'}});
+    }else{
+      command({type:'edit-device',pageId:page.id,device:updated});
+      setDeckConfig(null);
+    }
+  }
+  function quickDirection(end:Endpoint){
+    if(viewer)return;
+    const before=page.devices.find(device=>device.id===end.deviceId);
+    if(!before)return;
+    const group=deckGroups(before).find(group=>group.ports.some(item=>item.port.id===end.portId));
+    const port=group?.ports.find(item=>item.port.id===end.portId);
+    if(!group||!port||!port.port.modes||group.mode==='paired')return;
+    const intent={deviceId:before.id,groupId:group.id,portId:end.portId};
+    if(port.port.role==='bidirectional'){openDeckConfig(intent);return;}
+    cancelAction();setMode('select');
+    const modes=Object.fromEntries(group.ports.flatMap(({key,port})=>port.modes&&port.role!=='bidirectional'?[[key,port.role]]:[]));
+    modes[port.key]=port.port.role==='input'?'output':'input';
+    try{applyDeckConfig(intent,'independent',modes);}catch(error){tellError(error);}
+  }
   function changeHardware(before:Device,next:HardwareProfile) {setImpact({before,device:reviseDevice(before,next)});}
   const latest=selection?.kind==='device'?page.devices.find(device=>device.id===selection.id)?.hardware:undefined;
   const available=latest&&personal.find(item=>item.id===latest.profileId&&item.version>latest.version);
@@ -653,7 +702,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
-          onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
+          onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
@@ -676,7 +725,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           saveFiberLength={(cableId,lengthMeters)=>{command({type:'set-fiber-length',pageId:page.id,cableId,lengthMeters});}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
-          savePreset={saveDevicePreset} configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
+          highlightPort={highlightPhysical} deckConfig={openDeckConfig} savePreset={saveDevicePreset} configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
           upgrade={available?device=>changeHardware(device,available):undefined} nextVersion={available?.version}/>
       </aside>
     </main>
@@ -752,7 +801,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         setBuildWorkstation(null);finishDrop({...stored,name:value.name});
       }:undefined} savePreset={value=>{setBuildWorkstation(null);setPendingDrop(null);setPreset({profile:value,intent:'save'});}}/>}
     {preset&&<WorkstationPreset {...preset} close={()=>setPreset(null)}
-      save={async(name,copy)=>{await persistPreset(preset.profile,name,preset.intent==='manage'&&!copy?preset.profile.version:null);}}
+      save={async(name,copy)=>{await persistPreset(preset.profile,name,!copy?(preset.intent==='manage'?preset.profile.version:preset.expected??null):null);}}
       remove={async()=>{await writeEquipment({id:preset.profile.id,expected:preset.profile.version});setPreset(null);notify('Workstation preset deleted.');}}
       edit={()=>{setPresetError('');setEditPreset(preset.profile);setPreset(null);}}/>}
     {editPreset&&<WorkstationBuilder initial={editPreset} editingPreset errorMessage={presetError} close={()=>setEditPreset(null)}
@@ -761,7 +810,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     {editHardware?.hardware&&<HardwareDetail key={editHardware.id} profile={editHardware.hardware.profile} editing close={()=>setEditHardware(null)} place={value=>{
       changeHardware(editHardware,value);setEditHardware(null);
     }}/>}
-    {impact&&<DeviceImpact before={impact.before} device={impact.device} page={page} close={()=>setImpact(null)} save={(remap,confirmedDisconnect)=>{
+    {deckConfig&&deckGroup&&<QuickPortConfig key={deckConfig.deviceId+'|'+deckConfig.groupId} group={deckGroup} intent={deckConfig} close={()=>setDeckConfig(null)} apply={(mode,modes)=>applyDeckConfig(deckConfig,mode,modes)}/>}
+    {impact&&<DeviceImpact portReview={impact.portReview} before={impact.before} device={impact.device} page={page} close={()=>setImpact(null)} save={(remap,confirmedDisconnect)=>{
       command({type:'edit-device',pageId:page.id,device:impact.device,remap,confirmedDisconnect});setImpact(null);
     }}/>}
     {rename && <RenameDialog title={project.title} onClose={() => setRename(false)} onSubmit={title => { command({ type: 'rename', title }); }}/>}

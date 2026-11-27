@@ -5,6 +5,7 @@ import { createWorkstation, gpuOutputs, newCapture, newGpu, workstationProfile, 
 import { socket, type HardwareProfile, type WorkstationConfig } from '../domain/hardware';
 import { id, type Role } from '../domain/model';
 import { Modal } from './primitives';
+import { canPairDeck, pairedRole } from '../domain/decklink-mode';
 import { deckInfo } from '../domain/decklink-catalog';
 import { equipmentMatches, searchWords } from '../domain/equipment-presentation';
 
@@ -83,9 +84,10 @@ export function WorkstationBuilder({ initial, close, submit, savePreset, saveAnd
           const update=(detail:Partial<typeof card>)=>patch({cards:config.cards.map((entry,j)=>j===i?{...entry,...detail}:entry)});
           return <div className="builder-item" key={card.id}>
             <div className="builder-grid"><label className="field">Card label<input value={card.label} onChange={e=>update({label:e.target.value})}/></label>
-              <label className="field">Capture card<select aria-label="Capture card" value={card.profileId} onChange={e=>update({profileId:e.target.value,modes:{}})}>{cardOptions.map(p=><option value={p.id} key={p.id}>{p.name}{deckInfo(p.id)?.status==='Legacy'?' · Legacy':''}</option>)}</select></label></div>
-            <div className="builder-counts">{profile?.sockets.filter(port=>port.modes).map(port=><label className="field" key={port.key}>{card.label} · {port.label}
-              <select value={card.modes[port.key]??'input'} onChange={e=>update({modes:{...card.modes,[port.key]:e.target.value as Role}})}>
+              <label className="field">Capture card<select aria-label="Capture card" value={card.profileId} onChange={e=>update({profileId:e.target.value,deckMode:undefined,modes:{}})}>{cardOptions.map(p=><option value={p.id} key={p.id}>{p.name}{deckInfo(p.id)?.status==='Legacy'?' · Legacy':''}</option>)}</select></label></div>
+            <div className="builder-counts">{profile&&canPairDeck(profile.id)&&<label className="field">Operating profile<select value={card.deckMode??'independent'} onChange={event=>update({deckMode:event.target.value==='paired'?'paired':'independent',modes:{}})}><option value="independent">Independent connectors</option><option value="paired">Paired full duplex</option></select></label>}
+              {profile?.sockets.filter(port=>port.modes).map(port=><label className="field" key={port.key}>{card.label} · {port.label}
+              <select disabled={card.deckMode==='paired'} value={card.deckMode==='paired'?pairedRole(port.key):card.modes[port.key]??'input'} onChange={e=>update({modes:{...card.modes,[port.key]:e.target.value as Role}})}>
                 {port.modes?.map(mode=><option value={mode} key={mode}>{mode==='input'?'Input':'Output'}</option>)}
               </select></label>)}
               <button type="button" className="icon-button danger" aria-label={'Remove '+card.label} onClick={()=>patch({cards:config.cards.filter((_,j)=>i!==j)})}><Trash2 size={16}/></button>

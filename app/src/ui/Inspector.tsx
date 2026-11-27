@@ -10,6 +10,8 @@ import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
 import { ColorEditor } from './ColorEditor';
 import { isCopperSdi, isFiberMedium, isVideoFormat, isVideoPort, portAcceptsFormat } from '../domain/signal-format';
 import { supportsOpticalModules } from '../domain/converter-profiles';
+import { deckGroups } from '../domain/decklink-mode';
+import { PhysicalPortMap, type DeckConfigIntent } from './QuickPortConfig';
 import type { RouteStatus } from '../domain/router';
 
 export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
@@ -42,12 +44,13 @@ type DeviceActions={
   editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
   saveCableLabel:(id:string,label:string)=>void; saveCableColor:(ids:string[],color?:string)=>void; resetSize:(deviceId:string)=>void;
   savePreset?:(device:Device)=>void;
+  deckConfig?:(intent:DeckConfigIntent)=>void; highlightPort?:(end:Endpoint)=>void;
   convertFiber:(cable:Cable)=>void; configureOptical:(device:Device)=>void;
   saveFormat:(endpoint:Endpoint,format?:VideoFormat)=>void; saveFiberLength:(id:string,length?:number)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
@@ -82,6 +85,8 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}
     {device.hardware?.provenance&&<div className="inspect-source"><a className="source-link" target="_blank" rel="noreferrer" href={device.hardware.provenance.url}>{device.hardware.kind==='manufacturer'?'Manufacturer documentation':'Profile reference'}</a></div>}
     <dl className="inspector-grid"><div><dt>INTERFACES USED</dt><dd>{active} / {device.ports.filter(port=>!port.informational).length}</dd></div><div><dt>PHYSICAL SOCKETS</dt><dd>{device.ports.filter(port=>!port.logical).length}</dd></div></dl>
+    {highlightPort&&<PhysicalPortMap groups={deckGroups(device)} deviceId={device.id} located={located} mapping={mapping}
+      highlight={highlightPort} locate={showEndpoint} configure={viewer?undefined:deckConfig}/>}
     {supportsOpticalModules(device.hardware?.profile)&&<section className="inspect-section">
       <h4>Optical module</h4><p>{device.hardware?.profile.opticalModule?'Optical SDI · LC single-mode':'Empty slot · configuration required'}</p>
       {!viewer&&<button className="button secondary" onClick={()=>configureOptical(device)}>Configure Optical Module</button>}

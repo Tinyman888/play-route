@@ -127,7 +127,7 @@ test('workstation preset persists, exports, duplicates, edits and survives delet
   await expect(cards(page)).toHaveCount(2);
   await button(inspector(page),'Save as preset').click();
   await dialog(page).getByLabel('Preset name').fill('From placed station');
-  await button(dialog(page),'Save preset').click();
+  await button(dialog(page),'Save as New Preset').click();
   await expect(button(page,'Inspect profile From placed station')).toBeVisible();
   await button(page,'Manage '+name).click();
   const {data,value}=await exportJson(page,button(dialog(page),'Export preset'));

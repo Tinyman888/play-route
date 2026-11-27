@@ -1,6 +1,7 @@
 import type { Device, Domain, NodeSize, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
 import { portAcceptsFormat } from './signal-format';
+import type { DeckMode } from './decklink-mode';
 import type { Mapping } from './mapping';
 
 export type Provenance = { publisher: string; url: string; panel?: string; section: string; reviewed: string; scope: 'reviewed-ports' | 'documented' | 'user-created' };
@@ -12,12 +13,13 @@ export type HardwareProfile = {
   kind: 'manufacturer' | 'custom' | 'workstation' | 'software'; sockets: Socket[]; provenance?: Provenance;
   host?: string; designNotes?: string; components?: ComponentSnapshot[]; workstation?: WorkstationConfig; internalLinks?: { fromKey: string; toKey: string; kind: 'fixed' | 'assignable' }[];
   opticalModule?:string;
+  deckMode?:DeckMode;
   rules?:PortRule[];
   presetDefaults?:{mode?:DisplayMode;headerColor?:string;nodeSize?:NodeSize};
 };
 export type ComponentSnapshot = { id: string; label: string; model: string; profileId?: string; version?: number; modes?: Record<string, Role> };
 export type Gpu = { id: string; label: string; model: string; outputs: Record<string, number> };
-export type Card = { id: string; label: string; profileId: string; modes: Record<string, Role> };
+export type Card = { id: string; label: string; profileId: string; modes: Record<string, Role>; deckMode?:DeckMode };
 export type WorkstationConfig = {
   name: string; code: string; role: string; software: string; gpus: Gpu[]; cards: Card[];
   audio: { id: string; profileId: string; style: 'integrated' | 'standalone' } | null;

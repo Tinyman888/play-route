@@ -5,6 +5,7 @@ import { configureOptical, opticalModules, supportsOpticalModules } from './conv
 import { isVideoFormat, portAcceptsFormat } from './signal-format';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
+import { canPairDeck, operatingDeckSockets } from './decklink-mode';
 import type { Domain } from './model';
 import fixture from './multicamera.fixture.json';
 
@@ -87,12 +88,14 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
   }
   const catalogProfile=manufacturerProfiles.find(item=>item.id===profile.id && item.version===profile.version);
   const module=opticalModules.find(item=>item.id===raw.opticalModule);
-  const trusted=catalogProfile&&module&&supportsOpticalModules(catalogProfile)?configureOptical(catalogProfile,module.id):catalogProfile;
+  let trusted=catalogProfile&&module&&supportsOpticalModules(catalogProfile)?configureOptical(catalogProfile,module.id):catalogProfile;
+  if(trusted&&raw.deckMode==='paired'&&canPairDeck(trusted.id))trusted={...trusted,deckMode:'paired',sockets:operatingDeckSockets(trusted,'paired',{})};
+  else if(trusted&&raw.deckMode==='independent'&&trusted.id.startsWith('decklink-'))trusted={...trusted,deckMode:'independent'};
   if(kind==='manufacturer') {
     const physical = (port:Socket)=>[port.key,port.label,port.connector,port.capabilities,port.informational===true,port.logical===true,port.exclusive??null,port.capacity];
     if(trusted&&sockets.length===trusted.sockets.length&&sockets.every((port,index)=>{
       const expected=trusted.sockets[index]!;
-      return JSON.stringify(physical(port))===JSON.stringify(physical(expected))&&(port.role===expected.role||expected.modes?.includes(port.role));
+      return JSON.stringify(physical(port))===JSON.stringify(physical(expected))&&(port.role===expected.role||trusted.deckMode!=='paired'&&expected.modes?.includes(port.role));
     })) return { ...trusted, code:profile.code, sockets:trusted.sockets.map((expected,index)=>({...expected,role:sockets[index]!.role,side:sockets[index]!.side})) };
     profile.kind='custom';
   }
@@ -134,8 +137,12 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
         const row=object(value);
         const entries=Object.entries(object(row.modes));
         if(entries.length>64) throw new Error('Too many socket modes.');
-        return {id:identifier(row.id),label:text(row.label,22,'Card label'),profileId:identifier(row.profileId),
-          modes:Object.fromEntries(entries.map(([key,mode])=>[identifier(key),enumValue<Role>(mode,['input','output','bidirectional'],'card mode')]))};
+        const profileId=identifier(row.profileId);
+        const deckMode=row.deckMode==='paired'&&canPairDeck(profileId)?'paired' as const:row.deckMode==='independent'?'independent' as const:undefined;
+        const modes=Object.fromEntries(entries.map(([key,mode])=>[identifier(key),enumValue<Role>(mode,['input','output','bidirectional'],'card mode')]));
+        const canonical=manufacturerProfiles.find(item=>item.id===profileId);
+        if(deckMode==='paired'&&canonical)operatingDeckSockets(canonical,deckMode,modes);
+        return {id:identifier(row.id),label:text(row.label,22,'Card label'),profileId,deckMode,modes};
       }),
       audio:cg?{id:identifier(cg.id),profileId:identifier(cg.profileId),style:enumValue<'standalone'|'integrated'>(cg.style,['standalone','integrated'],'audio placement')}:null,
       ethernet:integer(w.ethernet,0,24,'Ethernet count'),usbA:integer(w.usbA,0,24,'USB-A count'),usbC:integer(w.usbC,0,24,'USB-C count'),power:integer(w.power,0,24,'power count'),

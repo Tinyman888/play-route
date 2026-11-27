@@ -815,3 +815,17 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .wire-media { --signal:#db982d; }
 .conversion-placement-ghost { position:absolute; pointer-events:none; border:2px dashed var(--accent); border-radius:8px; background:var(--panel); opacity:.65; display:grid; place-items:center; text-align:center; padding:10px; }
 .conversion-placement-ghost[data-clear="false"] { border-color:var(--danger); }
+.patch-direction { display:inline-flex; border:1px solid var(--rule); border-radius:4px; font-size:9px; color:var(--accent-text); padding:1px 4px; margin-inline-start:4px; vertical-align:middle; }
+.patch-direction:disabled { color:var(--muted); }
+.canvas-stage[data-inline-ports=false] :is(.patch-direction,.patch-quick-config) { display:none; }
+.patch-quick-config { pointer-events:auto; display:inline-flex; margin-inline-start:4px; vertical-align:middle; color:var(--accent-text); }
+.deck-config-inventory { display:grid; gap:5px; max-height:260px; overflow:auto; }
+.deck-config-inventory .profile-port { display:grid; grid-template-columns:minmax(0,1fr) minmax(70px,auto); gap:4px; align-items:center; }
+.deck-config-inventory .profile-port strong { grid-column:1; }
+.deck-config-inventory .profile-port select { grid-column:2; grid-row:1 / span 2; }
+.physical-port-map summary { cursor:pointer; font-weight:650; margin-bottom:6px; }
+.deck-map-group { display:grid; gap:4px; padding:6px 0; }
+.deck-map-heading,.deck-map-row { display:flex; align-items:center; justify-content:space-between; min-width:0; }
+.deck-map-group small { color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.deck-map-port { display:grid; gap:3px; flex:1; text-align:left; padding:6px; border:1px solid var(--rule); border-radius:5px; min-width:0; }
+.deck-map-port[aria-pressed=true] { border-color:var(--accent); }

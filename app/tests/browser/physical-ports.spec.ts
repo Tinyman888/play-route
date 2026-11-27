@@ -1,0 +1,72 @@
+import { expect,test,type Page as BrowserPage } from '@playwright/test';
+import { createWorkstation,newCapture,workstationProfile } from '../../src/domain/workstation';
+import { instantiate } from '../../src/domain/hardware';
+import { catalog,newDevice } from '../../src/domain/catalog';
+import { newProject } from '../../src/domain/model';
+import { deckGroups } from '../../src/domain/decklink-mode';
+
+const b=(page:BrowserPage,name:string)=>page.getByRole('button',{name,exact:true});
+const stage=(page:BrowserPage)=>page.locator('.canvas-stage');
+async function fixture(page:BrowserPage){
+  const config=createWorkstation('CG Main');
+  config.cards=[{...newCapture(),modes:{'sdi-1':'output'}},newCapture(2)];
+  const dev=instantiate(workstationProfile(config),{x:80,y:60},[]);
+  dev.defaultMode='full';
+  const monitor=newDevice(catalog.find(template=>template.id==='monitor')!,{x:735,y:160},[]);
+  const project=newProject();
+  const card=deckGroups(dev)[0]!,out=card.ports[1]!.port;
+  out.signalLabel='CG Fill';out.notes='Physical bracket test';
+  project.pages[0]!.devices.push(dev,monitor);
+  project.pages[0]!.cables.push({id:'physical-line',from:{deviceId:dev.id,portId:out.id},to:{deviceId:monitor.id,portId:monitor.ports[0]!.id},signal:'sdi3g',label:'CG FILL',color:'#f29abc'});
+  await page.goto('/');
+  await page.getByLabel('Import project file').setInputFiles({name:'physical.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await expect(stage(page)).toHaveAttribute('data-camera','idle');
+  await b(page,'Inspect CG Main CG').press('Enter');
+  await page.locator('.physical-port-map summary').click();
+  return {dev,card,out,second:deckGroups(dev)[1]!};
+}
+test('inline direction review keeps the connected cable until confirmed and Undo restores it',async({page})=>{
+  const {out,card}=await fixture(page);
+  const map=page.locator('.physical-port-map').getByRole('region',{name:card.label,exact:true});
+  await expect(map).toContainText('Software channel 3');
+  await expect(map).toContainText('In use');
+  const initial=(await stage(page).getAttribute('data-view-x'));
+  await map.getByRole('button',{name:/SDI 01 OUT.*Software channel 1/}).click();
+  await expect(stage(page)).toHaveAttribute('data-view-x',initial!);
+  await b(page,'Reset zoom to 100%').click();
+  await expect(stage(page)).toHaveAttribute('data-inline-ports','true');
+  const first=()=>b(page,'Change direction for CG · DeckLink 1 · SDI 01 OUT');
+  await first().press('Enter');
+  const review=page.getByRole('dialog',{name:'Change port direction?',exact:true});
+  await expect(review).toContainText('CG Main · DeckLink 1 · SDI 01 OUT');
+  await expect(review.getByRole('button',{name:'Disconnect & Change'})).toBeDisabled();
+  await review.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
+  await first().press('Enter');
+  await review.getByRole('checkbox',{name:'Disconnect 1 affected cable'}).check();
+  await review.getByRole('button',{name:'Disconnect & Change'}).click();
+  await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(0);
+  await expect(page.locator('[data-patch-port="'+out.id+'"]')).toContainText('CG Fill');
+  await b(page,'Undo').click();
+  await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
+  await b(page,'Redo').click();
+  await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(0);
+});
+
+test('a quick paired change applies to one installed card and preserves its physical row IDs',async({page})=>{
+  const {second}=await fixture(page);
+  const ids=second.ports.map(({port})=>port.id);
+  const map=page.locator('.physical-port-map').getByRole('region',{name:second.label,exact:true});
+  await map.getByRole('button',{name:'Configure ports for '+second.label}).click();
+  const dialog=page.getByRole('dialog',{name:'Quick Port Configuration'});
+  await dialog.getByLabel('Operating profile').selectOption('paired');
+  await expect(dialog).toContainText('shares one software channel');
+  await dialog.getByRole('button',{name:'Apply port configuration'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(map).toContainText('Software channel 1');
+  await expect(map).toContainText('DeckLink 2 · SDI 02 OUT');
+  for(const id of ids)await expect(page.locator('[data-patch-port="'+id+'"]')).toHaveCount(1);
+  await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
+  await b(page,'Undo').click();
+  await expect(map).toContainText('DeckLink 2 · SDI 02 IN');
+});
