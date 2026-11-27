@@ -40,6 +40,7 @@ import { useMotion } from './motion';
 import { Settings } from './ui/Settings';
 import { EditorMenu as ContextMenu } from './ui/EditorMenu';
 import { ReconnectPicker } from './ui/ReconnectPicker';
+import { connectionAdaptations } from './domain/passive-adapters';
 import { fontScale, usePreferences } from './preferences';
 
 const identity = productConfig.identity;
@@ -200,6 +201,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const showCableLabels=localPresentation?.cableLabels??project.presentation?.cableLabels??true;
   const preferences=usePreferences(state=>state.values);
   const scale=fontScale[preferences.fontSize];
+  const adaptations=useMemo(()=>preferences.showAdapters?connectionAdaptations(page.devices,page.cables):undefined,
+    [preferences.showAdapters,page.devices,page.cables]);
   const mapping=useMemo(()=>deriveMapping(page),[page]);
   const activeCable=reconnect?.pageId===page.id?page.cables.find(item=>item.id===reconnect.id):undefined;
   const targetState=useMemo(()=>connectionTargets(page,source,activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined),
@@ -700,7 +703,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         </div>
         <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
-          cableLabels={showCableLabels} showAdapters={preferences.showAdapters} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
+          cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}

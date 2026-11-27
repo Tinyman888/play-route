@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, Check, ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { catalog, type Template } from '../domain/catalog';
 import { type Device } from '../domain/model';
@@ -31,14 +31,15 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   const [recent,setRecent]=useState<string[]>(()=>readKeys('play-route.hardware-recent'));
   function record(key:string,values:string[]) { try { localStorage.setItem(key,JSON.stringify(values)); } catch {} }
   function readKeys(key:string) { try { const items=JSON.parse(localStorage.getItem(key)??'[]'); return Array.isArray(items)?items.filter(value=>typeof value==='string'):[]; } catch {return [];} }
-  const q = searchWords(query);
+  const q=useMemo(()=>searchWords(query),[query]);
   const matchesName=(value:string)=>q.every(word=>searchWords(value).some(term=>term.includes(word)));
   const templates = catalog.filter(template =>matchesName(template.name+' '+template.category+' '+template.ports.map(port=>port.label).join(' ')));
   const placed = devices.filter(device => matchesName(device.name+' '+device.code));
-  const matches=(profile:HardwareProfile)=> (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&
-    equipmentMatches(profile,q);
-  const pool=shelf==='hardware'?manufacturerProfiles:shelf==='personal'?personal.filter(profile=>profile.kind!=='workstation'):personal.filter(profile=>profile.kind==='workstation');
-  const profiles=(shelf==='media'?[]:pool).filter(profile=>matches(profile)&&(catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id)));
+  const pool=useMemo(()=>shelf==='hardware'?manufacturerProfiles:personal.filter(profile=>
+    shelf==='personal'?profile.kind!=='workstation':profile.kind==='workstation'),[shelf,personal]);
+  const profiles=useMemo(()=>shelf==='media'?[]:pool.filter(profile=>
+    (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&equipmentMatches(profile,q)&&
+    (catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id))),[shelf,pool,maker,category,q,catalogView,favorites,recent]);
   return <div className="equipment-panel">
     <header className="panel-heading equipment-heading"><h2><Box size={17}/> Equipment Library</h2><button onClick={close} className="icon-button drawer-close" aria-label="Close equipment"><X size={18}/></button></header>
     <div className="panel-tabs" aria-label="Equipment sections">

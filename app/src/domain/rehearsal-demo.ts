@@ -1,3 +1,4 @@
+import { hardwareWorkshop } from './hardware-demo';
 import { conversionWorkshop } from './conversion-demo';
 import { esportsDemo } from './esports-demo';
 import { catalog, newDevice } from './catalog';
@@ -45,5 +46,5 @@ export function rehearsalDemo(){
   palette.forEach(([color,pageId,cableIds])=>{
       project=applyCommand(project,{type:'color-cables',pageId,color,cableIds});
     });
-  return {...conversionWorkshop(project),revision:0};
+  return {...hardwareWorkshop(conversionWorkshop(project)),revision:0};
 }

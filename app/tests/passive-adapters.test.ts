@@ -3,7 +3,7 @@ import { applyCommand, validateLink, withoutCables } from '../src/domain/command
 import { assessConversion, assessFiber, planChain } from '../src/domain/conversion';
 import { deckBreakoutProfile } from '../src/domain/decklink-breakout';
 import { instantiate } from '../src/domain/hardware';
-import { newProject, type Cable, type Device, type Port } from '../src/domain/model';
+import { endpointPort, newProject, type Cable, type Device, type Port } from '../src/domain/model';
 import { manufacturerProfiles } from '../src/domain/manufacturers';
 import { connectorName, plannedAdaptation } from '../src/domain/passive-adapters';
 import { decodeProject } from '../src/domain/portable';
@@ -89,4 +89,27 @@ it('reconstructs adaptation after export and exposes only installed breakout soc
   const [standalone,pc]=decodeProject(JSON.parse(JSON.stringify(project))).pages[0]!.devices;
   expect(standalone?.hardware?.profile).toMatchObject({kind:'manufacturer',deckBreakout:'sdi'});
   expect(pc?.hardware?.workstation?.cards.map(card=>card.deckBreakout)).toEqual(['hdmi','sdi']);
+});
+
+it('recalculates requirements on source reconnection and both swaps without replacing cable data',()=>{
+  const a=bench();
+  const b=bench('BNC','DIN 1.0/2.3');
+  const [otherOut,otherIn]=b.page.devices.map(device=>({...device,id:'second-'+device.id,code:'SECOND-'+device.code}));
+  a.page.devices.push(otherOut!,otherIn!);
+  const second={...b.cable,id:'second',from:{...b.cable.from,deviceId:otherOut!.id},to:{...b.cable.to,deviceId:otherIn!.id}};
+  const spare={...otherOut!,id:'spare',code:'SPARE'};
+  a.page.devices.push(spare);
+  a.page.cables.push(a.cable,second);
+  const markers=(page:typeof a.page)=>page.cables.map(cable=>plannedAdaptation(endpointPort(page,cable.from),
+    endpointPort(page,cable.to),cable.signal,'1080p60')?.label);
+  expect(markers(a.page)).toEqual(['DIN → BNC','BNC → DIN']);
+  for(const end of ['from','to'] as const){
+    const result=applyCommand(a.project,{type:'swap-cables',pageId:a.page.id,ids:['original','second'],end}).pages[0]!;
+    expect(markers(result)).toEqual([undefined,undefined]);
+    expect(result.cables.map(({id,label,color})=>({id,label,color}))).toEqual(a.page.cables.map(({id,label,color})=>({id,label,color})));
+  }
+  const changed=applyCommand(a.project,{type:'reconnect',pageId:a.page.id,cableId:a.cable.id,end:'from',
+    target:{deviceId:spare.id,portId:spare.ports[0]!.id}}).pages[0]!;
+  expect(markers(changed)).toEqual([undefined,'BNC → DIN']);
+  expect(markers(a.page)).toEqual(['DIN → BNC','BNC → DIN']);
 });

@@ -31,3 +31,26 @@ it('builds independently keyed duplicate cards and round-trips their ports',()=>
   expect(reread.ports.filter(port=>port.key?.endsWith(':sdi-1')).map(port=>port.role)).toEqual(['input','output']);
   expect(reread.ports.filter(port=>port.connector==='RJ45')).toHaveLength(3);
 });
+
+it('locks physical families and fixed or configurable roles for the covered hardware',()=>{
+  const cases=[
+    ['decklink-duo-2','BNC','bidirectional',4],
+    ['decklink-duo-2-mini','Mini-DIN SDI','bidirectional',4],
+    ['decklink-quad-2','Mini-DIN SDI','bidirectional',8],
+    ['decklink-quad-hdmi-recorder','HDMI','input',4],
+    ['decklink-mini-recorder-hd','HDMI','input',1],
+    ['decklink-mini-monitor-hd','HDMI','output',1],
+    ['decklink-mini-recorder-4k','BNC','input',1],
+    ['decklink-8k-pro-mini','Micro BNC','bidirectional',4],
+    ['decklink-ip-hd','RJ45','bidirectional',1],
+  ] as const;
+  for(const [id,connector,role,count] of cases){
+    const profile=deckProfiles.find(item=>item.id===id)!;
+    const ports=profile.sockets.filter(port=>port.connector===connector&&port.role===role&&!port.informational);
+    expect(ports,id).toHaveLength(count);
+    if(role==='bidirectional'&&connector!=='RJ45')expect(ports.every(port=>port.modes?.length===2)).toBe(true);
+    else expect(ports.every(port=>!port.modes)).toBe(true);
+  }
+  const studio=deckProfiles.find(item=>item.id==='decklink-studio-2')!;
+  expect(studio.sockets.find(port=>port.key==='breakout')).toMatchObject({informational:true,capabilities:[]});
+});

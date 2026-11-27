@@ -27,7 +27,16 @@ const specialConverters:Record<string,[string,string]> = {
   'av-sc1120':['SDI to HDMI Scaling Converter','converter'],
   'sd2080':['SDI / HDMI Distribution Converter','converter'],
 };
+const presentations=new WeakMap<HardwareProfile,Presentation>();
 export function equipmentPresentation(profile:HardwareProfile):Presentation {
+  const cached=presentations.get(profile);
+  if(cached)return cached;
+  const value=describeEquipment(profile);
+  presentations.set(profile,value);
+  return value;
+}
+
+function describeEquipment(profile:HardwareProfile):Presentation {
   const amount=profile.sockets.length+' '+(profile.sockets.length===1?'connector':'connectors');
   if(profile.kind!=='manufacturer')return {title:profile.name,subtitle:profile.manufacturer||profile.category,detail:amount,categoryIcon:profile.category,keywords:[]};
 

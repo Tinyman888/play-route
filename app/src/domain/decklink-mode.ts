@@ -36,11 +36,13 @@ export function operatingDeckSockets(profile:HardwareProfile,mode:DeckMode,modes
 }
 
 const groupCache=new WeakMap<Device['ports'],DeckGroup[]>();
+const noGroups:DeckGroup[]=[];
 
 export function deckGroups(device:Device):DeckGroup[]{
+  const profile=device.hardware?.profile;
+  if(!profile?.workstation&&!(profile?.kind==='manufacturer'&&profile.id.startsWith('decklink-')))return noGroups;
   const cached=groupCache.get(device.ports);
   if(cached)return cached;
-  const profile=device.hardware?.profile;
   const groups:DeckGroup[]=[];
   function add(id:string,profileId:string,label:string,mode:DeckMode){
     const meta=deckInfo(profileId);

@@ -61,15 +61,18 @@ export function PhysicalPortMap({groups,deviceId,located,mapping,highlight,locat
         {configure&&group.ports.some(({port})=>port.modes?.length)&&<button type="button" className="icon-button" title="Quick Port Configuration"
           aria-label={'Configure ports for '+group.label} onClick={()=>configure({deviceId,groupId:group.id})}><Settings2 size={15}/></button>}</div>
       {group.label!==group.model&&<small>{group.label}</small>}
-      <small>{group.ordered?'Bracket order · referenced orientation':'Connector inventory · bracket orientation unverified'}</small>
+      <small>{group.ordered?(group.ports[0]?.key.startsWith('ref')?'Bracket order · reference end to SDI end':'Bracket order · listed in panel direction'):'Connector inventory · bracket orientation unverified'}</small>
       {group.ports.map(({port,position,logical})=>{
         const end={deviceId,portId:port.id},links=mapping.get(endpointKey(end))??[];
+        const active=located?.deviceId===deviceId&&located.portId===port.id;
         return <div className="deck-map-row" key={port.id}>
-          <button className="deck-map-port" type="button" aria-pressed={located?.deviceId===deviceId&&located.portId===port.id} onClick={()=>highlight(end)}>
+          <button className="deck-map-port" type="button" aria-pressed={active} onClick={()=>highlight(end)}>
             <b>{position} · {port.label}</b>
             <small>{port.connector} · {port.informational?'Reference':directionName(port.role)} · {port.informational?'Informational':links.length?'In use':'Available'}</small>
             {logical!==undefined&&<small>Software channel {logical}</small>}
             {port.alias&&<small>Alias · {port.alias}</small>}
+            {active&&port.signalLabel&&<small>Signal Label · {port.signalLabel}</small>}
+            {active&&links.length>0&&<small>{links[0]!.direction} · {links[0]!.label}{links.length>1?' · +'+(links.length-1):''}</small>}
           </button>
           <button className="icon-button" type="button" aria-label={'Locate physical '+port.label} title="Locate physical port" onClick={()=>locate(end)}><LocateFixed size={14}/></button>
         </div>;

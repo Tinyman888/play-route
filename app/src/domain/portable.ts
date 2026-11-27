@@ -58,7 +58,7 @@ function extras(p:Record<string,unknown>) {
   for(const [key,max] of [['key',150],['group',60],['alias',60],['function',100],['component',60],['source',1000],['exclusive',160],['technical',240],['compatibility',60]] as const) {
     if(typeof p[key]==='string' && p[key]) extra[key]=text(p[key],max,key);
   }
-  if(p.informational===true) extra.informational=true;
+  if(typeof p.informational==='boolean') extra.informational=p.informational;
   if(p.logical===true) extra.logical=true;
   if(Array.isArray(p.modes)) extra.modes=p.modes.slice(0,3).map(value=>enumValue<Role>(value,['input','output','bidirectional'],'socket mode'));
   return extra;

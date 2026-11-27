@@ -1,7 +1,6 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Box, Focus, Link2, Maximize, Maximize2, Minus, MoveHorizontal, Plus, Route, X } from 'lucide-react';
 import { deviceDomain, type Template } from '../domain/catalog';
-import { mayNeedPassiveAdapter, plannedAdaptation } from '../domain/passive-adapters';
 import { boundedView, deviceSize, normals, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
 import { defaultView, domains, endpointPort, type Cable, type Device, type Domain, type Endpoint, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
 import { endLabel,validateLink,type CableEnd } from '../domain/commands';
@@ -32,7 +31,7 @@ type Props = PortAnnotationActions&{
   placementGhost?:Size&{valid:(point:Point)=>boolean};
   page: Page; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
-  mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; showAdapters?:boolean; onCableLabels?:(value:boolean)=>void;
+  mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; adaptations?:ReadonlyMap<string,string>; onCableLabels?:(value:boolean)=>void;
   shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
   onMove: (deviceId: string, at: Point) => void; onResize?: (deviceId: string, size: NodeSize) => void; onPlace: (templateId: string, at: Point) => void;
   onDropEquipment?:(templateId:string, at:Point)=>void; onDuplicate?:(deviceId:string,at:Point)=>void; onNodeMenu?:(event:ContextEvent,id?:string)=>void;
@@ -142,7 +141,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains, placementGhost,
-  onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,showAdapters=true,onCableLabels,
+  onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
   const actions=useRef({onSelection,onPort,onLocate,onLabel,onNotes,onDirection,onDeckConfig,onNodeMenu,onCableMenu,selection});
@@ -550,29 +549,21 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       return [{id:wire.cable.id,title,text,width,at}];
     });
   },[cableLabels,wires,shownDomains,devices]);
-  const adaptations=useMemo(()=>{
-    const result=new Map<string,string>();
-    if(!showAdapters||!page.devices.some(device=>device.ports.some(port=>mayNeedPassiveAdapter(port.connector))))return result;
-    const byId=new Map(page.devices.map(device=>[device.id,device]));
-    for(const {id,from,to,signal} of page.cables){
-      const a=byId.get(from.deviceId)?.ports.find(port=>port.id===from.portId);
-      const b=byId.get(to.deviceId)?.ports.find(port=>port.id===to.portId);
-      const adapter=plannedAdaptation(a,b,signal,a?.format??b?.format);
-      if(adapter)result.set(id,adapter.label);
-    }
-    return result;
-  },[page.devices,page.cables,showAdapters]);
-  const adapterScale=view.zoom<.3?0:view.zoom<.78?1:2;
+  const adapterScale=view.zoom<.3?0:view.zoom<.74?1:2;
   const adapterMarkers=useMemo(()=>{
-    if(!adapterScale||!adaptations.size)return [];
+    if(!adapterScale||!adaptations?.size)return [];
     const boxes=devices.map(device=>({...device.at,...deviceSize(device)}));
     for(const {at,width} of captions)boxes.push({x:at.x-width/2,y:at.y-8,width,height:16});
     return wires.flatMap(wire=>{
       const {id,signal}=wire.cable,title=adaptations.get(id);
       if(!title||wire.route?.state!=='routed'||!shownDomains.has(signals[signal]?.domain??'video'))return [];
+      const endpointClearance=56;
+      const clear=[...boxes,...[wire.points[0]!,wire.points.at(-1)!].map(point=>({
+        x:point.x-endpointClearance,y:point.y-endpointClearance,width:endpointClearance*2,height:endpointClearance*2,
+      }))];
       const fullWidth=title.length*6.5+13;
-      const full=adapterScale===2?labelPosition(wire.points,fullWidth,boxes):undefined;
-      const width=full?fullWidth:22,at=full??labelPosition(wire.points,width,boxes);
+      const full=adapterScale===2?labelPosition(wire.points,fullWidth,clear):undefined;
+      const width=full?fullWidth:22,at=full??labelPosition(wire.points,width,clear);
       if(!at)return [];
       boxes.push({x:at.x-width/2,y:at.y-8,width,height:16});
       return [{id,title,text:full?title:'↔',at,width}];
@@ -671,7 +662,10 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={3}/>
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
-          {adapterMarkers.map(({id,title,text,width,at})=><g key={'adapter-'+id} data-adapter-indicator={id} aria-label={'Passive adaptation · '+title}
+          {adapterMarkers.filter(({at})=>{
+            const x=at.x*view.zoom+view.x,y=at.y*view.zoom+view.y;
+            return x>-140&&x<size.width+140&&y>-32&&y<size.height+32;
+          }).map(({id,title,text,width,at})=><g key={'adapter-'+id} data-adapter-indicator={id} aria-label={'Passive adaptation · '+title}
             className={'wire-caption wire-adapter'+(settings.focus&&selection&&!related.cables.has(id)?' scene-dim':'')} transform={`translate(${at.x} ${at.y})`}>
             <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={5}/>
             <text y={3.6} textAnchor="middle">{text}</text>

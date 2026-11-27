@@ -11,7 +11,7 @@ const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrad
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
 if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
-const master=['M3.1','M3.1.1','M3.1.2'].includes(release);
+const master=['M3.1','M3.1.1','M3.1.2','M3.1.3'].includes(release);
 const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
 const routeReadout=page=>stage(page).evaluate(canvas=>({
   computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
@@ -229,8 +229,43 @@ async function extras(browser) {
   return {hardwareSample,annotateMs,preview80PortsMs:previewMs,connectMs,connectAndSaveMs};
 }
 
+async function repeatedDrag(browser,rounds){
+  const cases=[['M3.1.2',baseline],['M3.1.3',url]],opened=[];
+  try{
+    for(const [version,address] of cases){
+      const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+      const page=await context.newPage();
+      await page.goto(address);
+      await page.getByLabel('Import project file').setInputFiles({
+        name:'drag-workload.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(makeFixture(200,'dense'))),
+      });
+      await stage(page).waitFor();
+      await page.waitForFunction(()=>document.querySelector('.canvas-stage')?.dataset.camera==='idle');
+      opened.push({version,address,context,page,observations:[]});
+    }
+    for(let repeat=0;repeat<=rounds;repeat++)for(const run of opened){
+      await run.page.bringToFront();
+      const observation=await onPaint(run.page,'drag');
+      if(repeat>0)run.observations.push(observation);
+    }
+    return {browser:browser.version(),size:200,cables:400,
+      method:'Interleaved browser contexts. One warmup and repeated 20-frame controlled node drags per build, same lane workload.',
+      results:opened.map(({version,address,observations})=>{
+        const sorted=observations.map(row=>row.p95Ms).sort((a,b)=>a-b);
+        return {version,address,observations,medianOfP95Ms:sorted[Math.floor(sorted.length/2)]};
+      })};
+  }finally{await Promise.all(opened.map(({context})=>context.close()));}
+}
+
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
+  const repeatDrag=Number(process.env.PLAY_ROUTE_BENCH_REPEAT_DRAG);
+  if(repeatDrag>0){
+    const result=await repeatedDrag(browser,repeatDrag);
+    await mkdir(resolve(destination,'..'),{recursive:true});
+    await writeFile(destination,JSON.stringify(result,null,2));
+    console.log(JSON.stringify(result));
+  }else{
   const results=[];
   for(const [size,density] of workloads) {
     const row=await one(browser,url,release,size,density);
@@ -240,6 +275,7 @@ try {
   const result={date:new Date().toISOString(),release,layout:lanes?'separated rack lanes':'legacy compact grid',browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures from the same pointer origin. Multi-selection issues up to 50 keyboard actions, one per frame. Heap is Chromium estimated JS heap with a separate CDP post-GC reading. Long tasks cover the full workload from navigation, including import and resize where available. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
   await mkdir(resolve(destination,'..'),{recursive:true});
   await writeFile(destination,JSON.stringify(result,null,2));
+  }
 } finally {await browser.close();}
 
 

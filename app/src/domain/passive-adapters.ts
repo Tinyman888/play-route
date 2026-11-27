@@ -1,4 +1,4 @@
-import type { Port, VideoFormat } from './model';
+import type { Page, Port, VideoFormat } from './model';
 import { isCopperSdi } from './signal-format';
 
 const amphenol='https://www.amphenolrf.com/en-us/assets/file/4065861615/';
@@ -19,7 +19,7 @@ export function connectorName(name:string){return Object.hasOwn(aliases,name)?al
 export const hdmiForm=(connector:string)=>['HDMI','Mini HDMI','Micro HDMI'].includes(connectorName(connector));
 export const coaxSdiForm=(connector:string)=>['BNC','DIN 1.0/2.3','Mini BNC'].includes(connectorName(connector));
 const adapterConnectors=new Set(passiveAdapters.map(adapter=>adapter.connectorA));
-export const mayNeedPassiveAdapter=(connector:string)=>adapterConnectors.has(connectorName(connector));
+const mayNeedPassiveAdapter=(connector:string)=>adapterConnectors.has(connectorName(connector));
 
 export const breakoutAssemblies=[
   {name:'DeckLink HDMI input breakout',model:'CABLE-BDLKMIR/HDMI',parent:'DeckLink Micro Recorder',connectorA:'Board HDMI header',connectorB:'HDMI input',medium:'Copper',protocol:'HDMI',source:'https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-29',limits:'One selected input up to 1080p30. Select the assembly in the hardware profile.'},
@@ -48,4 +48,17 @@ export function plannedAdaptation(source:PhysicalPort|undefined,target:PhysicalP
   if(!source||!target||source.connector===target.connector)return;
   const adapter=passiveBetween(source,target);
   return adapter&&adapterSupports(adapter,signal,format)?adapter:undefined;
+}
+
+export function connectionAdaptations(devices:Page['devices'],cables:Page['cables']){
+  const result=new Map<string,string>();
+  if(!cables.length||!devices.some(device=>device.ports.some(port=>mayNeedPassiveAdapter(port.connector))))return result;
+  const byId=new Map(devices.map(device=>[device.id,device]));
+  for(const {id,from,to,signal} of cables){
+    const a=byId.get(from.deviceId)?.ports.find(port=>port.id===from.portId);
+    const b=byId.get(to.deviceId)?.ports.find(port=>port.id===to.portId);
+    const adapter=plannedAdaptation(a,b,signal,a?.format??b?.format);
+    if(adapter)result.set(id,adapter.label);
+  }
+  return result;
 }

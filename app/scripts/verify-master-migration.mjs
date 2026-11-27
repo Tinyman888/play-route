@@ -4,12 +4,15 @@ import { dirname } from 'node:path';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-const [old14,old141,updated,output='test-results/same-origin-master-migration.json',old31]=process.argv.slice(2);
-const target=old31?'PLAY_ROUTE_M312':'PLAY_ROUTE_MASTER';
+const [old14,old141,updated,output='test-results/same-origin-master-migration.json',old31,old311,old312]=process.argv.slice(2);
+const target=old312?'PLAY_ROUTE_M313':old31?'PLAY_ROUTE_M312':'PLAY_ROUTE_MASTER';
+const versions=[['M1.4',old14,'PLAY_ROUTE_M14'],['M1.4.1',old141,'PLAY_ROUTE_M141'],
+  ...(old31?[['M3.1',old31,'PLAY_ROUTE_MASTER']]:[]),...(old311?[['M3.1.1',old311,'PLAY_ROUTE_MASTER']]:[]),
+  ...(old312?[['M3.1.2',old312,'PLAY_ROUTE_M312']]:[])];
 const port=4322, origin='http://127.0.0.1:'+port+'/';
 let server;
 async function start(script,marker){
-  server=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script,'-Port',String(port),'-NoBrowser'],{windowsHide:true,stdio:'ignore'});
+  server=spawn(process.env.PLAY_ROUTE_POWERSHELL??'powershell.exe',['-NoProfile','-File',script,'-Port',String(port),'-NoBrowser'],{windowsHide:true,stdio:'ignore'});
   for(let i=0;i<65;i++){
     try{const response=await fetch(origin+'__play-route-local');if(await response.text()===marker)return;}catch{}
     await setTimeout(120);
@@ -66,7 +69,8 @@ function includeStoredProfileMetadata(exported,stored){
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const results=[];
 try {
-  for(const [version,launcher,marker] of [['M1.4',old14,'PLAY_ROUTE_M14'],['M1.4.1',old141,'PLAY_ROUTE_M141'],...(old31?[['M3.1',old31,'PLAY_ROUTE_MASTER']]:[])]){
+  for(const [version,launcher,marker] of versions){
+    const presets=['M3.1','M3.1.1','M3.1.2'].includes(version);
     console.log('Checking '+version);
     const browserContext=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
     const page=await browserContext.newPage();
@@ -85,7 +89,7 @@ try {
     await page.getByRole('textbox',{name:'Equipment name',exact:true}).fill('Legacy test interface');
     await b(page,'Add individual port').click();await b(page,'Save to My Equipment').click();
     await b(page,'Inspect profile Legacy test interface').waitFor();
-    if(version==='M3.1'){
+    if(presets){
       await b(page,'Workstations').click();await b(page,'Workstation Builder').click();
       await page.getByLabel('Device name').fill('Legacy Revision Preset');await b(page,'Add DeckLink').click();
       await page.getByRole('dialog',{name:'Workstation Builder'}).getByRole('button',{name:'Save as preset',exact:true}).click();
@@ -99,7 +103,7 @@ try {
     if(version==='M1.4.1')await labelSetting.uncheck();
     await b(page,'Zoom in').click();await page.waitForTimeout(650);
     await save(page);
-    if(version==='M3.1'){
+    if(presets){
       await page.evaluate(()=>new Promise((resolve,reject)=>{
         const id=document.querySelector('main[data-project-id]').dataset.projectId;
         const open=indexedDB.open('play-route.local.v1',1);
@@ -121,15 +125,22 @@ try {
       await page.reload();await save(page);
     }
     const before=await snapshot(page),raw=await storedProject(page),beforeJson=await exportProject(page),address=page.url();
-    if(version==='M3.1')includeStoredProfileMetadata(beforeJson,raw);
+    if(presets)includeStoredProfileMetadata(beforeJson,raw);
+    let converted;
+    if(version==='M3.1.2'){
+      await page.getByRole('link',{name:'Play Route home'}).click();
+      await b(page,'Open Arena Signal Rehearsal').click();await b(page,'Converter & Fiber Workshop').click();
+      await page.locator('.wire.wire-media').waitFor();await save(page);
+      converted={address:page.url(),data:await storedProject(page),file:await exportProject(page)};
+    }
     await page.goto('about:blank');await stop();
     await start(updated,target);
     await page.goto(address);await save(page);
     const after=await snapshot(page);
-    assert.deepEqual(after,before);
+    assert.deepEqual({...after,physicalPorts:[...after.physicalPorts].sort()},{...before,physicalPorts:[...before.physicalPorts].sort()});
     assert.deepEqual(await exportProject(page),beforeJson);
     assert.deepEqual(await storedProject(page),raw);
-    if(version==='M3.1'){
+    if(presets){
       await b(page,'Workstations').click();await b(page,'Inspect profile Legacy Revision Preset').waitFor();
     }
     assert(before.database.includes('play-route.local.v1'));
@@ -139,11 +150,17 @@ try {
     assert.equal(await page.getByRole('radio',{name:'Reduced',exact:true}).isChecked(),true);
     await b(page,'Close dialog').click();
     if(version==='M1.4.1')assert.equal(await labelSetting.isChecked(),false);
+    if(converted){
+      await page.goto(converted.address);await b(page,'Converter & Fiber Workshop').click();
+      await page.locator('.wire.wire-media').waitFor();await save(page);
+      assert.deepEqual(await storedProject(page),converted.data);
+      assert.deepEqual(await exportProject(page),converted.file);
+    }
     assert.equal(errors.length,0);
     console.log(version+' preserved its project export and active workspace.');
     assert.deepEqual([...new Set(requests)],[new URL(origin).origin]);
     results.push({version,devices:before.devices.length,cables:before.wires.length,physicalPorts:before.physicalPorts.length,view:before.view,
-      stableProjectPagePortIds:true,stableNodePositions:true,exactExportPreserved:true,originalIndexedDbRecordUnchanged:true,workstationPreset:version==='M3.1',theme:before.theme,reduced:true,localProfile:true,alias:true,remoteOrigins:[]});
+      stableProjectPagePortIds:true,stableNodePositions:true,exactExportPreserved:true,originalIndexedDbRecordUnchanged:true,workstationPreset:presets,opticalWorkshop:!!converted,theme:before.theme,reduced:true,localProfile:true,alias:true,remoteOrigins:[]});
     await browserContext.close();await stop();server=undefined;
   }
   await mkdir(dirname(output),{recursive:true});

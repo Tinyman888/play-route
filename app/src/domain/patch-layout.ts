@@ -97,7 +97,9 @@ function sideRows(ports: Port[], widths: [number,number], projection: NonNullabl
 
 function physicalCardRows(device:Device,left:Port[],right:Port[],leftWidths:[number,number],rightWidths:[number,number],showGroups:boolean){
   const projection=device.projection!;
-  const sections=deckGroups(device).filter(group=>group.ordered&&group.ports.some(({port})=>port.modes?.length));
+  const groups=deckGroups(device);
+  if(!groups.length)return;
+  const sections=groups.filter(group=>group.ordered&&group.ports.some(({port})=>port.modes?.length));
   if(!sections.length)return;
   const listed=new Set([...left,...right].map(port=>port.id));
   if(!sections.some(group=>group.ports.some(({port})=>listed.has(port.id))))return;
