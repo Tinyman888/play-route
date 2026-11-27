@@ -672,7 +672,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     snap={(source||portDrag)&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
     targetFeedback={targetFeedback} onPort={stable.port} onPortDragStart={startPort} onMoveStart={startCard} onSelect={stable.select} onNodeMenu={stable.menu} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined} onDirection={onDirection?stable.direction:undefined} onDeckConfig={onDeckConfig?stable.deckConfig:undefined}/>),
     [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,hidden,moving,resizing,draftNode,allowResize,resizeHandlers,newIds,source,portDrag,viewer,portMapping,highlights,motionPorts,targetFeedback,invalidPort,locatedPort,snapAt,stable,startPort,startCard,!!onLocate,!!onLabel,!!onNotes,!!onDirection,!!onDeckConfig]);
-  const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&wire.route?.state!=='blocked'&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
+  const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
   const flowInView=animated?.points.slice(1).some((point,index)=>{
     const a=projectPoint(view,animated.points[index]!);
     const b=projectPoint(view,point);
@@ -723,8 +723,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
           {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')+(isFiberMedium(animated.cable.signal)?' wire-media':'')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
-            <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>
-            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>}
+            <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>
+            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>}
           </g>}
           {draft && <path d={path(draft)} className="draft-wire" vectorEffect="non-scaling-stroke"/>}
         </g>

@@ -59,7 +59,7 @@ test('obstructed exit visibly reports a blocked route and reroutes after moving 
   await expect(page.locator('[data-connection-route]')).toHaveAttribute('data-connection-route','blocked');
   await expect(page.getByText(/Port clearance is blocked by/)).toBeVisible();
   await expect(picked(page)).toHaveCSS('stroke-dasharray','5px, 5px');
-  await expect(page.locator('[data-wire-flow-path]')).toHaveCount(0);
+  await expect(page.locator('[data-wire-flow-path][data-unresolved=true]')).toHaveAttribute('data-wire-flow-path',(await picked(page).getAttribute('d'))!);
   const blocker=page.getByRole('button',{name:'Inspect Move this panel to clear the port TEST-BLOCK'});
   const box=(await blocker.boundingBox())!;
   const zoom=Number(await stage(page).getAttribute('data-zoom'));

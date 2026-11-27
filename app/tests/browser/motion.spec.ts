@@ -38,6 +38,35 @@ test('selected path animates its actual geometry and marks both endpoints, with 
   await expect(page.getByRole('checkbox',{name:'Focus Mode'})).toBeChecked();
 });
 
+test('Spectrum, Original and Aurora retain the base cable color and stop in reduced motion',async({page})=>{
+  await page.goto('/');
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  await b('Open Arena Signal Rehearsal').click();await b('Routing Exercises').click();
+  const hit=page.locator('[data-route-state=blocked] .wire-hit').first();
+  await hit.press('Enter');
+  const wire=page.locator('.wire-primary .wire-line');
+  const flow=page.locator('.canvas-stage [data-wire-flow-path]');
+  const ownColor=await wire.evaluate(w=>getComputedStyle(w).stroke);
+  const colors=()=>flow.locator('.signal-trail').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).stroke)).size);
+  await expect(flow).toHaveAttribute('data-pulse-style','spectrum');
+  expect(await colors()).toBeGreaterThan(4);
+  for(const style of ['original','aurora']){
+    await b('Settings').click();await b('Motion & Visual Effects').click();
+    await page.getByLabel('Pulse style').selectOption(style);
+    await expect(page.getByRole('img',{name:'Cable pulse preview'}).locator('[data-pulse-style]')).toHaveAttribute('data-pulse-style',style);
+    await b('Close dialog').click();
+    await expect(flow).toHaveAttribute('data-pulse-style',style);
+    expect(await colors()).toBe(style==='original'?1:8);
+    expect(await wire.evaluate(w=>getComputedStyle(w).stroke)).toBe(ownColor);
+    await expect(wire).toHaveCSS('stroke-dasharray','5px, 5px');
+  }
+  await page.reload();await hit.press('Enter');
+  await expect(flow).toHaveAttribute('data-pulse-style','aurora');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(flow).toHaveCount(0);
+  await expect(wire).toHaveCSS('stroke-dasharray','5px, 5px');
+});
+
 test('nearby compatible port snaps without committing extra changes', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button',{name:'New project',exact:true}).click();

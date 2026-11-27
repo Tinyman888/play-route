@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import type { Endpoint, Point } from './domain/model';
+import { FlowPulse } from './ui/WireFlow';
 
 export const motionPresets = { technical:{strength:100,speed:330,glowLevel:30,trail:26,portScale:1.05,easing:"balanced"}, premium:{strength:100,speed:280,glowLevel:64,trail:62,portScale:1.07,easing:"glide"}, cinematic:{strength:100,speed:480,glowLevel:100,trail:108,portScale:1.1,easing:"glide"}, reduced:{strength:0,speed:480,glowLevel:22,trail:0,portScale:1,easing:"glide"} } as const;
 export type MotionPreset = keyof typeof motionPresets;
+const pulseStyles=['spectrum','original','aurora'] as const;
+export type PulseStyle=typeof pulseStyles[number];
 export type Easing = "glide" | "balanced" | "quick";
 type Intensity = 'reduced' | 'standard' | 'enhanced';
-export type MotionSettings = { intensity: Intensity; glow: boolean; flow: boolean; focus: boolean; snap: boolean; smooth: boolean; preset:MotionPreset; strength:number; speed:number; glowLevel:number; trail:number; endpoints:boolean; easing:Easing };
+export type MotionSettings = { intensity: Intensity; glow: boolean; flow: boolean; focus: boolean; snap: boolean; smooth: boolean; preset:MotionPreset; pulseStyle:PulseStyle; strength:number; speed:number; glowLevel:number; trail:number; endpoints:boolean; easing:Easing };
 const key = 'play-route.motion';
-export const standardMotion: MotionSettings = { intensity: 'standard', glow: true, flow: true, focus: false, snap: true, smooth: true, ...motionPresets.cinematic, preset:'cinematic', endpoints:true };
+export const standardMotion: MotionSettings = { intensity: 'standard', glow: true, flow: true, focus: false, snap: true, smooth: true, ...motionPresets.cinematic, preset:'cinematic', pulseStyle:'spectrum', endpoints:true };
 function restore(): MotionSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -19,6 +22,7 @@ function restore(): MotionSettings {
       if (typeof saved[field] === 'boolean') base[field] = saved[field];
     }
     if(Object.hasOwn(motionPresets,saved.preset??''))base.preset=saved.preset;
+    base.pulseStyle=pulseStyles.includes(saved.pulseStyle)?saved.pulseStyle:base.preset==='cinematic'?'spectrum':'original';
     if(['glide','balanced','quick'].includes(saved.easing))base.easing=saved.easing;
     for(const [name,min,max] of [['strength',0,100],['speed',160,480],['glowLevel',0,100],['trail',0,108]] as const){
       if(Number.isFinite(saved[name]))base[name]=Math.max(min,Math.min(max,saved[name]));
@@ -63,12 +67,23 @@ export function nearestMagnet(pointer: Point, targets: Magnet[], threshold = 14)
 export function MotionControls() {
   const settings = useMotion(state => state.settings);
   const update = useMotion(state => state.update);
+  const {reduced,hidden}=useMotionContext(settings.intensity,settings.preset);
+  const sample='M12 40 H102 Q114 40 114 28 V26 Q114 14 126 14 H252';
   return <div className="modal-content motion-options">
     <label className="field">Motion preset<select value={settings.preset} onChange={event=>{
       const preset=event.target.value as MotionPreset;
       const {portScale:_,...values}=motionPresets[preset];
-      update({...values,preset,intensity:preset==='reduced'?'reduced':'standard',endpoints:true});
+      update({...values,preset,pulseStyle:preset==='cinematic'?'spectrum':'original',intensity:preset==='reduced'?'reduced':'standard',endpoints:true});
     }}>{Object.keys(motionPresets).map(preset=><option value={preset} key={preset}>{preset[0]!.toUpperCase()+preset.slice(1)}</option>)}</select></label>
+    <label className="field">Pulse style<select value={settings.pulseStyle} onChange={event=>update({pulseStyle:event.target.value as PulseStyle})}>
+      {pulseStyles.map(style=><option key={style} value={style}>{style[0]!.toUpperCase()+style.slice(1)}</option>)}
+    </select></label>
+    <svg className="motion-pulse-sample" viewBox="0 0 264 54" role="img" aria-label="Cable pulse preview">
+      <path className="sample-base" d={sample}/>
+      {settings.endpoints&&<><circle className="sample-endpoint" cx="12" cy="40" r="3"/><circle className="sample-endpoint" cx="252" cy="14" r="3"/></>}
+      {settings.flow&&!reduced&&!hidden&&settings.strength>0&&<FlowPulse d={sample} speed={settings.speed} trail={settings.trail}
+        style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} paused={false} strength={settings.strength}/>}
+    </svg>
     <fieldset><legend>Animation intensity</legend>
       <div className="motion-choices">{(['reduced','standard','enhanced'] as const).map(level =>
         <label key={level}><input type="radio" name="intensity" checked={settings.intensity === level} onChange={() => update({ intensity: level })}/>
