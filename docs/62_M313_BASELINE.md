@@ -1,0 +1,12 @@
+# M3.1.3 baseline and stage gates
+
+The checkout began clean at `224a084` on `feat/m311-m312`. This work continues on `feat/m313-hardware-refinement`. The annotated `m1.4-handoff` tag still resolves to `d83a7660742103829cbe1c4f0a8d7a1de767185d`. The existing M3.1.2 ZIP matches its published SHA-256 and its recorded Git and preview recovery checks.
+
+- M3.1 owner acceptance is 26/26. M3.1.1 and M3.1.2 owner acceptance is postponed by owner decision. Integrated owner acceptance is pending.
+- TypeScript and 58 Vitest checks ran against the checkout. 51 Playwright checks passed against the installed M3.1.2 build on port 4317 in isolated Chrome contexts. This confirms 109 baseline tests. The verified previous production build, backup and migration evidence remain linked from the M3.1.2 report.
+- Hardware definitions are versioned snapshots in `app/src/domain/hardware.ts`. The catalog uses canonical profile and socket keys, with generated instance UUIDs. Workstation card IDs are part of each device's connector key. Six DeckLink profiles exist. Duo 2, Duo 2 Mini and Quad 2 use simple per-socket modes. The previous registry records ports but leaves paired operating profiles and connector ordering unresolved.
+- The Library currently searches concatenated names, classes and sockets and ellipsizes model names. It loads manufacturer, saved and generic profiles by shelf. The ATEM ID sets are disjoint and the four catalog rows represent real variants.
+- `commands.ts` owns cable validation and atomic device impact. Connector equality, a small USB/combo exception, signal profiles and optional optical metadata participate in validation. `conversion.ts` owns explicit conversion paths. Geometry and router own derived route layout. `store.ts` owns undo/redo and indexed persistence. `portable.ts` reads document v1–v4 and writes v4. The live origin, launcher and database identity are retained.
+- Current tests cover existing equipment counts, cable editing, converter and fiber insertion, legacy import, presets and layout. Stage A will add discoverability coverage. Stages B–D require new evidence for physical order, operating modes, protocol boundaries and adapter-aware transactions before their checkpoints.
+
+Previous engineering details are in [M3.1.1](59_M311_ADVANCED_EDITING.md), [M3.1.2 architecture](60_M312_CONVERTER_AND_OPTICAL_ADR.md) and the [M3.1.2 report](61_M312_OWNER_REPORT.md).
