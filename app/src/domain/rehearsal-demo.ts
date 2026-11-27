@@ -1,5 +1,6 @@
 import { hardwareWorkshop } from './hardware-demo';
 import { routingWorkshops } from './routing-demo';
+import { spectrumWorkshop } from './spectrum-demo';
 import { conversionWorkshop } from './conversion-demo';
 import { esportsDemo } from './esports-demo';
 import { catalog, newDevice } from './catalog';
@@ -47,5 +48,5 @@ export function rehearsalDemo(){
   palette.forEach(([color,pageId,cableIds])=>{
       project=applyCommand(project,{type:'color-cables',pageId,color,cableIds});
     });
-  return {...routingWorkshops(hardwareWorkshop(conversionWorkshop(project))),revision:0};
+  return {...spectrumWorkshop(routingWorkshops(hardwareWorkshop(conversionWorkshop(project)))),revision:0};
 }

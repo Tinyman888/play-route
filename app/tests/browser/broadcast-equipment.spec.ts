@@ -54,3 +54,17 @@ test('Audio to SDI 4K modes review cable impact, preserve jack identities and un
   await expect(node.locator('[data-port-id="'+clip.ports[0]!.id+'"]')).toHaveCount(1);
   await b('Undo').click();await expect(current).toHaveCount(1);
 });
+
+test('workshop opens offline with independent camera feed, return and a controlled blocked route',async({page,context})=>{
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/');
+  await b('Open Arena Signal Rehearsal').click();
+  await context.route('**/*',route=>route.abort());
+  await b('Camera, Audio & Spectrum Workshop').click();
+  await expect(page.locator('[data-wire-id]')).toHaveCount(8);
+  await expect(page.locator('[data-route-state=routed]')).toHaveCount(7);
+  await expect(page.locator('[data-route-state=blocked]')).toHaveCount(1);
+  await page.locator('[data-route-state=blocked] [data-hit-wire]').press('Enter');
+  await expect(page.locator('.canvas-stage [data-pulse-style=spectrum][data-unresolved=true]')).toHaveCount(1);
+  await expect(page.locator('[data-connection-route=blocked]')).toBeVisible();
+});

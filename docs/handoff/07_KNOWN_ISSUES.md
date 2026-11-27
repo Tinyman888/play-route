@@ -1,5 +1,7 @@
 # Known issues and technical debt
 
+M3.1.4.1 retains dense-diagram interaction spikes. Long names still wrap at narrow widths. The embedder uses the timing subset available in the editor. Real hardware failover, equipment control and camera tally need field verification. [Current verification](../81_M3141_VERIFICATION.md) · [Equipment decisions](../80_M3141_BROADCAST_EQUIPMENT.md)
+
 M3.1.4 separates feasible automatic routes and keeps a dashed diagnostic when a port or corridor is obstructed. Small Compact proxy exits can require more room. Deliberate perpendicular crossings remain visible. Dense Full Mode can still cover neighboring nodes and large diagrams can still have slow interaction tails. The current benchmark, limitations and recovery evidence are in [M3.1.4 verification](../74_M314_VERIFICATION.md).
 
 M3.1.2 covers documented HDMI↔SDI paths and same-family Optical SDI pairings. The SC2040-3G and SC2020-12G optical pairing remain outside guaranteed recommendations. The planner models a limited published timing subset and basic length limits. Hardware setup, field measurements, EDID/HDCP and an optical power budget need external verification. [M3.1.2 catalog and decisions](../60_M312_CONVERTER_AND_OPTICAL_ADR.md)

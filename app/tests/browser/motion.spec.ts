@@ -49,6 +49,10 @@ test('Spectrum, Original and Aurora retain the base cable color and stop in redu
   const ownColor=await wire.evaluate(w=>getComputedStyle(w).stroke);
   const colors=()=>flow.locator('.signal-trail').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).stroke)).size);
   await expect(flow).toHaveAttribute('data-pulse-style','spectrum');
+  const layer=await page.locator('.canvas-stage .wire-motion-layer').boundingBox();
+  const stage=await page.locator('.canvas-stage').boundingBox();
+  expect(layer?.width).toBe(stage?.width);
+  expect(layer?.height).toBe(stage?.height);
   expect(await colors()).toBeGreaterThan(4);
   for(const style of ['original','aurora']){
     await b('Settings').click();await b('Motion & Visual Effects').click();

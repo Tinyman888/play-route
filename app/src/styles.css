@@ -667,7 +667,6 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 @media(min-width:1051px) { .canvas-banner { left:14px; transform:none; } }
 .patch-node { contain:layout style; }
 .patch-node.device-lifted { will-change:translate; }
-.wire-motion-layer { position:absolute; left:0; top:0; width:1px; height:1px; z-index:1; transform-origin:0 0; contain:none; }
 .flow-dot,.flow-trail { position:absolute; border-radius:50%; pointer-events:none; will-change:transform,opacity; opacity:0; }
 .flow-dot { left:-3px; top:-3px; width:6px; height:6px; z-index:1;
   background:color-mix(in srgb,var(--signal) 22%,white); box-shadow:0 0 0 1px var(--signal),0 0 6px 2px var(--signal); }
@@ -759,10 +758,11 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .wire-glow-inner { stroke-width:6.5; }
 .wire-selected .wire-glow { opacity:calc(var(--glow-level) * .68); }
 .wire-selected .wire-glow-inner { opacity:calc(var(--glow-level) * .32); }
+.wire-motion-layer { transform:translateZ(0); }
 .signal-flow { pointer-events:none; }
 .signal-flow :is(.signal-trail,.signal-core,.signal-halo) { fill:none; stroke:var(--pulse-color,var(--signal)); stroke-linecap:round; stroke-dashoffset:var(--start); animation:signal-sweep var(--duration) linear infinite; }
-.signal-flow .signal-core { stroke:color-mix(in srgb,#fff 82%,var(--pulse-color,var(--signal))); filter:drop-shadow(0 0 calc(3px * var(--pulse-glow)) var(--pulse-color,var(--signal))); }
-.signal-flow .signal-halo { filter:blur(2px); }
+.signal-flow .signal-core { stroke:color-mix(in srgb,#fff 82%,var(--pulse-color,var(--signal))); }
+.signal-flow[data-pulse-style=original] .signal-core { filter:drop-shadow(0 0 calc(2px * var(--pulse-glow)) var(--signal)); }
 .motion-pulse-sample { width:100%; max-height:66px; --signal:var(--video); border:1px solid var(--rule); border-radius:5px; background:var(--canvas); }
 .motion-pulse-sample .sample-base { fill:none; stroke:var(--signal); stroke-width:2; }
 .motion-pulse-sample .sample-endpoint { fill:var(--signal); }

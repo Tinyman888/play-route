@@ -1,0 +1,85 @@
+{
+  "milestone": "M3.1.4.1",
+  "baseline": "779a7f1b00003f700f7d5333b2d75cfaf307656b",
+  "ownerUat": {
+    "protected": 61,
+    "delta": "pending"
+  },
+  "requirements": [
+    {
+      "criteria": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "requirement": "Shared responsive patch geometry, fixed emphasis, port anchors and display transitions",
+      "decision": "docs/78_M3141_PATCH_INTEGRITY.md",
+      "evidence": "app/tests/browser/patch-integrity-m3141.spec.ts"
+    },
+    {
+      "criteria": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "requirement": "Solid and unresolved pulse, Spectrum default, Original and Aurora, color and accessibility",
+      "decision": "docs/79_M3141_SPECTRUM.md",
+      "evidence": "release-chrome.json; spectrum-performance.json; visual recordings 02–05 and 10"
+    },
+    {
+      "criteria": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "requirement": "Documented Blackmagic roles, generic television, converter and fiber regressions",
+      "decision": "docs/80_M3141_BROADCAST_EQUIPMENT.md",
+      "evidence": "data/equipment/m3141-broadcast-source-register.json; release-chrome.json; release-unit.json"
+    },
+    {
+      "criteria": [
+        27,
+        29,
+        30,
+        31
+      ],
+      "requirement": "Route separation, test suites, migration and performance measurements",
+      "decision": "docs/81_M3141_VERIFICATION.md",
+      "evidence": "routing-quality.json; release-chrome.json; release-unit.json; release-migration.json; release-performance.json; drag-repeat.json; selection-repeat.json"
+    },
+    {
+      "criteria": [
+        28
+      ],
+      "requirement": "Historical 61 owner approvals protected and current delta awaiting review",
+      "decision": "docs/82_M3141_OWNER_CHECKLIST.md",
+      "evidence": "docs/68_M313_INTEGRATED_OWNER_UAT.md"
+    },
+    {
+      "criteria": [
+        32,
+        33
+      ],
+      "requirement": "Browser evidence and local checkpoint with verified recovery",
+      "decision": "docs/83_M3141_OWNER_REPORT.md",
+      "evidence": "Delivery visual index, Manifest.json and recovery-smoke.json"
+    }
+  ]
+}

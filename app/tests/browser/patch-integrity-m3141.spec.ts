@@ -73,3 +73,36 @@ test('live workstation width sweep keeps headers, mapped cells and selected port
   expect(error).toBeLessThan(1.5);
   await expect(anchor).toHaveCount(1);
 });
+
+test('new equipment maintains Full column geometry across font sizes and compact transitions',async({page})=>{
+  const project=rehearsalDemo(),board=project.pages.find(p=>p.title==='Camera, Audio & Spectrum Workshop')!;
+  board.devices=board.devices.filter(d=>['WORK-CAM','WORK-EMB','WORK-TV'].includes(d.code));
+  board.cables=[];
+  board.devices.forEach((device,index)=>{
+    device.at={x:index*510,y:40};device.nodeSize={width:device.code==='WORK-TV'?188:304};device.defaultMode='full';
+  });
+  await page.goto('/');
+  await page.getByLabel('Import project file').setInputFiles({name:'widths.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...project,pages:[board]}))});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const inspector=page.getByRole('complementary',{name:'Inspector panel'});
+  const sizeGroups=[['Slate Light','Small'],['Graphite Blue','Default'],['Olive Tech','Large']];
+  for(const [theme,font] of sizeGroups){
+    await button('Settings').click();
+    await page.getByRole('radio',{name:theme,exact:true}).click();
+    await page.getByLabel('Font size').selectOption(font!);
+    await button('Close dialog').click();
+    for(const device of board.devices){
+      const node=page.locator('[data-device-id="'+device.id+'"]');
+      await node.locator('.device-head').press('Enter');
+      const grip=node.locator('.node-resize-width');
+      for(let i=0;i<3;i++){
+        expect(await inspect(node)).toEqual([]);
+        await grip.press('Shift+ArrowRight');
+      }
+      await inspector.getByRole('button',{name:'Compact',exact:true}).click();
+      await expect(node.locator('.patch-columns')).toHaveCount(0);
+      await inspector.getByRole('button',{name:'Full',exact:true}).click();
+      await expect(node.locator('.patch-columns')).toHaveCount(1);
+    }
+  }
+});

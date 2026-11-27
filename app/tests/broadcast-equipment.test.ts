@@ -4,8 +4,10 @@ import { instantiate,reviseDevice } from '../src/domain/hardware';
 import { applyCommand,planDeviceChange,validateLink } from '../src/domain/commands';
 import { assessConversion } from '../src/domain/conversion';
 import { decodeProject } from '../src/domain/portable';
-import { newProject,type Device } from '../src/domain/model';
+import { newProject,NODE_SIZE_LIMIT,type Device } from '../src/domain/model';
 import { manufacturerProfiles } from '../src/domain/manufacturers';
+import { patchLayout } from '../src/domain/patch-layout';
+import { projectPorts } from '../src/domain/port-view';
 
 const node=(profile:Parameters<typeof instantiate>[0],x=0)=>instantiate(profile,{x,y:0},[]);
 const end=(device:Device,key:string)=>({deviceId:device.id,portId:device.ports.find(port=>port.key===key)!.id});
@@ -42,6 +44,21 @@ it('keeps camera return independent and the TV accepts HDMI with optional metada
   expect(decoded[1]!.hardware?.profile.television).toMatchObject({screenSize:'55-inch',intendedUse:'Caster'});
   expect(decoded[0]!.ports.find(port=>port.key==='sdi-out')?.videoFormats).toContain('2160p59.94');
   expect(decoded[0]!.ports.find(port=>port.key==='sdi-out')?.videoFormats).not.toContain('480i59.94');
+});
+
+it('keeps track sums and anchors stable across narrow thresholds and the model width cap',()=>{
+  for(const profile of [studioCamera,audioEmbedder,genericTelevision,manufacturerProfiles.find(p=>p.id==='blackmagic-videohub-40x40-12g')!]){
+    const device=node(profile);
+    for(const mode of ['full','connected','compact'] as const){
+      const projection=projectPorts(device,mode,new Map(),null,1.16);
+      for(const width of [1,...Array.from({length:401},(_,index)=>300+index),1024,2048,8192,NODE_SIZE_LIMIT]){
+        const layout=patchLayout({...device,nodeSize:{width},projection})!;
+        expect(layout.width).toBe(Math.max(layout.minWidth,width));
+        if(layout.tracks.length)expect(layout.tracks.reduce((a,b)=>a+b,0)).toBe(layout.width);
+        expect([...layout.anchors.values()].every(p=>p.x>=0&&p.x<=layout.width&&p.y>=0&&p.y<=layout.height)).toBe(true);
+      }
+    }
+  }
 });
 
 it('keeps embedded video conditional on a planned SDI feed and restricts the converter to 6G',()=>{

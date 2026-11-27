@@ -1,11 +1,11 @@
 # Play Route by PlayMedia
 
-The normal editor runs the integrated **M3.1.4** local preview. The approved [Motion Design Lab](labs/motion-design/README.md) remains a separate development preview. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [Laporan pemilik](docs/76_M314_OWNER_REPORT.md) · [Checklist M3.1.4](docs/75_M314_OWNER_CHECKLIST.md) · [Integrated UAT sebelumnya](docs/68_M313_INTEGRATED_OWNER_UAT.md)
+The normal editor runs the integrated **M3.1.4.1** local preview. The approved [Motion Design Lab](labs/motion-design/README.md) remains a separate development preview. Work in `D:\Main Repo Folder\Play Route`. The private remote [Tinyman888/play-route](https://github.com/Tinyman888/play-route) preserves the M1.4 handoff. The new checkpoint is local. [Laporan pemilik](docs/83_M3141_OWNER_REPORT.md) · [Checklist M3.1.4 dan M3.1.4.1](docs/82_M3141_OWNER_CHECKLIST.md) · [Integrated UAT sebelumnya](docs/68_M313_INTEGRATED_OWNER_UAT.md)
 
 From `app/`, run `npm ci` and `npm run build`. On Windows open [Buka Play Route.cmd](Buka%20Play%20Route.cmd) from the root. The app opens at [127.0.0.1:4317](http://127.0.0.1:4317/).
 
-- Open **Arena Signal Rehearsal** in the editor home screen. Use **Professional Routing Workshop** for the independent broadcast example and **Interaction Refinement** for the port and layout exercises.
-- [Scope and verification matrix](data/m314-traceability.json) · [Panduan preview dan pemulihan](docs/BACA_PREVIEW_M3_1_4_WINDOWS.md)
+- Open **Arena Signal Rehearsal** in the editor home screen. Use **Camera, Audio & Spectrum Workshop** for the new equipment and motion examples, **Professional Routing Workshop** for the independent broadcast example and **Interaction Refinement** for the port and layout exercises.
+- [M3.1.4.1 verification](docs/81_M3141_VERIFICATION.md) · [M3.1.4.1 traceability](data/m3141-traceability.json) · [M3.1.4 traceability](data/m314-traceability.json) · [Panduan preview dan pemulihan](docs/BACA_PREVIEW_M3_1_4_WINDOWS.md)
 - [Start here](docs/handoff/00_START_HERE.md)
 - [Startup and tests](docs/handoff/05_DEVELOPMENT_WORKFLOW.md)
 - [Home-directory-independent recovery and personal data backup](docs/handoff/13_RECOVERY_GUIDE.md)

@@ -11,7 +11,7 @@ const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrad
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
 if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
-const master=['M3.1','M3.1.1','M3.1.2','M3.1.3','M3.1.4'].includes(release);
+const master=['M3.1','M3.1.1','M3.1.2','M3.1.3','M3.1.4','M3.1.4.1'].includes(release);
 const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
 const routeReadout=page=>stage(page).evaluate(canvas=>({
   computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
@@ -229,7 +229,7 @@ async function extras(browser) {
   return {hardwareSample,annotateMs,preview80PortsMs:previewMs,connectMs,connectAndSaveMs};
 }
 
-async function repeatedDrag(browser,rounds){
+async function repeatedGesture(browser,rounds,gesture){
   const cases=[[process.env.PLAY_ROUTE_BENCH_BASELINE_RELEASE??'M3.1.2',baseline],[release,url]],opened=[];
   try{
     for(const [version,address] of cases){
@@ -241,15 +241,25 @@ async function repeatedDrag(browser,rounds){
       });
       await stage(page).waitFor();
       await page.waitForFunction(()=>document.querySelector('.canvas-stage')?.dataset.camera==='idle');
+      if(gesture==='selected'){
+        await page.evaluate(async()=>{
+          const targets=[...document.querySelectorAll('.wire-hit')].slice(0,50);
+          for(const [index,target] of targets.entries()){
+            target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,shiftKey:index>0}));
+            await new Promise(requestAnimationFrame);
+          }
+        });
+        await page.waitForFunction(()=>document.querySelectorAll('.wire-selected .wire-line').length===50);
+      }
       opened.push({version,address,context,page,observations:[]});
     }
     for(let repeat=0;repeat<=rounds;repeat++)for(const run of opened){
       await run.page.bringToFront();
-      const observation=await onPaint(run.page,'drag');
+      const observation=await onPaint(run.page,gesture);
       if(repeat>0)run.observations.push(observation);
     }
     return {browser:browser.version(),size:200,cables:400,
-      method:'Interleaved browser contexts. One warmup and repeated 20-frame controlled node drags per build, same lane workload.',
+      method:'Interleaved browser contexts, same lane workload. One warmup and repeated 20-frame samples per build. '+(gesture==='drag'?'Controlled node drags.':'50 selected cables.'),
       results:opened.map(({version,address,observations})=>{
         const sorted=observations.map(row=>row.p95Ms).sort((a,b)=>a-b);
         return {version,address,observations,medianOfP95Ms:sorted[Math.floor(sorted.length/2)]};
@@ -260,8 +270,9 @@ async function repeatedDrag(browser,rounds){
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
   const repeatDrag=Number(process.env.PLAY_ROUTE_BENCH_REPEAT_DRAG);
-  if(repeatDrag>0){
-    const result=await repeatedDrag(browser,repeatDrag);
+  const repeatSelection=Number(process.env.PLAY_ROUTE_BENCH_REPEAT_SELECTION);
+  if(repeatDrag>0||repeatSelection>0){
+    const result=repeatSelection>0?await repeatedGesture(browser,repeatSelection,'selected'):await repeatedGesture(browser,repeatDrag,'drag');
     await mkdir(resolve(destination,'..'),{recursive:true});
     await writeFile(destination,JSON.stringify(result,null,2));
     console.log(JSON.stringify(result));

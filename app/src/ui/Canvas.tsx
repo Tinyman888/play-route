@@ -722,13 +722,17 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={5}/>
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
-          {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')+(isFiberMedium(animated.cable.signal)?' wire-media':'')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
-            <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>
-            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>}
-          </g>}
           {draft && <path d={path(draft)} className="draft-wire" vectorEffect="non-scaling-stroke"/>}
         </g>
       </svg>
+      {animated&&<svg className="wire-layer wire-motion-layer" aria-hidden="true">
+        <g transform={'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')'}>
+          <g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')+(isFiberMedium(animated.cable.signal)?' wire-media':'')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
+            <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>
+            {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} style={settings.pulseStyle} glow={settings.glow?settings.glowLevel:0} unresolved={animated.route?.state==='blocked'} paused={!flowInView||animated.route?.state==='provisional'}/>}
+          </g>
+        </g>
+      </svg>}
       <div className="device-layer" style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }}>
         {cardElements}
         {placementGhost&&cursor&&placing&&(()=>{

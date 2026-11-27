@@ -37,7 +37,7 @@ const endKey=end=>JSON.stringify([end.deviceId,end.portId]);
 try{
   const {inspectLanePair}=await load(current,'lane-routing');
   const comparison=[];
-  for(const [version,server] of [['M3.1.3 post-hotfix',previous],['M3.1.4',current]]){
+  for(const [version,server] of [[process.env.PLAY_ROUTE_BENCH_BASELINE_RELEASE??'M3.1.3 post-hotfix',previous],[process.env.PLAY_ROUTE_BENCH_RELEASE??'M3.1.4',current]]){
     const [{getRouteScene,portAnchor},{deriveMapping},{projectPorts,defaultDisplayMode},{crossesBox}]=await Promise.all(
       ['geometry','mapping','port-view','router'].map(name=>load(server,name)));
     for(const page of pages){

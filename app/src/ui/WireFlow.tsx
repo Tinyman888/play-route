@@ -25,7 +25,11 @@ export const FlowPulse=memo(function FlowPulse({d,speed,trail,strength,paused,st
       opacity:palette ? .08+portion**1.8*.63 : .1+portion**2*.56,color:palette?.[index]};
   });
   if(head){
-    if(lead&&glow)parts.push({kind:'halo',behind:0,length:head*1.25,width:10,opacity:glow/100*.28,color:lead});
+    if(lead&&glow){
+      // Round, translucent strokes keep the glow local to the lit length of the cable.
+      parts.push({kind:'halo',behind:0,length:head*1.45,width:13,opacity:glow/100*.09,color:lead},
+        {kind:'halo',behind:0,length:head*1.25,width:9,opacity:glow/100*.22,color:lead});
+    }
     parts.push({kind:'core',behind:0,length:head,width:5,opacity:1,color:lead});
   }
   return <g className="signal-flow" data-wire-flow-path={d} data-paused={paused} data-pulse-style={style}
