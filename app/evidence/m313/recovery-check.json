@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-11-27T14:24:18.403Z",
+  "url": "http://127.0.0.1:4364/",
+  "marker": "PLAY_ROUTE_M313",
+  "chrome": "158.0.8127.88",
+  "isolated": true,
+  "workshop": true,
+  "reviewedCatalog": true,
+  "directionChange": true,
+  "breakout": true,
+  "adaptedConnection": true,
+  "undoRedo": true,
+  "database": "play-route.local.v1",
+  "remoteOrigins": []
+}

@@ -1,0 +1,67 @@
+{
+  "milestone": "M3.1.3",
+  "baseline": "224a084",
+  "ownerUAT": "pending",
+  "checkpoints": {
+    "baseline": "6945c70",
+    "stageA": "5f1bdf6",
+    "stageB": "9c46353",
+    "stageC": "623232b",
+    "stageD": "3f378c3"
+  },
+  "groups": [
+    {
+      "sections": "A · naming, ATEM variants, icons, search, favorites and placement",
+      "evidence": [
+        "docs/63_M313_LIBRARY.md",
+        "app/tests/browser/library-refinement.spec.ts",
+        "app/tests/browser/workflow.spec.ts"
+      ]
+    },
+    {
+      "sections": "B · current and legacy DeckLink, installed card identities and protocol separation",
+      "evidence": [
+        "data/equipment/m313-decklink-source-register.json",
+        "app/tests/hardware.test.ts",
+        "app/tests/decklink-catalog.test.ts",
+        "app/tests/browser/decklink-catalog.spec.ts"
+      ]
+    },
+    {
+      "sections": "C · hardware direction, logical channels, patch layout, impact review, presets, undo",
+      "evidence": [
+        "docs/65_M313_PHYSICAL_PORTS.md",
+        "app/tests/decklink-mode.test.ts",
+        "app/tests/browser/physical-ports.spec.ts",
+        "app/tests/browser/workflow.spec.ts"
+      ]
+    },
+    {
+      "sections": "D · connector families, format guards, adaptation, indicators, breakout assemblies, conversion",
+      "evidence": [
+        "docs/66_M313_CONNECTOR_ADAPTATION.md",
+        "app/tests/passive-adapters.test.ts",
+        "app/tests/browser/passive-adapters.spec.ts",
+        "app/tests/browser/conversion.spec.ts"
+      ]
+    },
+    {
+      "sections": "E · five versions, production tests, performance, workshop and recovery",
+      "evidence": [
+        "docs/67_M313_VERIFICATION_AND_RECOVERY.md",
+        "docs/69_M313_OWNER_REPORT.md",
+        "app/tests/browser/hardware-workshop.spec.ts",
+        "app/scripts/verify-master-migration.mjs",
+        "app/scripts/benchmark-hardware.mjs",
+        "app/scripts/verify-hardware-preview.mjs"
+      ]
+    },
+    {
+      "sections": "Owner review · combined edit, conversion, routing and hardware",
+      "status": "pending",
+      "evidence": [
+        "docs/68_M313_INTEGRATED_OWNER_UAT.md"
+      ]
+    }
+  ]
+}

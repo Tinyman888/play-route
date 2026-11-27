@@ -1,0 +1,23 @@
+# Integrated Master UAT · Play Route by PlayMedia
+
+Status pemilik. M3.1 disetujui 26/26. UAT M3.1.1 dan M3.1.2 ditunda. Seluruh hasil pada checklist gabungan ini masih menunggu pengujian pemilik, termasuk M3.1.3.
+
+Buka [Play Route lokal](http://127.0.0.1:4317/), pilih **Open Arena Signal Rehearsal**, lalu pilih tab sesuai kolom Persiapan. Gunakan proyek contoh baru agar pengujian tidak mengubah pekerjaan Anda.
+
+| ID | Fitur | Persiapan | Aksi | Hasil yang diharapkan | Hasil pemilik | Catatan |
+| --- | --- | --- | --- | --- | --- | --- |
+| U01 | Pencarian perangkat | Equipment Library | Cari ATEM, Fiber, DeckLink dan Bidirectional. Bandingkan ATEM 2 dan 4 M/E versi HD/4K. | Nama fungsi dan model jelas. Varian berbeda tetap ada. | Belum diuji | … |
+| U02 | Dua kartu dalam satu PC | Hardware & Connector Workshop | Pilih Workshop CG workstation dan buka Physical Port Map. Buka juga Workstation Builder untuk melihat keluarga DeckLink. | Duo 2 dan Quad 2 punya kelompok port terpisah. Nomor port dan channel software terlihat. | Belum diuji | … |
+| U03 | Perubahan arah port | Workshop hardware, zoom 100% | Ubah Quad 2 SDI 03 yang bebas ke OUT lalu kembali ke IN. Buka Quick Port Configuration dan coba Balanced, lalu Undo. | Port yang sama berpindah kolom. Port tetap tidak menampilkan kontrol arah. | Belum diuji | … |
+| U04 | Perlindungan kabel | Workshop hardware | Ubah Quad 2 SDI 01 OUT yang sudah tersambung. Batal, ulangi lalu setujui pemutusan. Jalankan Undo dan Redo. | Batal mempertahankan dua kabel. Konfirmasi melepas kabel terkait. Undo mengembalikan port dan kabel yang sama. | Belum diuji | … |
+| U05 | Simpan dan pakai preset | Workstation dipilih | Simpan sebagai preset baru, pasang ulang, lalu ubah satu port pada salinan. Coba Update Existing Preset dari salinan. | Salinan independen. Preset berubah setelah konfirmasi. Kabel dan catatan proyek tidak ikut tersimpan ke preset. | Belum diuji | … |
+| U06 | Adaptor DIN/BNC | Workshop hardware | Klik kabel WORKSHOP FILL. Ubah tujuan ke DIN return · DeckLink Quad 2. Jalankan Undo. Matikan Show Adapter Indicators. | Badge mengikuti jenis konektor. Warna, nama, ID kabel dan rincian Inspector tetap ada. | Belum diuji | … |
+| U07 | Breakout | Library, cari DeckLink Micro Recorder | Buka profil dan pilih masing-masing breakout. Lihat juga Cable & Media → Adapters & Breakout Cables. | Pilihan HDMI dan SDI masing-masing hanya membuka satu input. Konektor fisik papan tetap tercatat. | Belum diuji | … |
+| U08 | Converter dan adaptor | Workshop hardware | Sambungkan Quad 2 SDI 02 OUT ke Workshop HDMI monitor. Pilih Blackmagic 3G dan Insert converter. Jalankan Undo. | Satu converter, dua segmen, kebutuhan DIN → BNC pada sisi SDI. Satu Undo menghapus seluruh sisipan. | Belum diuji | … |
+| U09 | Fiber dan batas protokol | Workshop hardware dan Converter & Fiber Workshop | Jalankan Convert to Fiber Link dari WORKSHOP FILL. Isi 400 m. Coba FE1121 TX ke FE1121-12G RX. Periksa DeckLink IP HD Optical. | Rangkaian memiliki dua perangkat dan tiga segmen. Pairing yang salah ditolak. SFP+ IP tetap sebagai referensi Ethernet. | Belum diuji | … |
+| U10 | Converter awal dan batas format | Converter & Fiber Workshop | Sambungkan Observer PC ke SDI kosong. Coba juga UHD graphics workstation ke input HD. | Pilihan yang sesuai tampil. Timing yang bertentangan ditolak. | Belum diuji | … |
+| U11 | Ubah koneksi dan pertukaran | Converter & Fiber Workshop | Pindahkan DECKLINK OUT 01 ke SDI IN 02, lalu tukar dua tujuan KEY dan FILL. Bandingkan Undo dan Redo. | Titik sambung, warna dan label sesuai. Kabel yang tak terlibat tetap ada. | Belum diuji | … |
+| U12 | Salin node dan halaman | Routing Exercises | Bandingkan Paste Node Only dan Paste with Attributes pada halaman baru. Coba ganti nama halaman dan Undo. | ID node salinan berbeda. Atribut ikut sesuai pilihan dan kabel eksternal tetap di tempatnya. | Belum diuji | … |
+| U13 | Rute, resize, dan navigasi | Routing Exercises | Geser penghalang. Resize kartu. Coba Locate Source, Locate Destination serta Fit Connection, lalu pan manual. | Kabel merutekan ulang. Navigasi menuju port. Pan manual menghentikan perpindahan otomatis. | Belum diuji | … |
+| U14 | Motion, tema dan simpan | Settings dan Workshop | Pilih beberapa kabel, ganti tema, nyalakan Reduced Motion, ekspor JSON, kemudian buka ulang. | Sorotan tetap jelas. Hanya kabel utama memakai trail pada full motion. Preferensi, proyek dan ekspor tetap bisa dibaca. | Belum diuji | … |
+| U15 | Tampilan port | Workstation dan ATEM | Coba Compact, Connected, Full serta Locate pada Physical Port Map di Inspector. | Diagram bisa disederhanakan dan port terkait dapat ditemukan kembali. | Belum diuji | … |

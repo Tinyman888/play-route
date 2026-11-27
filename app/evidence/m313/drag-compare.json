@@ -1,0 +1,112 @@
+{
+  "browser": "158.0.8127.88",
+  "size": 200,
+  "cables": 400,
+  "method": "Interleaved browser contexts. One warmup and repeated 20-frame controlled node drags per build, same lane workload.",
+  "results": [
+    {
+      "version": "M3.1.2",
+      "address": "http://127.0.0.1:4317",
+      "observations": [
+        {
+          "medianMs": 7,
+          "p95Ms": 27.8,
+          "longestMs": 104.2
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 27.8,
+          "longestMs": 69.5
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 27.9,
+          "longestMs": 83.3
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 27.8,
+          "longestMs": 83.4
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 27.7,
+          "longestMs": 76.5
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 41.8,
+          "longestMs": 111.3
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 34.7,
+          "longestMs": 90.3
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 34.7,
+          "longestMs": 97.3
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 27.7,
+          "longestMs": 90.2
+        }
+      ],
+      "medianOfP95Ms": 27.8
+    },
+    {
+      "version": "M3.1.3",
+      "address": "http://127.0.0.1:4367",
+      "observations": [
+        {
+          "medianMs": 7,
+          "p95Ms": 69.3,
+          "longestMs": 83.5
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 27.9,
+          "longestMs": 76.3
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 27.9,
+          "longestMs": 76.4
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 41.7,
+          "longestMs": 90.4
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 34.7,
+          "longestMs": 111.1
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 34.8,
+          "longestMs": 118.1
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 27.7,
+          "longestMs": 90.4
+        },
+        {
+          "medianMs": 6.9,
+          "p95Ms": 27.9,
+          "longestMs": 83.4
+        },
+        {
+          "medianMs": 7,
+          "p95Ms": 41.7,
+          "longestMs": 104.1
+        }
+      ],
+      "medianOfP95Ms": 34.7
+    }
+  ]
+}

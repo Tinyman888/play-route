@@ -1,0 +1,280 @@
+{
+  "testedOn": "2026-11-27T14:20:46.419Z",
+  "browser": "158.0.8127.88",
+  "url": "http://127.0.0.1:4367",
+  "method": "48 synchronous samples after 8 warmups in the actual editor domain modules. eight input samples per Chrome fixture, including Playwright overhead. Native rAF preview sampled during 32 real pointer movements when the handle is visible.",
+  "rows": [
+    {
+      "devices": 10,
+      "cables": 20,
+      "domain": {
+        "scan": {
+          "n": 48,
+          "medianMs": 0.64,
+          "p95Ms": 7.73,
+          "maxMs": 10.33
+        },
+        "change": {
+          "n": 48,
+          "medianMs": 0.04,
+          "p95Ms": 2,
+          "maxMs": 10.08
+        },
+        "recommendation": {
+          "n": 48,
+          "medianMs": 0.13,
+          "p95Ms": 0.24,
+          "maxMs": 0.94
+        },
+        "converter": {
+          "n": 48,
+          "medianMs": 0.07,
+          "p95Ms": 0.16,
+          "maxMs": 0.56
+        },
+        "optical": {
+          "n": 48,
+          "medianMs": 0.06,
+          "p95Ms": 0.25,
+          "maxMs": 0.9
+        },
+        "derive": {
+          "n": 48,
+          "medianMs": 0.18,
+          "p95Ms": 1.03,
+          "maxMs": 1.44
+        }
+      },
+      "browser": {
+        "openPortPicker": {
+          "n": 8,
+          "medianMs": 116.65,
+          "p95Ms": 251.72,
+          "maxMs": 251.72
+        },
+        "search": {
+          "n": 8,
+          "medianMs": 35.94,
+          "p95Ms": 52.12,
+          "maxMs": 52.12
+        },
+        "commit": {
+          "n": 8,
+          "medianMs": 96.64,
+          "p95Ms": 307.81,
+          "maxMs": 307.81
+        },
+        "previewFrames": {
+          "n": 72,
+          "medianMs": 6.9,
+          "p95Ms": 7,
+          "maxMs": 7.1
+        }
+      }
+    },
+    {
+      "devices": 50,
+      "cables": 100,
+      "domain": {
+        "scan": {
+          "n": 48,
+          "medianMs": 1.7,
+          "p95Ms": 2.82,
+          "maxMs": 5.74
+        },
+        "change": {
+          "n": 48,
+          "medianMs": 0.05,
+          "p95Ms": 0.1,
+          "maxMs": 0.1
+        },
+        "recommendation": {
+          "n": 48,
+          "medianMs": 0.07,
+          "p95Ms": 0.15,
+          "maxMs": 0.18
+        },
+        "converter": {
+          "n": 48,
+          "medianMs": 0.07,
+          "p95Ms": 0.14,
+          "maxMs": 0.39
+        },
+        "optical": {
+          "n": 48,
+          "medianMs": 0.13,
+          "p95Ms": 0.17,
+          "maxMs": 0.21
+        },
+        "derive": {
+          "n": 48,
+          "medianMs": 0.32,
+          "p95Ms": 0.58,
+          "maxMs": 0.63
+        }
+      },
+      "browser": {
+        "openPortPicker": {
+          "n": 8,
+          "medianMs": 317,
+          "p95Ms": 380.99,
+          "maxMs": 380.99
+        },
+        "search": {
+          "n": 8,
+          "medianMs": 114.83,
+          "p95Ms": 159.46,
+          "maxMs": 159.46
+        },
+        "commit": {
+          "n": 8,
+          "medianMs": 205.97,
+          "p95Ms": 229.58,
+          "maxMs": 229.58
+        },
+        "previewFrames": {
+          "n": 72,
+          "medianMs": 6.9,
+          "p95Ms": 7,
+          "maxMs": 7.1
+        }
+      }
+    },
+    {
+      "devices": 100,
+      "cables": 200,
+      "domain": {
+        "scan": {
+          "n": 48,
+          "medianMs": 2.7,
+          "p95Ms": 4.55,
+          "maxMs": 4.76
+        },
+        "change": {
+          "n": 48,
+          "medianMs": 0.09,
+          "p95Ms": 0.11,
+          "maxMs": 0.12
+        },
+        "recommendation": {
+          "n": 48,
+          "medianMs": 0.08,
+          "p95Ms": 0.18,
+          "maxMs": 0.24
+        },
+        "converter": {
+          "n": 48,
+          "medianMs": 0.09,
+          "p95Ms": 0.16,
+          "maxMs": 0.19
+        },
+        "optical": {
+          "n": 48,
+          "medianMs": 0.15,
+          "p95Ms": 0.26,
+          "maxMs": 0.29
+        },
+        "derive": {
+          "n": 48,
+          "medianMs": 0.68,
+          "p95Ms": 1.12,
+          "maxMs": 1.17
+        }
+      },
+      "browser": {
+        "openPortPicker": {
+          "n": 8,
+          "medianMs": 588.62,
+          "p95Ms": 662.54,
+          "maxMs": 662.54
+        },
+        "search": {
+          "n": 8,
+          "medianMs": 242.83,
+          "p95Ms": 278.59,
+          "maxMs": 278.59
+        },
+        "commit": {
+          "n": 8,
+          "medianMs": 367.7,
+          "p95Ms": 463.03,
+          "maxMs": 463.03
+        },
+        "previewFrames": {
+          "n": 72,
+          "medianMs": 6.9,
+          "p95Ms": 7,
+          "maxMs": 7.1
+        }
+      }
+    },
+    {
+      "devices": 200,
+      "cables": 400,
+      "domain": {
+        "scan": {
+          "n": 48,
+          "medianMs": 6.73,
+          "p95Ms": 9.19,
+          "maxMs": 13.15
+        },
+        "change": {
+          "n": 48,
+          "medianMs": 0.1,
+          "p95Ms": 0.18,
+          "maxMs": 0.45
+        },
+        "recommendation": {
+          "n": 48,
+          "medianMs": 0.1,
+          "p95Ms": 0.23,
+          "maxMs": 0.3
+        },
+        "converter": {
+          "n": 48,
+          "medianMs": 0.22,
+          "p95Ms": 0.43,
+          "maxMs": 0.56
+        },
+        "optical": {
+          "n": 48,
+          "medianMs": 0.38,
+          "p95Ms": 0.56,
+          "maxMs": 0.85
+        },
+        "derive": {
+          "n": 48,
+          "medianMs": 1.62,
+          "p95Ms": 2.32,
+          "maxMs": 2.83
+        }
+      },
+      "browser": {
+        "openPortPicker": {
+          "n": 8,
+          "medianMs": 854.24,
+          "p95Ms": 993.65,
+          "maxMs": 993.65
+        },
+        "search": {
+          "n": 8,
+          "medianMs": 245.45,
+          "p95Ms": 356.19,
+          "maxMs": 356.19
+        },
+        "commit": {
+          "n": 8,
+          "medianMs": 655.01,
+          "p95Ms": 727.88,
+          "maxMs": 727.88
+        },
+        "previewFrames": {
+          "n": 70,
+          "medianMs": 6.9,
+          "p95Ms": 7,
+          "maxMs": 13.9
+        }
+      }
+    }
+  ]
+}

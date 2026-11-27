@@ -1,0 +1,116 @@
+{
+  "method": "Separate isolated Chrome contexts, existing data and preferences retained when upgrading at the same loopback origin",
+  "chrome": "158.0.8127.88",
+  "results": [
+    {
+      "version": "M1.4",
+      "devices": 11,
+      "cables": 10,
+      "physicalPorts": 20,
+      "view": [
+        "0.5363934426229507",
+        "-48.81901639344255",
+        "144.80655737704922"
+      ],
+      "stableProjectPagePortIds": true,
+      "stableNodePositions": true,
+      "exactExportPreserved": true,
+      "originalIndexedDbRecordUnchanged": true,
+      "workstationPreset": false,
+      "opticalWorkshop": false,
+      "theme": "light",
+      "reduced": true,
+      "localProfile": true,
+      "alias": true,
+      "remoteOrigins": []
+    },
+    {
+      "version": "M1.4.1",
+      "devices": 11,
+      "cables": 10,
+      "physicalPorts": 20,
+      "view": [
+        "0.5280258203335126",
+        "-48.58472296933837",
+        "145.16578805809576"
+      ],
+      "stableProjectPagePortIds": true,
+      "stableNodePositions": true,
+      "exactExportPreserved": true,
+      "originalIndexedDbRecordUnchanged": true,
+      "workstationPreset": false,
+      "opticalWorkshop": false,
+      "theme": "light",
+      "reduced": true,
+      "localProfile": true,
+      "alias": true,
+      "remoteOrigins": []
+    },
+    {
+      "version": "M3.1",
+      "devices": 11,
+      "cables": 10,
+      "physicalPorts": 42,
+      "view": [
+        "0.5280258203335126",
+        "-48.58472296933837",
+        "143.84572350726197"
+      ],
+      "stableProjectPagePortIds": true,
+      "stableNodePositions": true,
+      "exactExportPreserved": true,
+      "originalIndexedDbRecordUnchanged": true,
+      "workstationPreset": true,
+      "opticalWorkshop": false,
+      "theme": "light",
+      "reduced": true,
+      "localProfile": true,
+      "alias": true,
+      "remoteOrigins": []
+    },
+    {
+      "version": "M3.1.1",
+      "devices": 11,
+      "cables": 10,
+      "physicalPorts": 42,
+      "view": [
+        "0.5280258203335126",
+        "-48.58472296933837",
+        "143.84572350726197"
+      ],
+      "stableProjectPagePortIds": true,
+      "stableNodePositions": true,
+      "exactExportPreserved": true,
+      "originalIndexedDbRecordUnchanged": true,
+      "workstationPreset": true,
+      "opticalWorkshop": false,
+      "theme": "light",
+      "reduced": true,
+      "localProfile": true,
+      "alias": true,
+      "remoteOrigins": []
+    },
+    {
+      "version": "M3.1.2",
+      "devices": 11,
+      "cables": 10,
+      "physicalPorts": 42,
+      "view": [
+        "0.5280258203335126",
+        "-48.58472296933837",
+        "143.84572350726197"
+      ],
+      "stableProjectPagePortIds": true,
+      "stableNodePositions": true,
+      "exactExportPreserved": true,
+      "originalIndexedDbRecordUnchanged": true,
+      "workstationPreset": true,
+      "opticalWorkshop": true,
+      "theme": "light",
+      "reduced": true,
+      "localProfile": true,
+      "alias": true,
+      "remoteOrigins": []
+    }
+  ]
+}
