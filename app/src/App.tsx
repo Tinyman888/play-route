@@ -6,7 +6,7 @@ import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
 import { laneSpacings } from './domain/lane-routing';
-import { connectionTargets } from './domain/connection-targets';
+import { connectionTargets, orderConnection } from './domain/connection-targets';
 import { assessConversion, assessFiber, canPlanFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
 import { configureOptical } from './domain/converter-profiles';
 import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
@@ -174,6 +174,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [route,setRoute]=useState<{id:string;status:RouteStatus}|null>(null);
   const [mode, setMode] = useState<Mode>('select');
   const [source, setSource] = useState<Endpoint | null>(null);
+  const [portDrag,setPortDrag]=useState<Endpoint|null>(null);
   const [invalidPort, setInvalidPort] = useState<Endpoint | null>(null);
   const [placing, setPlacing] = useState<Template | HardwareProfile | null>(null);
   const [profile, setProfile] = useState<HardwareProfile|null>(null);
@@ -206,13 +207,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     [preferences.showAdapters,page.devices,page.cables]);
   const mapping=useMemo(()=>deriveMapping(page),[page]);
   const activeCable=reconnect?.pageId===page.id?page.cables.find(item=>item.id===reconnect.id):undefined;
-  const targetState=useMemo(()=>connectionTargets(page,source,activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined),
-    [page,source,activeCable,reconnect?.kind,reconnect?.end]);
+  const targetState=useMemo(()=>connectionTargets(page,source,activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined,portDrag),
+    [page,source,portDrag,activeCable,reconnect?.kind,reconnect?.end]);
   const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
     const preferred=layouts[device.id];
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
-    return {...device,projection:projectPorts(device,display,mapping,located??source,scale,targetState.reveal.get(device.id))};
-  })}),[page,layouts,mapping,located,source,scale,targetState.reveal]);
+    return {...device,projection:projectPorts(device,display,mapping,located??source??portDrag,scale,targetState.reveal.get(device.id))};
+  })}),[page,layouts,mapping,located,source,portDrag,scale,targetState.reveal]);
   const chainGhost=useMemo(()=>chainPlacement?placementPreview(chainPlacement.option,chainPlacement.positions,visuals.devices,scale):undefined,
     [chainPlacement,visuals.devices,scale]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
@@ -263,7 +264,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function cancelAction() {
     canvasApi.current?.cancelDrag();
-    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);setReconnect(null);setChainPlacement(null);
+    setPlacing(null); setSource(null); setPortDrag(null); setPicker(false); setChoice(null); setSpace(false);setReconnect(null);setChainPlacement(null);
   }
   function chooseMode(next: Mode) {
     if (viewer && next === 'connect') return;
@@ -276,7 +277,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       const target = event.target as HTMLElement | null;
       if (event.key === 'Escape') {
         if(menu){dismissMenu();return;}
-        if (source || placing || reconnect || chainPlacement) cancelAction();
+        if (source || portDrag || placing || reconnect || chainPlacement) cancelAction();
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
           setDrawer(null);
@@ -312,7 +313,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       }
     };
     const up = (event: KeyboardEvent) => { if (event.code === 'Space') setSpace(false); };
-    const blur = () => {setSpace(false);if(reconnect?.kind==='drag'){canvasApi.current?.cancelDrag();setReconnect(null);}};
+    const blur = () => {setSpace(false);canvasApi.current?.cancelDrag();if(reconnect?.kind==='drag')setReconnect(null);};
     window.addEventListener('keydown', keys);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
@@ -605,16 +606,26 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (small()) setDrawer(null);
       return;
     }
-    if (sameEndpoint(source, target)) { notify('A port cannot connect to itself.', 'error'); return; }
-    const first = validateLink(page, source, target);
+    attemptLink(source,target);
+  }
+  function finishPortDrag(start:Endpoint,end:Endpoint|null){
+    setPortDrag(null);
+    if(!end||viewer)return;
+    const {from,to}=orderConnection(page,start,end);
+    setInvalidPort(null);
+    attemptLink(from,to,end);
+  }
+  function attemptLink(from:Endpoint,to:Endpoint,highlight=to){
+    if (sameEndpoint(from, to)) { notify('A port cannot connect to itself.', 'error'); return; }
+    const first = validateLink(page, from, to);
     const loop = !first.ok && first.code === 'loopback';
-    const result = loop ? validateLink(page, source, target, true) : first;
+    const result = loop ? validateLink(page, from, to, true) : first;
     if(!result.ok){
-      const conversion=assessConversion(page,source,target);
+      const conversion=assessConversion(page,from,to);
       if(conversion.options.length){setPicker(false);setAssist({pageId:page.id,value:conversion});return;}
-      setInvalidPort(target);notify(conversion.status==='direct'?result.message:conversion.reason,'error');return;
+      setInvalidPort(highlight);notify(conversion.status==='direct'?result.message:conversion.reason,'error');return;
     }
-    const link: LinkChoice = { from: source, to: target, loop, choices: result.choices, cycle: result.cycle, provisional: result.provisional };
+    const link: LinkChoice = { from, to, loop, choices: result.choices, cycle: result.cycle, provisional: result.provisional };
     setPicker(false);
     if (loop || link.choices.length > 1) setChoice(link);
     else completeLink(link, link.choices[0]!);
@@ -703,13 +714,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           </div>
         </div>
         <Canvas key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
-          viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
+          viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} portDrag={portDrag} onPortDrag={setPortDrag} onPortDrop={finishPortDrag} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
-          targetFeedback={source||reconnect?.kind==='drag'?targetState.feedback:undefined} reconnect={activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined}
+          targetFeedback={source||portDrag||reconnect?.kind==='drag'?targetState.feedback:undefined} reconnect={activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined}
           onReconnectStart={(id,end)=>startReconnect(id,end,'drag')} onReconnectPicker={startReconnect} onReconnectDrop={reconnectTo} onNodeMenu={(event,deviceId)=>openMenu(event,deviceId?'device':'canvas',deviceId)} onCableMenu={viewer?undefined:(event,cableId)=>openMenu(event,'cable',cableId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');

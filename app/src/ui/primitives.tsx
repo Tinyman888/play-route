@@ -9,6 +9,7 @@ export function EquipmentIcon({ category, size = 17 }: { category: string; size?
 
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdropStart=useRef(false);
   useEffect(() => {
     const dialog = ref.current;
     const previous = document.activeElement;
@@ -19,7 +20,13 @@ export function Modal({ title, close, children }: { title: string; close: () => 
     };
   }, []);
   return <dialog ref={ref} className="modal" aria-label={title} onCancel={event => { event.preventDefault(); close(); }}
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    onPointerDown={event=>{backdropStart.current=event.button===0&&event.target===event.currentTarget;}}
+    onPointerCancel={()=>{backdropStart.current=false;}}
+    onClick={event=>{
+      const dismiss=backdropStart.current&&event.target===event.currentTarget;
+      backdropStart.current=false;
+      if(dismiss)close();
+    }}>
     <div className="modal-inner">
       <header className="panel-heading"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={close}><X size={18}/></button></header>
       {children}

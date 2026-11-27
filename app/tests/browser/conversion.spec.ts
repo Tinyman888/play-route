@@ -1,5 +1,6 @@
 import { expect,test,type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { rehearsalDemo } from '../../src/domain/rehearsal-demo';
 
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 const port=(page:Page,id:string)=>page.locator('button[data-port-id="'+id+'"]');
@@ -48,6 +49,46 @@ async function convert(page:Page,from:string,to:string,model:RegExp){
   await button(page,'Insert converter').click();
   await expect(assist).toHaveCount(0);
 }
+async function dragPorts(page:Page,origin:string,target:string){
+  const a=(await port(page,origin).boundingBox())!;
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+  await page.mouse.move(a.x+a.width/2+12,a.y+a.height/2,{steps:4});
+  await expect(page.getByRole('status').filter({hasText:'Drag to connect'})).toBeVisible();
+  const b=(await port(page,target).boundingBox())!;
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});
+}
+
+test('new cable drag works both directions and occupied and canceled drops retain the graph',async({page})=>{
+  await open(page);
+  await dragPorts(page,'observer-0','backup-0');await page.mouse.up();
+  await expect(page.locator('[data-wire-id]')).toHaveCount(2);
+  await dragPorts(page,'remote-0','sdidesk-1');
+  await expect(port(page,'sdidesk-1').locator('..')).toHaveAttribute('data-port-status','occupied');
+  await page.mouse.up();await expect(page.getByRole('alert')).toContainText(/capacity|in use/i);
+  await expect(page.locator('[data-wire-id]')).toHaveCount(2);
+  await dragPorts(page,'observer-0','screen-0');await page.keyboard.press('Escape');await page.mouse.up();
+  await expect(page.locator('[data-wire-id]')).toHaveCount(2);
+  await dragPorts(page,'sdidesk-3','sdidesk-1');await page.keyboard.press('Escape');await page.mouse.up();
+  await button(page,'Undo').click();
+  await dragPorts(page,'screen-0','observer-0');await page.mouse.up();
+  await expect(page.locator('[data-wire-id]')).toHaveCount(2);
+  expect((await documentJson(page)).pages[0].cables.at(-1)).toMatchObject({
+    from:{deviceId:'observer',portId:'observer-0'},to:{deviceId:'screen',portId:'screen-0'},signal:'hdmi'
+  });
+});
+
+test('HDMI to SDI drag identifies a converter and waits for the owner choice',async({page})=>{
+  await open(page);
+  await dragPorts(page,'sdidesk-0','observer-0');
+  await expect(port(page,'observer-0').locator('..')).toHaveAttribute('data-port-status','converter');
+  await page.mouse.up();
+  const assist=dialog(page,'Converter Required');
+  await expect(assist).toBeVisible();
+  await expect(page.locator('[data-wire-id]')).toHaveCount(1);
+  await assist.getByRole('button',{name:'Cancel',exact:true}).click();
+  expect((await documentJson(page)).pages[0].cables).toEqual(fixture().pages[0]!.cables);
+});
+
 test('converter selections insert distinct segments in both directions and keep exact data after reload',async({page})=>{
   await open(page);
   await convert(page,'observer-0','sdidesk-0',/Blackmagic Design.*HDMI to SDI 3G/);
@@ -156,4 +197,19 @@ test('workshop runs offline and exposes optical mismatch and the Cable & Media s
   const mismatch=page.getByRole('button',{name:'CFS-WRONG OPTICAL IN',exact:true});
   await output.focus();await output.press('Enter');await mismatch.focus();await mismatch.press('Enter');
   await expect(page.getByRole('alert')).toContainText('pairing has not been verified');
+});
+
+test('drag rejects unverified optical pairing before adding a cable',async({page})=>{
+  const demo=rehearsalDemo(),workshop=demo.pages.find(candidate=>candidate.title==='Converter & Fiber Workshop')!;
+  const devices=['CFS-TX','CFS-WRONG'].map((code,index)=>({
+    ...workshop.devices.find(device=>device.code===code)!,at:{x:50+index*560,y:100},
+  }));
+  await page.goto('/');await file(page,{...demo,pages:[{...workshop,devices,cables:[]}]});
+  const out=devices[0]!.ports.find(port=>port.label==='OPTICAL OUT')!;
+  const input=devices[1]!.ports.find(port=>port.label==='OPTICAL IN')!;
+  await dragPorts(page,out.id,input.id);
+  await expect(port(page,input.id).locator('..')).toHaveAttribute('data-port-status','incompatible');
+  await page.mouse.up();
+  await expect(page.getByRole('alert')).toContainText('pairing has not been verified');
+  await expect(page.locator('[data-wire-id]')).toHaveCount(0);
 });

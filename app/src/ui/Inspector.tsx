@@ -58,6 +58,13 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
   const [queryGroups,setQueryGroups]=useState<Set<string>|null>(null);
   const [editing,setEditing]=useState<{port?:string;name:string;code:string}|null>(null);
+  const [confirmIdentityClose,setConfirmIdentityClose]=useState(false);
+  function closeIdentity(){setConfirmIdentityClose(false);setEditing(null);}
+  function requestIdentityClose(){
+    if(editing&&!editing.port&&(editing.name!==device.name||editing.code!==device.code)){
+      setConfirmIdentityClose(true);
+    }else closeIdentity();
+  }
   const [label,setLabel]=useState<Port|null>(null);
   const [color,setColor]=useState(false);
   const [formatPort,setFormatPort]=useState<Port|null>(null);
@@ -145,13 +152,18 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     </select></label></MetadataForm>}
     {label&&<TextAnnotation kind="Signal Label" current={label.signalLabel} context={portText(label)} close={()=>setLabel(null)} save={value=>saveSignalLabel({deviceId:device.id,portId:label.id},value)}/>}
     {color&&<HeaderColorEditor device={device} close={()=>setColor(false)} save={value=>saveHeaderColor(device.id,value)}/>}
-    {editing&&<Modal title={editing.port?'Edit port alias':'Edit device identity'} close={()=>setEditing(null)}>
+    {editing&&<Modal title={editing.port?'Edit port alias':'Edit device identity'} close={requestIdentityClose}>
       <form className="modal-content" onSubmit={event=>{event.preventDefault();saveDevice(editing.port?
         {...device,ports:device.ports.map(port=>port.id===editing.port?{...port,alias:editing.name.trim()||undefined}:port)}:
-        {...device,name:editing.name,code:editing.code});setEditing(null);}}>
+        {...device,name:editing.name,code:editing.code});closeIdentity();}}>
         <label className="field">{editing.port?'Port alias':'Device name'}<input autoFocus required={!editing.port} maxLength={editing.port?60:120} value={editing.name} onChange={event=>setEditing({...editing,name:event.target.value})}/></label>
         {!editing.port&&<label className="field">Device code<input required maxLength={32} value={editing.code} onChange={event=>setEditing({...editing,code:event.target.value})}/></label>}
-        <footer className="modal-actions"><button type="button" className="button secondary" onClick={()=>setEditing(null)}>Cancel</button><button className="button primary">Save changes</button></footer>
+        {confirmIdentityClose&&<div className="identity-discard">
+          <p role="alert">Discard the unsaved device name or code?</p>
+          <div className="row"><button autoFocus type="button" className="button secondary" onClick={()=>setConfirmIdentityClose(false)}>Keep editing</button>
+          <button type="button" className="button danger" onClick={closeIdentity}>Discard changes</button></div>
+        </div>}
+        <footer className="modal-actions"><button type="button" className="button secondary" onClick={requestIdentityClose}>Cancel</button><button className="button primary">Save changes</button></footer>
       </form>
     </Modal>}
   </>;

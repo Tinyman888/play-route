@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { catalog, type Template } from '../domain/catalog';
 import { type Device } from '../domain/model';
@@ -10,9 +10,42 @@ import { equipmentMatches, equipmentPresentation, searchWords } from '../domain/
 
 export const templateDrag = 'application/x-play-route-template';
 export const workstationDrag = 'special:workstation';
-function dragEquipment(event:React.DragEvent, key:string) {
-  event.dataTransfer.setData(templateDrag,key);
-  event.dataTransfer.effectAllowed='copy';
+function libraryPreview(event:React.DragEvent,title:string,subtitle:string){
+  const source=event.currentTarget;
+  const layer=document.createElement('div'), card=document.createElement('div');
+  layer.className='library-drag-layer';
+  layer.setAttribute('aria-hidden','true');
+  card.className='library-drag-ghost';
+  const icon=source.querySelector('.tile-icon');
+  if(icon)card.append(icon.cloneNode(true));
+  const copy=document.createElement('span');
+  const name=document.createElement('strong'), metadata=document.createElement('small');
+  name.textContent=title;metadata.textContent=subtitle;
+  copy.append(name,metadata);card.append(copy);layer.append(card);
+  const blank=document.createElement('canvas');
+  blank.width=blank.height=1;
+  blank.className='library-drag-image';
+  const app=source.closest('.app')??document.body;
+  app.append(layer,blank);
+  event.dataTransfer.setDragImage(blank,0,0);
+  source.classList.add('library-item-lifted');
+  let frame=0, x=event.clientX, y=event.clientY;
+  function paint(){frame=0;layer.style.transform='translate3d('+Math.min(x+14,window.innerWidth-230)+'px,'+Math.min(y+12,window.innerHeight-70)+'px,0)';}
+  function update(move:DragEvent){
+    x=move.clientX;y=move.clientY;
+    layer.dataset.overCanvas=String(move.target instanceof Element&&!!move.target.closest('.canvas-stage'));
+    if(!frame)frame=requestAnimationFrame(paint);
+  }
+  const escape=(key:KeyboardEvent)=>{if(key.key==='Escape')cleanup();};
+  function cleanup(){
+    cancelAnimationFrame(frame);layer.remove();blank.remove();source.classList.remove('library-item-lifted');
+    window.removeEventListener('dragover',update,true);window.removeEventListener('dragend',cleanup,true);
+    window.removeEventListener('drop',cleanup,true);window.removeEventListener('keydown',escape,true);window.removeEventListener('blur',cleanup);
+  }
+  window.addEventListener('dragover',update,true);window.addEventListener('dragend',cleanup,true);
+  window.addEventListener('drop',cleanup,true);window.addEventListener('keydown',escape,true);window.addEventListener('blur',cleanup);
+  paint();
+  return cleanup;
 }
 
 export function Equipment({ devices, placing, pick, center, reveal, close, inspectProfile, workstation, personal = [], newCustom, manageCustom, importCustom }: {
@@ -21,6 +54,14 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   inspectProfile:(profile:HardwareProfile)=>void; workstation:()=>void; personal?:HardwareProfile[];
   newCustom?:()=>void; manageCustom?:(profile:HardwareProfile)=>void; importCustom?:()=>void;
 }) {
+  const dragCleanup=useRef<()=>void>(undefined);
+  useEffect(()=>()=>dragCleanup.current?.(),[]);
+  function dragEquipment(event:React.DragEvent,key:string,title:string,subtitle:string){
+    dragCleanup.current?.();
+    event.dataTransfer.setData(templateDrag,key);
+    event.dataTransfer.effectAllowed='copy';
+    dragCleanup.current=libraryPreview(event,title,subtitle);
+  }
   const [tab, setTab] = useState<'library' | 'placed'>('library');
   const [query, setQuery] = useState('');
   const [shelf,setShelf]=useState<'hardware'|'workstations'|'personal'|'media'>('hardware');
@@ -62,7 +103,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
       {templates.map(template => {
         const active = placing === template.id;
         return <div key={template.id} className={'library-item ' + (active ? 'placing' : '')} draggable
-          onDragStart={event=>dragEquipment(event,template.id)}>
+          onDragStart={event=>dragEquipment(event,template.id,template.name,template.category)}>
           <button className="library-item-main" aria-label={'Place ' + template.name} aria-pressed={active} onClick={() => pick(template)}>
             <span className={'tile-icon domain-' + template.domain}><EquipmentIcon category={template.category}/></span>
             <span className="library-item-copy"><strong>{template.name}</strong><small>{template.category} · {template.ports.length} {template.ports.length === 1 ? 'port' : 'ports'}</small></span>
@@ -85,12 +126,12 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
           <p>{item.limits}</p><a href={item.source} target="_blank" rel="noreferrer">Technical source</a>
         </article>)}
       </section>}
-      {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag)}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
+      {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag,'Workstation Builder','Configure the actual PC')}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
       {tab==='library'&&shelf==='personal'&&newCustom&&<div className="builder-entry row"><button className="button primary" onClick={newCustom}><Plus size={15}/> Device Builder</button>
         {importCustom&&<button className="button secondary" onClick={importCustom}>Import profile</button>}</div>}
       {tab==='library'&&profiles.map(profile=>{
         const identity=equipmentPresentation(profile);
-        return <div className="library-item hardware-item" data-profile-id={profile.id} key={profile.id} draggable onDragStart={event=>dragEquipment(event,profile.id)}>
+        return <div className="library-item hardware-item" data-profile-id={profile.id} key={profile.id} draggable onDragStart={event=>dragEquipment(event,profile.id,identity.title,identity.subtitle)}>
         <button className="library-item-main" aria-label={'Inspect profile '+profile.name} title={identity.subtitle} onClick={()=>{
           const next=[profile.id,...recent.filter(key=>key!==profile.id)].slice(0,24);setRecent(next);record('play-route.hardware-recent',next);inspectProfile(profile);
         }}><span className={'tile-icon domain-'+profile.domain}><EquipmentIcon category={identity.categoryIcon}/></span>

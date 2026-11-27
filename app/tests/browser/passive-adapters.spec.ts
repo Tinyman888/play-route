@@ -30,6 +30,19 @@ async function patch(page:Page){
   await expect(cable(page)).toHaveCount(1);
   await cable(page).press('Enter');
 }
+test('DIN SDI drag to BNC creates one cable with passive adaptation',async({page})=>{
+  await open(page);
+  const center=async(id:string)=>{
+    const rect=(await port(page,id).boundingBox())!;
+    return [rect.x+rect.width/2,rect.y+rect.height/2] as const;
+  };
+  await page.mouse.move(...await center('out-port'));await page.mouse.down();
+  await page.mouse.move(...await center('bnc-port'),{steps:12});await page.mouse.up();
+  await expect(cable(page)).toHaveCount(1);
+  await expect(physical(page)).toContainText('Passive adaptation · DIN → BNC');
+  await expect(indicators(page)).toHaveCount(1);
+});
+
 test('adapted SDI cable follows routed endpoints and preferences, reconnection and reload',async({page})=>{
   await open(page);await patch(page);
   await expect(physical(page)).toContainText('Passive adaptation · DIN → BNC');
