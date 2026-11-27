@@ -46,7 +46,7 @@ function References({links,onLocate,description}:{links:Mapping[];onLocate?:Body
   if(!links.length)return <span className="patch-unused" aria-label={description}>—</span>;
   return <div className="node-mapping patch-references">
     {links.map(link=>{
-      const title=link.direction+': '+link.label+(link.signalLabel?' · Signal Label: '+link.signalLabel:'');
+      const title=link.direction+': '+link.label+(link.signalLabel?(link.converterDerived?' · Converter-derived Signal Label: ':' · Signal Label: ')+link.signalLabel:'');
       return <button key={link.cable.id} type="button" title={title} aria-label={title}
         onPointerDown={event=>event.stopPropagation()} onClick={()=>onLocate?.(link)}>
         <strong><span className="sr-only">{link.direction+': '}</span>{link.deviceName}{link.signalLabel&&<em>{' · '+link.signalLabel}</em>}</strong>

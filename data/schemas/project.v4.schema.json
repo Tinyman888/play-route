@@ -96,6 +96,7 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "format": { "type": "string", "pattern": "^(480i|576i|720p|1080[pi]|2160p)[0-9]+(\\.[0-9]+)?$" },
                       "key": {
                         "type": "string",
                         "minLength": 1,
@@ -332,6 +333,7 @@
                   "minLength": 1,
                   "maxLength": 96
                 },
+                "lengthMeters": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
                 "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
                 "acknowledgedLoopback": {
                   "const": true

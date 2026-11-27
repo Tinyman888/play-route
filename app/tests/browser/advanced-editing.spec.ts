@@ -69,8 +69,9 @@ test('drag reconnects to a hidden available port and preserves the cable, with U
 test('drag rejects incompatible targets, offers a reviewed swap for occupied ports, and cancels safely',async({page})=>{
   await open(page);await hit(page,'link-1').press('Enter');await startDrag(page,'destination');
   await expect((await aim(page,'sdi-in')).locator('..')).toHaveAttribute('data-port-status','incompatible');await page.mouse.up();
-  await expect(page.getByRole('alert')).toContainText(/cannot connect directly/);
-  await b(page,'Dismiss message').click();await startDrag(page,'destination');
+  const assistant=page.getByRole('dialog',{name:'Converter Required'});
+  await expect(assistant).toContainText(/cannot connect directly/);
+  await assistant.getByRole('button',{name:'Cancel',exact:true}).click();await startDrag(page,'destination');
   await expect((await aim(page,'in-b')).locator('..')).toHaveAttribute('data-port-status','occupied');await page.mouse.up();
   await expect(page.getByRole('dialog',{name:'Swap Destinations?'})).toBeVisible();
   await b(page,'Cancel').click();

@@ -11,7 +11,7 @@ const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrad
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
 if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
-const master=release==='M3.1';
+const master=['M3.1','M3.1.1','M3.1.2'].includes(release);
 const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
 const routeReadout=page=>stage(page).evaluate(canvas=>({
   computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
@@ -111,7 +111,7 @@ async function one(browser,url,version,size,density) {
     await page.getByRole('button',{name:'Close dialog',exact:true}).click();
     result.framesReduced=await onPaint(page,'selected');
   }
-  if(['M1.4.1','A.2','M3.1'].includes(release)) {
+  if(master||['M1.4.1','A.2'].includes(release)) {
     await page.locator('.device-head').first().evaluate(element=>element.click());
     result.resize=await onPaint(page,'resize');
     if(!result.resize) throw new Error('Expected resize handle in the updated build.');

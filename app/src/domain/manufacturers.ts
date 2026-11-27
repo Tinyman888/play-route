@@ -1,5 +1,6 @@
 import { type HardwareProfile, socket as p, sockets as many, type Socket, type Provenance } from './hardware';
 import type { Domain } from './model';
+import { converterProfiles } from './converter-profiles';
 
 const bmd='https://www.blackmagicdesign.com/products/';
 const source=(path:string,caseName:string,panel?:string):Provenance=>({publisher:'Blackmagic Design',url:bmd+path+'/techspecs',section:caseName+' · Connections and physical panel',panel:panel?'https://images.blackmagicdesign.com/images/products/'+path+'/techspecs/connections/'+panel+'.png':undefined,reviewed:'2026-11-26',scope:'reviewed-ports'});
@@ -113,6 +114,7 @@ const hyperdeck=macro('hyperdeck-studio-hd-mini','HyperDeck Studio HD Mini','Rec
 ],source('hyperdeckstudio','HyperDeck Studio HD Mini','hyperdeck-studio-hd-mini'));
 
 export const manufacturerProfiles:HardwareProfile[]=[
+  ...converterProfiles,
   atem(2,'HD'),atem(2,'4K'),atem(4,'HD'),atem(4,'4K'),videohub(20),videohub(40),
   deck('decklink-duo-2','DeckLink Duo 2',4,'BNC','PCIe Gen 2 x4'),
   deck('decklink-duo-2-mini','DeckLink Duo 2 Mini',4,'Mini-DIN SDI','PCIe Gen 2 x4'),

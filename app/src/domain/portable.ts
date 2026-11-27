@@ -1,6 +1,8 @@
 import { boundedText, type Cable, type Device, type Endpoint, folded, id, type Page, type Port, type Project, type Role, type Side, signals, WORLD_LIMIT, worldPoint } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, readNodeSize, type ProjectPresentation } from './model';
-import { validateLink } from './commands';
+import { validateCable } from './commands';
+import { configureOptical, opticalModules, supportsOpticalModules } from './converter-profiles';
+import { isVideoFormat, portAcceptsFormat } from './signal-format';
 import { type HardwareProfile, type PortRule, type Socket, type WorkstationConfig } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
 import type { Domain } from './model';
@@ -83,13 +85,15 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
     const val=optional(raw[field],field==='notes'||field==='description'||field==='designNotes'?400:120);
     if(val) profile[field]=val;
   }
-  const trusted=manufacturerProfiles.find(item=>item.id===profile.id && item.version===profile.version);
+  const catalogProfile=manufacturerProfiles.find(item=>item.id===profile.id && item.version===profile.version);
+  const module=opticalModules.find(item=>item.id===raw.opticalModule);
+  const trusted=catalogProfile&&module&&supportsOpticalModules(catalogProfile)?configureOptical(catalogProfile,module.id):catalogProfile;
   if(kind==='manufacturer') {
     const physical = (port:Socket)=>[port.key,port.label,port.connector,port.capabilities,port.informational===true,port.logical===true,port.exclusive??null,port.capacity];
     if(trusted&&sockets.length===trusted.sockets.length&&sockets.every((port,index)=>{
       const expected=trusted.sockets[index]!;
       return JSON.stringify(physical(port))===JSON.stringify(physical(expected))&&(port.role===expected.role||expected.modes?.includes(port.role));
-    })) return { ...trusted, sockets:trusted.sockets.map((expected,index)=>({...expected,role:sockets[index]!.role,side:sockets[index]!.side})) };
+    })) return { ...trusted, code:profile.code, sockets:trusted.sockets.map((expected,index)=>({...expected,role:sockets[index]!.role,side:sockets[index]!.side})) };
     profile.kind='custom';
   }
   if(raw.provenance && profile.kind==='custom') {
@@ -141,10 +145,20 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
       }):undefined,
     };
     profile.workstation=config;
+    const componentVersions=new Map((Array.isArray(raw.components)?raw.components.slice(0,96):[]).flatMap(value=>{
+      if(!value||typeof value!=='object')return [];
+      const row=object(value);
+      return typeof row.id==='string'&&typeof row.profileId==='string'&&typeof row.version==='number'&&
+        Number.isInteger(row.version)&&row.version>=1&&row.version<=1000000?[[row.id+'|'+row.profileId,row.version] as const]:[];
+    }));
+    const componentProfile=(id:string,profileId:string)=>{
+      const known=manufacturerProfiles.find(item=>item.id===profileId);
+      return {model:known?.name??profileId,profileId,version:componentVersions.get(id+'|'+profileId)??known?.version};
+    };
     profile.components=[
       ...config.gpus.map(row=>({id:row.id,label:row.label,model:row.model||'User-specified GPU'})),
-      ...config.cards.map(row=>({id:row.id,label:row.label,model:manufacturerProfiles.find(p=>p.id===row.profileId)?.name??row.profileId,profileId:row.profileId,modes:row.modes})),
-      ...(config.audio?.style==='integrated'?[{id:config.audio.id,label:'Audio Interface',model:manufacturerProfiles.find(p=>p.id===config.audio?.profileId)?.name??config.audio.profileId,profileId:config.audio.profileId}]:[]),
+      ...config.cards.map(row=>({id:row.id,label:row.label,...componentProfile(row.id,row.profileId),modes:row.modes})),
+      ...(config.audio?.style==='integrated'?[{id:config.audio.id,label:'Audio Interface',...componentProfile(config.audio.id,config.audio.profileId)}]:[]),
     ];
   }
   if(profile.kind==='workstation'&&raw.presetDefaults&&typeof raw.presetDefaults==='object'&&!Array.isArray(raw.presetDefaults)) {
@@ -162,9 +176,12 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
   const at = object(legacy ? d.position : d.at);
   if (typeof at.x !== 'number' || typeof at.y !== 'number' ||
       Math.abs(at.x) > WORLD_LIMIT || Math.abs(at.y) > WORLD_LIMIT) throw new Error('Device coordinates are out of range.');
-  const ports = list(d.ports, 256, 'port').map(raw => {
+  let ports = list(d.ports, 256, 'port').map(raw => {
     const fields=object(raw);
-    return {...decodePort(raw,legacy),signalLabel:optional(fields.signalLabel,SIGNAL_LABEL_LIMIT),notes:optional(fields.notes,PORT_NOTES_LIMIT)};
+    const port=decodePort(raw,legacy);
+    const format=isVideoFormat(fields.format)?fields.format:undefined;
+    if(fields.format!==undefined&&(!format||!portAcceptsFormat(port,format)))throw new Error('Invalid declared port format.');
+    return {...port,format,signalLabel:optional(fields.signalLabel,SIGNAL_LABEL_LIMIT),notes:optional(fields.notes,PORT_NOTES_LIMIT)};
   });
   if (new Set(ports.map(p => p.id)).size !== ports.length || new Set(ports.map(p => folded(p.label))).size !== ports.length) {
     throw new Error('Duplicate port ID or label.');
@@ -179,6 +196,12 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
         (port.logical===true)!==(original.logical===true)||port.capacity!==original.capacity||
         JSON.stringify(port.capabilities)!==JSON.stringify(original.capabilities)||JSON.stringify(port.modes)!==JSON.stringify(original.modes);
     })) {profile.kind='custom';profile.provenance=profile.provenance?{...profile.provenance,scope:'user-created'}:undefined;}
+    else ports=ports.map(port=>{
+      const socket=expected.get(port.key??'')!;
+      const canonical={...port,optical:socket.optical,videoFormats:socket.videoFormats};
+      if(canonical.format&&!portAcceptsFormat(canonical,canonical.format))throw new Error('The manufacturer port does not support its declared video format.');
+      return canonical;
+    });
   }
   return {
     hardware:profile?{profileId:profile.id,version:profile.version,manufacturer:profile.manufacturer,model:profile.model,kind:profile.kind,
@@ -222,15 +245,18 @@ export function decodeProject(input: unknown): Project {
       const from = decodeEndpoint(link.from), to = decodeEndpoint(link.to);
       const signal = identifier(legacy ? link.signalId : link.signal);
       const acknowledged = !legacy && link.acknowledgedLoopback === true && from.deviceId === to.deviceId;
-      const outcome = validateLink(page, from, to, acknowledged);
-      if (!outcome.ok) throw new Error('Invalid imported cable: ' + outcome.message);
-      if (!outcome.choices.includes(signal)) throw new Error('Invalid imported cable signal profile.');
       const cable: Cable = { id: identifier(link.id), from, to, signal };
+      if(link.lengthMeters!==undefined){
+        if(typeof link.lengthMeters!=='number')throw new Error('Invalid planned fiber length.');
+        cable.lengthMeters=link.lengthMeters;
+      }
+      if(acknowledged)cable.acknowledgedLoopback=true;
+      const outcome=validateCable(page,cable);
+      if(!outcome.ok)throw new Error('Invalid imported cable: '+outcome.message);
       const name=optional(link.name,CABLE_LABEL_LIMIT),label=optional(link.label??link.customLabel,CABLE_LABEL_LIMIT);
       if(name)cable.name=name;
       if(label)cable.label=label;
       if(typeof link.color==='string'&&/^#[a-f\d]{6}$/i.test(link.color))cable.color=headerHex(link.color);
-      if (acknowledged) cable.acknowledgedLoopback = true;
       unique(cable.id, cableIds, 'cable ID');
       page.cables.push(cable);
     }

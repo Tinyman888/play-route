@@ -1,15 +1,17 @@
 import type { Device, Domain, NodeSize, Point, Port, Role, Side } from './model';
 import { id, signals, worldPoint } from './model';
+import { portAcceptsFormat } from './signal-format';
 import type { Mapping } from './mapping';
 
 export type Provenance = { publisher: string; url: string; panel?: string; section: string; reviewed: string; scope: 'reviewed-ports' | 'documented' | 'user-created' };
-export type Socket = Omit<Port, 'id'|'signalLabel'|'notes'> & { key: string; group: string; function: string };
+export type Socket = Omit<Port, 'id'|'signalLabel'|'notes'|'format'> & { key: string; group: string; function: string };
 export type PortRule = { id:string; quantity:number; prefix:string; start:number; digits:number; socket:Socket };
 export type HardwareProfile = {
   id: string; version: number; name: string; manufacturer: string; model: string; category: string; domain: Domain; code: string;
   description?: string; sku?: string; revision?: string; icon?: string; color?: string; notes?: string; variant?: string;
   kind: 'manufacturer' | 'custom' | 'workstation' | 'software'; sockets: Socket[]; provenance?: Provenance;
   host?: string; designNotes?: string; components?: ComponentSnapshot[]; workstation?: WorkstationConfig; internalLinks?: { fromKey: string; toKey: string; kind: 'fixed' | 'assignable' }[];
+  opticalModule?:string;
   rules?:PortRule[];
   presetDefaults?:{mode?:DisplayMode;headerColor?:string;nodeSize?:NodeSize};
 };
@@ -47,7 +49,7 @@ export function reviseDevice(device:Device, profile:HardwareProfile):Device {
   const previous=new Map(device.ports.map(port=>[port.key,port]));
   return {...next,id:device.id,name:device.name,code:device.code,headerColor:device.headerColor,nodeSize:device.nodeSize,defaultMode:device.defaultMode,ports:next.ports.map(port=>{
     const old=previous.get(port.key);
-    return old?{...port,id:old.id,alias:old.alias,signalLabel:old.signalLabel,notes:old.notes}:port;
+    return old?{...port,id:old.id,alias:old.alias,signalLabel:old.signalLabel,notes:old.notes,format:old.format&&portAcceptsFormat(port,old.format)?old.format:undefined}:port;
   })};
 }
 export const signalName=(key:string)=>signals[key]?.name ?? key;

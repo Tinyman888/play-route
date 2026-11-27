@@ -1,8 +1,10 @@
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
 import { endpointKey } from './mapping';
+import { isVideoFormat, isVideoPort, opticalMismatch, portAcceptsFormat, signalCarries, validatePlannedLength } from './signal-format';
+import type { VideoFormat } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
-export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface';
+export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
   { ok: true; choices: string[]; cycle: boolean; provisional: boolean };
 const linkError = (code: LinkError, message: string): LinkResult => ({ ok: false, code, message });
@@ -47,6 +49,15 @@ export function indexLinks(page:Page):LinkIndex{
   return {devices,ports,attached,pairs};
 }
 
+export function linkOccupancy(page:Page,from:Endpoint,to:Endpoint,source:Device['ports'][number],target:Device['ports'][number],index?:LinkIndex) {
+  const attached = (end: Endpoint) => index?index.attached.get(endpointKey(end))??0:page.cables.filter(cable => sameEndpoint(cable.from, end) || sameEndpoint(cable.to, end)).length;
+  if (index?index.pairs.has(pairKey(from,to)):page.cables.some(cable => (sameEndpoint(cable.from, from) && sameEndpoint(cable.to, to)) ||
+    (sameEndpoint(cable.from, to) && sameEndpoint(cable.to, from)))) return linkError('duplicate', 'These ports are already connected.');
+  if (attached(from) >= source.capacity || attached(to) >= target.capacity) return linkError('capacity', 'A port is already in use. Use a separate port or a distribution device.');
+  if ([{port:source,end:from},{port:target,end:to}].some(({port,end})=>port.exclusive && (index?index.devices.get(end.deviceId):page.devices.find(d=>d.id===end.deviceId))?.ports.some(other =>
+    other.id!==port.id && other.exclusive===port.exclusive && attached({deviceId:end.deviceId,portId:other.id})>0))) return linkError('mode','A socket sharing this physical channel is already in use.');
+}
+
 export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowledged = false, index?:LinkIndex): LinkResult {
   const source = index?index.ports.get(endpointKey(from)):endpointPort(page, from);
   const target = index?index.ports.get(endpointKey(to)):endpointPort(page, to);
@@ -55,21 +66,23 @@ export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowled
   if (sameEndpoint(from, to)) return linkError('same-port', 'A port cannot connect to itself.');
   if ([source,target].some(port=>port.modes?.length&&!port.modes.includes(port.role))) return linkError('mode','Assign an input or output operating mode before patching this socket.');
   if (source.role === 'input' || target.role === 'output') return linkError('direction', 'Connect an output to an input. Bidirectional ports can take either role.');
+  const opticalIssue=opticalMismatch(source,target);
+  if(opticalIssue)return linkError('optical',opticalIssue);
+  if(source.format&&target.format&&source.format!==target.format)return linkError('format','These ports declare different video formats. Use a verified scaler or change the declared format.');
+  const format=source.format??target.format;
+  if(format&&[source,target].some(port=>port.videoFormats&&!port.videoFormats.includes(format)))return linkError('format','A port does not support the declared '+format+' format.');
   const usbPath = source.capabilities.includes('usb') && target.capabilities.includes('usb') &&
     [source.connector,target.connector].includes('USB-A') && [source.connector,target.connector].some(c=>c==='USB-B'||c==='USB-C');
   const comboPath = [source.connector,target.connector].includes('XLR/TRS combo') && [source.connector,target.connector].some(c=>c==='XLR'||c==='TRS 6.35mm');
   const custom=source.connector.startsWith('Custom:')||target.connector.startsWith('Custom:');
   const knownCustom=!!source.compatibility&&!!target.compatibility&&folded(source.compatibility)===folded(target.compatibility);
   if (custom?!knownCustom:!usbPath&&!comboPath&&source.connector!==target.connector) return linkError('connector', source.connector + ' cannot connect directly to ' + target.connector + '. Add a compatible converter or verify the custom connector.');
-  const choices = source.capabilities.filter(signal => signal !== 'unknown' && target.capabilities.includes(signal) && signals[signal]);
+  const choices = source.capabilities.filter(signal => signal !== 'unknown' && target.capabilities.includes(signal) && signals[signal] && (!format || signalCarries(signal,format)));
   const provisional = choices.length === 0 && (source.capabilities.includes('unknown') || target.capabilities.includes('unknown'));
+  if (choices.length === 0 && !provisional && format) return linkError('format','The ports have no shared signal profile for '+format+'.');
   if (choices.length === 0 && !provisional) return linkError('profile', 'These ports have no signal profile in common.');
-  const attached = (end: Endpoint) => index?index.attached.get(endpointKey(end))??0:page.cables.filter(cable => sameEndpoint(cable.from, end) || sameEndpoint(cable.to, end)).length;
-  if (index?index.pairs.has(pairKey(from,to)):page.cables.some(cable => (sameEndpoint(cable.from, from) && sameEndpoint(cable.to, to)) ||
-    (sameEndpoint(cable.from, to) && sameEndpoint(cable.to, from)))) return linkError('duplicate', 'These ports are already connected.');
-  if (attached(from) >= source.capacity || attached(to) >= target.capacity) return linkError('capacity', 'A port is already in use. Use a separate port or a distribution device.');
-  if ([{port:source,end:from},{port:target,end:to}].some(({port,end})=>port.exclusive && (index?index.devices.get(end.deviceId):page.devices.find(d=>d.id===end.deviceId))?.ports.some(other =>
-    other.id!==port.id && other.exclusive===port.exclusive && attached({deviceId:end.deviceId,portId:other.id})>0))) return linkError('mode','A socket sharing this physical channel is already in use.');
+  const occupancy=linkOccupancy(page,from,to,source,target,index);
+  if(occupancy)return occupancy;
   if (from.deviceId === to.deviceId && !acknowledged) return linkError('loopback', 'These ports are on the same device. Confirm the loopback to connect them.');
   return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, cycle: !index && reachable(page, to.deviceId, from.deviceId) };
 }
@@ -82,9 +95,14 @@ function withEndpoint(cable:Cable,end:CableEnd,next:Endpoint):Cable{
   return {...changed,acknowledgedLoopback:changed.from.deviceId===changed.to.deviceId&&cable.from.deviceId===cable.to.deviceId&&
     cable.from.deviceId===changed.from.deviceId?cable.acknowledgedLoopback:undefined};
 }
-function validateCable(page:Page,cable:Cable,index?:LinkIndex):LinkResult{
+export function validateCable(page:Page,cable:Cable,index?:LinkIndex):LinkResult{
   const result=validateLink(page,cable.from,cable.to,cable.acknowledgedLoopback,index);
-  return result.ok&&!result.choices.includes(cable.signal)?linkError('profile','This port does not support the cable’s current signal profile.'):result;
+  if(!result.ok)return result;
+  if(!result.choices.includes(cable.signal))return linkError('profile','This port does not support the cable’s current signal profile.');
+  if(cable.lengthMeters!==undefined)try{
+    validatePlannedLength(cable.lengthMeters,endpointPort(page,cable.from)?.optical,endpointPort(page,cable.to)?.optical);
+  }catch(error){return linkError('optical',(error as Error).message);}
+  return result;
 }
 export function inspectReconnect(page:Page,cable:Cable,end:CableEnd,next:Endpoint,index?:LinkIndex):LinkResult{
   if(sameEndpoint(cable[end],next))return {ok:true,choices:[cable.signal],cycle:false,provisional:false};
@@ -116,6 +134,9 @@ export type Command =
   | { type: 'edit-device'; pageId: string; device: Device; remap?: Record<string,string>; confirmedDisconnect?: string[] }
   | { type:'annotate-port';pageId:string;endpoint:Endpoint;field:'signalLabel'|'notes';value:string }
   | { type:'header-color';pageId:string;deviceId:string;color?:string }
+  | { type:'declare-format';pageId:string;endpoint:Endpoint;format?:VideoFormat }
+  | { type:'set-fiber-length';pageId:string;cableId:string;lengthMeters?:number }
+  | { type:'install-chain';pageId:string;remove?:Cable;devices:Device[];cables:Cable[] }
   | { type:'annotate-cable';pageId:string;cableId:string;label:string }
   | { type:'color-cables';pageId:string;cableIds:string[];color?:string }
   | { type:'reconnect'; pageId:string; cableId:string; end:CableEnd; target:Endpoint }
@@ -136,9 +157,8 @@ export function planDeviceChange(page:Page,device:Device,remap:Record<string,str
   const moveEndpoint=(end:Endpoint)=>end.deviceId===device.id&&remap[end.portId]?{...end,portId:remap[end.portId]!}:end;
   for(const cable of page.cables.filter(incident)) {
     const linked={...cable,from:moveEndpoint(cable.from),to:moveEndpoint(cable.to)};
-    const result=validateLink(valid,linked.from,linked.to,cable.acknowledgedLoopback);
+    const result=validateCable(valid,linked);
     if(!result.ok) invalid.push({cable,reason:result.message});
-    else if(!result.choices.includes(linked.signal)) invalid.push({cable,reason:'The selected profile is no longer supported by that connector.'});
     else valid.cables.push(linked);
   }
   const newer=new Map(device.ports.map(port=>[port.id,port]));
@@ -204,6 +224,49 @@ export function applyCommand(project: Project, command: Command): Project {
       const value=optionalText(command.value,field==='notes'?PORT_NOTES_LIMIT:SIGNAL_LABEL_LIMIT,field==='notes'?'Port Notes':'Signal Label');
       if(value===port[field])return project;
       page={...original,devices:original.devices.map(item=>item===device?{...device,ports:device.ports.map(item=>item===port?{...port,[field]:value}:item)}:item)};
+      break;
+    }
+    case 'declare-format': {
+      const {endpoint,format}=command;
+      const device=original.devices.find(item=>item.id===endpoint.deviceId);
+      const port=device?.ports.find(item=>item.id===endpoint.portId);
+      if(!device||!port||!isVideoPort(port))throw new Error('This port has no video format setting.');
+      if(format!==undefined&&(!isVideoFormat(format)||!portAcceptsFormat(port,format)))throw new Error('This format is outside the port’s declared signal capabilities.');
+      if(port.format===format)return project;
+      const next={...device,ports:device.ports.map(item=>item===port?{...port,format}:item)};
+      const preview=planDeviceChange(original,next);
+      if(preview.invalid.length)throw new Error(preview.invalid[0]!.reason+' Resolve the existing cable before declaring this format.');
+      page=preview.page;
+      break;
+    }
+    case 'set-fiber-length': {
+      const cable=original.cables.find(item=>item.id===command.cableId);
+      if(!cable)throw new Error('This connection is no longer available.');
+      const from=endpointPort(original,cable.from),to=endpointPort(original,cable.to);
+      if(!from?.optical||!to?.optical)throw new Error('Choose an optical connection.');
+      validatePlannedLength(command.lengthMeters,from.optical,to.optical);
+      if(command.lengthMeters===cable.lengthMeters)return project;
+      page={...original,cables:original.cables.map(item=>item===cable?{...cable,lengthMeters:command.lengthMeters}:item)};
+      break;
+    }
+    case 'install-chain': {
+      if(command.remove&&!original.cables.includes(command.remove))throw new Error('The original connection changed. Open the conversion again.');
+      const kept=command.remove?withoutCables(original,[command.remove.id]):original;
+      const devices=command.devices.map(device=>({...device,at:worldPoint(device.at)}));
+      const allDevices=[...project.pages.flatMap(p=>p.devices),...devices];
+      if(kept.devices.length+devices.length>1000||allDevices.length>5000)throw new Error('This diagram has reached its device limit.');
+      if(new Set(allDevices.map(device=>device.id)).size!==allDevices.length||new Set(allDevices.map(device=>folded(device.code))).size!==allDevices.length)throw new Error('That equipment ID or code is already in use.');
+      const cables=[...kept.cables];
+      const allIds=[...project.pages.flatMap(p=>p===original?kept.cables:p.cables),...command.cables].map(cable=>cable.id);
+      if(cables.length+command.cables.length>2000||allIds.length>10000)throw new Error('This diagram has reached its connection limit.');
+      if(new Set(allIds).size!==allIds.length)throw new Error('A connection ID is already in use.');
+      const proposed={...kept,devices:[...kept.devices,...devices],cables};
+      for(const cable of command.cables){
+        const result=validateCable(proposed,cable);
+        if(!result.ok)throw new Error(result.message);
+        cables.push(cable);
+      }
+      page=proposed;
       break;
     }
     case 'header-color': {

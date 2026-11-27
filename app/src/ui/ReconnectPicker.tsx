@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Shuffle } from 'lucide-react';
 import { endLabel, indexLinks, inspectReconnect, swappedCables, withoutCables, type CableEnd } from '../domain/commands';
-import { folded, sameEndpoint, type Cable, type Endpoint, type Page } from '../domain/model';
+import { convertibleConnectors } from '../domain/conversion';
+import { endpointPort, folded, sameEndpoint, type Cable, type Endpoint, type Page } from '../domain/model';
 import { portText } from '../domain/hardware';
 import { Modal } from './primitives';
 
@@ -11,6 +12,7 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
   const candidates=useMemo(()=>{
     const eligible=withoutCables(page,[cable.id]);
     const index=indexLinks(eligible);
+    const fixed=endpointPort(page,cable[end==='from'?'to':'from']);
     return page.devices.map(device=>({device,ports:device.ports.flatMap(port=>{
       if(port.informational||port.logical)return [];
       const target={deviceId:device.id,portId:port.id};
@@ -20,7 +22,8 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
       const other=occupied?eligible.cables.find(link=>sameEndpoint(link[end],target)):undefined;
       let swapId:string|undefined;
       if(other)try {swappedCables(page,[cable.id,other.id],end);swapId=other.id;} catch {}
-      return [{port,target,current,verdict,occupied,swapId,search:folded([device.name,device.code,port.label,port.alias,port.signalLabel,port.connector].filter(Boolean).join(' '))}];
+      const convertible=!verdict.ok&&['connector','format','profile'].includes(verdict.code)&&convertibleConnectors(fixed,port);
+      return [{port,target,current,verdict,occupied,swapId,convertible,search:folded([device.name,device.code,port.label,port.alias,port.signalLabel,port.connector].filter(Boolean).join(' '))}];
     })}));
   },[page,cable,end]);
   const match=folded(query);
@@ -37,10 +40,10 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
           remaining-=visible.length;
           if(!visible.length)return null;
           return <section key={device.id} aria-label={device.name}><h3>{device.name} <small>{device.code}</small></h3>
-            {visible.map(({port,target,current,verdict,occupied,swapId})=><div className="reconnect-option" key={port.id}>
-              <button type="button" className="picker-row" disabled={current||!verdict.ok} onClick={()=>choose(target)}>
-                <span><strong>{portText(port)}</strong><small>{port.connector} · {current?'Current port':verdict.ok?'Available':occupied?'Occupied · '+verdict.message:verdict.message}{port.signalLabel?' · '+port.signalLabel:''}</small></span>
-                {verdict.ok&&!current&&<ArrowRight size={15}/>}
+            {visible.map(({port,target,current,verdict,occupied,swapId,convertible})=><div className="reconnect-option" key={port.id}>
+              <button type="button" className="picker-row" disabled={current||!verdict.ok&&!convertible} onClick={()=>choose(target)}>
+                <span><strong>{portText(port)}</strong><small>{port.connector} · {current?'Current port':verdict.ok?'Available':convertible?'Check converter options':occupied?'Occupied · '+verdict.message:verdict.message}{port.signalLabel?' · '+port.signalLabel:''}</small></span>
+                {(verdict.ok||convertible)&&!current&&<ArrowRight size={15}/>}
               </button>
               {swapId&&<button type="button" className="button secondary" aria-label={'Swap with '+port.label} onClick={()=>swap(swapId)}><Shuffle size={14}/> Swap</button>}
             </div>)}

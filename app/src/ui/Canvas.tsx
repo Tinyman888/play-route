@@ -15,6 +15,7 @@ import { NodeHeading } from './NodeHeading';
 import { PatchBody, type PortAnnotationActions } from './PatchBody';
 import { patchLayout, resizePatch } from '../domain/patch-layout';
 import { contrastInk, headerColorFor } from '../domain/header-color';
+import { isFiberMedium } from '../domain/signal-format';
 import { FlowPulse, svgPath as path } from './WireFlow';
 import { roundedRoute, type RouteStatus } from '../domain/router';
 
@@ -27,6 +28,7 @@ type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: 
   { kind: 'resize'; pointer: number; device: Device; start: Point; base: View; size: Size; axis: ResizeAxis; moved: boolean } |
   { kind: 'pinch'; anchor: Point; distance: number; base: View };
 type Props = PortAnnotationActions&{
+  placementGhost?:Size&{valid:(point:Point)=>boolean};
   page: Page; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
   mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; onCableLabels?:(value:boolean)=>void;
@@ -122,7 +124,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
   const d=roundedRoute(points);
   const state=route?.state??'provisional';
   const label=(signals[cable.signal]?.name??'Signal')+' cable '+(index+1);
-  return <g data-route-state={state} className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(picked?' wire-selected':'')+(primary?' wire-primary':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')} style={{'--glow-level':glowLevel/100,...(cable.color?{'--signal':cable.color,'--wire-contrast':contrastInk(cable.color)}:{})} as CSSProperties}>
+  return <g data-route-state={state} className={'wire domain-'+(signals[cable.signal]?.domain??'video')+(isFiberMedium(cable.signal)?' wire-media':'')+(picked?' wire-selected':'')+(primary?' wire-primary':'')+(emphasized?' wire-related':'')+(dim?' scene-dim':'')} style={{'--glow-level':glowLevel/100,...(cable.color?{'--signal':cable.color,'--wire-contrast':contrastInk(cable.color)}:{})} as CSSProperties}>
     {cable.color&&<path className="wire-contrast" d={d} vectorEffect="non-scaling-stroke"/>}
     {primary&&glowLevel>0&&state!=='blocked'&&<><path className="wire-glow" d={d} vectorEffect="non-scaling-stroke"/><path className="wire-glow-inner" d={d} vectorEffect="non-scaling-stroke"/></>}
     {endpointPulse&&[points[0]!,points.at(-1)!].map((point,index)=><circle key={index}
@@ -138,7 +140,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 });
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
-  page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains,
+  page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains, placementGhost,
   onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, cableLabels=false,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
@@ -441,6 +443,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       setCursor(candidate?.at ?? at);
       setSnapAt(prior => prior && candidate && sameEndpoint(prior,candidate.end) ? prior : candidate?.end ?? null);
     }
+    if(placementGhost&&!space)setCursor(at);
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, at);
     const gesture = active.current;
@@ -637,7 +640,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
             <title>{title}</title><rect x={-width/2} y={-8} width={width} height={16} rx={3}/>
             <text y={3.6} textAnchor="middle">{text}</text>
           </g>)}
-          {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
+          {animated&&<g className={'wire-selected domain-'+(signals[animated.cable.signal]?.domain??'video')+(isFiberMedium(animated.cable.signal)?' wire-media':'')} style={animated.cable.color?{'--signal':animated.cable.color} as CSSProperties:undefined}>
             <FlowPulse key={animated.cable.id} d={roundedRoute(animated.points)} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>
             {dual&&<FlowPulse key={animated.cable.id+'-reverse'} d={roundedRoute([...animated.points].reverse())} speed={settings.speed} trail={settings.trail} strength={settings.strength} paused={!flowInView||animated.route?.state==='provisional'}/>}
           </g>}
@@ -646,6 +649,11 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       </svg>
       <div className="device-layer" style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }}>
         {cardElements}
+        {placementGhost&&cursor&&placing&&(()=>{
+          const center=unprojectPoint(view,cursor);
+          return <div className="conversion-placement-ghost" data-clear={placementGhost.valid(center)} aria-hidden="true"
+            style={{left:center.x-placementGhost.width/2,top:center.y-placementGhost.height/2,width:placementGhost.width,height:placementGhost.height}}>{placing.name}</div>;
+        })()}
         {copyGhost&&<div className="device-card duplication-ghost" aria-hidden="true" style={{left:copyGhost.at.x,top:copyGhost.at.y,...deviceSize(copyGhost.device)}}><NodeHeading device={copyGhost.device}/></div>}
         {!reduced && departures.map(device => <div className="device-card device-exit" key={'exit-'+device.id} aria-hidden="true" style={{left:device.at.x,top:device.at.y,...deviceSize(device)}} onAnimationEnd={() => setDepartures(items => items.filter(item => item.id!==device.id))}/>) }
       </div>

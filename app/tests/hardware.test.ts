@@ -12,8 +12,7 @@ const at={x:40,y:100};
 const end=(deviceId:string,portId:string):Endpoint=>({deviceId,portId});
 
 describe('reviewed equipment',()=>{
-  it('has exact physical counts and unique identities for each of the 28 reviewed models',()=>{
-    expect(manufacturerProfiles).toHaveLength(28);
+  it('has exact physical counts and unique identities for every reviewed model',()=>{
     const byModel={
       'atem-2me-constellation-hd':42,'atem-2me-constellation-4k':42,'atem-4me-constellation-hd':83,'atem-4me-constellation-4k':83,
       'blackmagic-videohub-20x20-12g':45,'blackmagic-videohub-40x40-12g':86,
@@ -21,8 +20,12 @@ describe('reviewed equipment',()=>{
       'micro-converter-hdmi-to-sdi-3g':4,'micro-converter-hdmi-to-sdi-12g':4,'micro-converter-sdi-to-hdmi-3g':4,'micro-converter-sdi-to-hdmi-12g':4,
       'micro-converter-bidirectional-sdi-hdmi-3g':5,'micro-converter-bidirectional-sdi-hdmi-12g':5,
       'mini-converter-sdi-distribution':10,'mini-converter-sdi-distribution-4k':10,sd1141:7,sd1191:11,'sd1151-12g':10,sd2080:11,
+      'mini-converter-optical-fiber-12g':4,'fe1121-tx':4,'fe1121-rx':4,'fe1121-12g-tx':4,'fe1121-12g-rx':4,
+      'av-mini-sc1221':4,'av-mini-sc1112':4,'av-sc1221-12g':5,'av-sc1112-12g':4,
+      'av-sc1120':11,'av-sc2031':11,'av-sc2030':9,'av-sc2020-12g':11,
       umc202hd:6,'scarlett-2i2-gen3':6,'scarlett-2i2-gen4':9,'hyperdeck-studio-hd-mini':14,
     };
+    expect(manufacturerProfiles).toHaveLength(Object.keys(byModel).length);
     for(const [key, count] of Object.entries(byModel)){
       const item=profile(key);
       expect(item?.sockets.length,key).toBe(count);

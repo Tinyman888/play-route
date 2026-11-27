@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
-import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals } from '../domain/model';
+import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals, videoFormats, type VideoFormat } from '../domain/model';
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
 import { reachable, type CableEnd } from '../domain/commands';
-import { mappingFor, type Mapping } from '../domain/mapping';
+import { endpointKey, mappingFor, type Mapping } from '../domain/mapping';
 import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
 import { ColorEditor } from './ColorEditor';
+import { isCopperSdi, isFiberMedium, isVideoFormat, isVideoPort, portAcceptsFormat } from '../domain/signal-format';
+import { supportsOpticalModules } from '../domain/converter-profiles';
 import type { RouteStatus } from '../domain/router';
 
 export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
@@ -15,6 +17,7 @@ export function cableSelectionIds(selection:Selection):string[] {
   return selection?.kind==='cable'?selection.ids??[selection.id]:[];
 }
 function signalColor(cable:Cable,style=getComputedStyle(document.documentElement)){
+  if(isFiberMedium(cable.signal))return '#db982d';
   const domain=signals[cable.signal]?.domain??'video';
   return style.getPropertyValue('--'+domain).trim()||'#75a7ff';
 }
@@ -39,10 +42,12 @@ type DeviceActions={
   editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
   saveCableLabel:(id:string,label:string)=>void; saveCableColor:(ids:string[],color?:string)=>void; resetSize:(deviceId:string)=>void;
   savePreset?:(device:Device)=>void;
+  convertFiber:(cable:Cable)=>void; configureOptical:(device:Device)=>void;
+  saveFormat:(endpoint:Endpoint,format?:VideoFormat)=>void; saveFiberLength:(id:string,length?:number)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
@@ -50,6 +55,7 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
   const [editing,setEditing]=useState<{port?:string;name:string;code:string}|null>(null);
   const [label,setLabel]=useState<Port|null>(null);
   const [color,setColor]=useState(false);
+  const [formatPort,setFormatPort]=useState<Port|null>(null);
   useEffect(()=>{if(requested?.kind==='rename'&&requested.id===device.id)setEditing({name:device.name,code:device.code});},[requested]);
   const q=query.trim().toLowerCase();
   const rows=device.ports.map(port=>({port,links:mappingFor(mapping,device,port)}));
@@ -76,6 +82,10 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}
     {device.hardware?.provenance&&<div className="inspect-source"><a className="source-link" target="_blank" rel="noreferrer" href={device.hardware.provenance.url}>{device.hardware.kind==='manufacturer'?'Manufacturer documentation':'Profile reference'}</a></div>}
     <dl className="inspector-grid"><div><dt>INTERFACES USED</dt><dd>{active} / {device.ports.filter(port=>!port.informational).length}</dd></div><div><dt>PHYSICAL SOCKETS</dt><dd>{device.ports.filter(port=>!port.logical).length}</dd></div></dl>
+    {supportsOpticalModules(device.hardware?.profile)&&<section className="inspect-section">
+      <h4>Optical module</h4><p>{device.hardware?.profile.opticalModule?'Optical SDI · LC single-mode':'Empty slot · configuration required'}</p>
+      {!viewer&&<button className="button secondary" onClick={()=>configureOptical(device)}>Configure Optical Module</button>}
+    </section>}
     <section className="inspect-section">
       <h4>Ports <span>{device.ports.length}</span></h4>
       <div className="port-view-selectors">{(['compact','connected','full'] as DisplayMode[]).map(mode=><button key={mode} aria-pressed={view===mode} onClick={()=>viewPorts(device,mode)}>{mode[0]!.toUpperCase()+mode.slice(1)}</button>)}</div>
@@ -106,12 +116,14 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
                 {!viewer&&<button className="icon-button" title="Edit port alias" aria-label={'Edit alias '+port.label} onClick={()=>setEditing({port:port.id,name:port.alias??'',code:''})}><Pencil size={12}/></button>}
               </div>
               {!!port.capabilities.length&&<small className="inspect-port-signal">{port.capabilities.map(signalName).join(' · ')}</small>}
+              {port.format&&<small className="inspect-port-signal">Video format · {port.format}</small>}
               {!!port.signalLabel&&<small className="inspect-annotation">Signal Label · {port.signalLabel}</small>}
               {(!viewer||port.notes)&&<div className="port-annotation-actions">
                 {!viewer&&<button type="button" onClick={()=>setLabel(port)} aria-label={'Edit Signal Label for '+port.label}>Signal Label</button>}
+                {!viewer&&isVideoPort(port)&&<button type="button" onClick={()=>setFormatPort(port)} aria-label={'Set Video Format for '+port.label}>Video Format</button>}
                 <button type="button" onClick={()=>editNotes(end)} aria-label={'Port Notes for '+port.label}>{port.notes?'View Port Notes':'Add Port Notes'}</button>
               </div>}
-              {links.length?links.map(link=><button className="inspect-mapping" key={link.cable.id} onClick={()=>locate(link)} title={'Locate '+link.label}>{link.direction}: {link.label}{link.signalLabel&&' · Inherited '+link.signalLabel} <LocateFixed size={13}/></button>):
+              {links.length?links.map(link=><button className="inspect-mapping" key={link.cable.id} onClick={()=>locate(link)} title={'Locate '+link.label}>{link.direction}: {link.label}{link.signalLabel&&' · '+(link.converterDerived?'Converter-derived ':'Inherited ')+link.signalLabel} <LocateFixed size={13}/></button>):
                 <small className="inspect-port-signal">{port.informational||port.logical?'Not patchable':'Not connected'}</small>}
             </div>;
           })}
@@ -119,6 +131,11 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
       })}
       {!rows.length&&<p className="side-empty">This profile has no physical sockets.</p>}
     </section>
+    {formatPort&&<MetadataForm title="Video Format" context={portText(formatPort)} close={()=>setFormatPort(null)} save={value=>{
+      saveFormat({deviceId:device.id,portId:formatPort.id},isVideoFormat(value)?value:undefined);
+    }}><label className="field">Declared video format<select name="value" defaultValue={formatPort.format??''}>
+      <option value="">Unknown / Auto</option>{videoFormats.filter(format=>portAcceptsFormat(formatPort,format)).map(format=><option key={format}>{format}</option>)}
+    </select></label></MetadataForm>}
     {label&&<TextAnnotation kind="Signal Label" current={label.signalLabel} context={portText(label)} close={()=>setLabel(null)} save={value=>saveSignalLabel({deviceId:device.id,portId:label.id},value)}/>}
     {color&&<HeaderColorEditor device={device} close={()=>setColor(false)} save={value=>saveHeaderColor(device.id,value)}/>}
     {editing&&<Modal title={editing.port?'Edit port alias':'Edit device identity'} close={()=>setEditing(null)}>
@@ -133,6 +150,19 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
   </>;
 }
 
+function MetadataForm({title,context,save,close,children}:{title:string;context?:string;save:(value:string)=>void;close:()=>void;children:React.ReactNode}){
+  const [error,setError]=useState('');
+  return <Modal title={title} close={close}><form className="modal-content" onSubmit={event=>{
+    event.preventDefault();
+    try{save(String(new FormData(event.currentTarget).get('value')??''));close();}
+    catch(error){setError((error as Error).message);}
+  }}>
+    {context&&<p className="muted">{context}</p>}{children}
+    {error&&<p className="conversion-error" role="alert">{error}</p>}
+    <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button className="button primary">Save</button></footer>
+  </form></Modal>;
+}
+
 export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, onReconnect, onSwap, ...actions }: DeviceActions&{
   located:Endpoint|null; routeStatus?:RouteStatus; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
   onReconnect?:(id:string,end:CableEnd)=>void; onSwap?:(ids:[string,string],end:CableEnd)=>void;
@@ -140,6 +170,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
 }) {
   const [editColor,setEditColor]=useState<string|null>(null);
   const [editCable,setEditCable]=useState<string|null>(null);
+  const [editLength,setEditLength]=useState<string|null>(null);
   const device=selection?.kind==='device'?page.devices.find(d=>d.id===selection.id):undefined;
   const selectedIds=cableSelectionIds(selection);
   const byId=useMemo(()=>new Map(page.cables.map(cable=>[cable.id,cable])),[page.cables]);
@@ -174,7 +205,9 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
     </>;
   }
   function cablePanel(c:Cable) {
-    const signal=signals[c.signal];
+    const signal=signals[c.signal],source=endpointPort(page,c.from),destination=endpointPort(page,c.to);
+    const optical=source?.optical;
+    const inherited=actions.mapping.get(endpointKey(c.to))?.find(link=>link.cable.id===c.id);
     return <>
       <div className="inspect-summary"><span className={'inspect-avatar domain-'+(signal?.domain??'video')}><CableIcon size={23}/></span>
         <div><div className="item-code">CONNECTION</div><h3>{signal?.name??'Unverified signal'}</h3><p>{signal?.medium} · {signal?.profile}</p></div></div>
@@ -183,9 +216,19 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
         <div className="inspect-annotation" title={c.id}>ID · {c.id}</div>
         {c.name&&<div className="inspect-annotation">Name · {c.name}</div>}
         {c.label&&<div className="inspect-annotation">Cable label · {c.label}</div>}
-        {endpointPort(page,c.from)?.signalLabel&&<div className="inspect-annotation">Source Signal Label · {endpointPort(page,c.from)?.signalLabel}</div>}
+        {inherited?.signalLabel&&<div className="inspect-annotation">{inherited.converterDerived?'Converter-derived Signal Label':'Source Signal Label'} · {inherited.signalLabel}</div>}
         {!actions.viewer&&<button className="button secondary" onClick={()=>setEditCable(c.id)}>Edit Cable label</button>}
       </section>
+      {source&&destination&&(isVideoPort(source)&&isVideoPort(destination))&&<section className="inspect-section">
+        <h4>Video format</h4><p>{source.format??destination.format??'Unknown / Auto'}</p>
+      </section>}
+      {optical&&<section className="inspect-section"><h4>Optical media</h4>
+        <p>{optical.fiber} · {optical.topology} · {optical.connector} · {optical.wavelength?optical.wavelength+' nm':'Wavelength unverified'}</p>
+        <p>{c.lengthMeters?c.lengthMeters.toLocaleString('en-US')+' m planned':'Length unspecified'}</p>
+        {!actions.viewer&&<button className="button secondary" onClick={()=>setEditLength(c.id)}>Edit planned length</button>}
+      </section>}
+      {!actions.viewer&&isCopperSdi(c.signal)&&source?.connector==='BNC'&&destination?.connector==='BNC'&&
+        <button className="button secondary" onClick={()=>actions.convertFiber(c)}>Convert to Fiber Link</button>}
       <section className="inspect-section"><h4>Cable color</h4><ColorSummary cables={[c]}/>
         {!actions.viewer&&<button className="button secondary" onClick={colorButton}>Edit cable color</button>}
       </section>
@@ -210,6 +253,9 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
       </div>
       {c.signal==='unknown'&&<div className="route-notice warning">The signal profile is unverified.</div>}
       {reachable(page,c.to.deviceId,c.from.deviceId,c.id)&&<div className="route-notice warning">This link participates in a loop.</div>}
+      {editLength===c.id&&<MetadataForm title="Planned fiber length" close={()=>setEditLength(null)} save={value=>actions.saveFiberLength(c.id,value?Number(value):undefined)}>
+        <label className="field">Length (metres)<input name="value" type="number" min="0" step="any" defaultValue={c.lengthMeters}/></label>
+      </MetadataForm>}
       {editCable===c.id&&<TextAnnotation kind="Cable label" current={c.label} close={()=>setEditCable(null)} save={value=>actions.saveCableLabel(c.id,value)}/>}
     </>;
   }

@@ -6,6 +6,10 @@ import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
 import { connectionTargets } from './domain/connection-targets';
+import { assessConversion, assessFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
+import { configureOptical } from './domain/converter-profiles';
+import { isCopperSdi } from './domain/signal-format';
+import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
 import { independentCopy, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
 import { endLabel, inspectReconnect, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
@@ -176,6 +180,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [menu,setMenu]=useState<EditorMenu|null>(null);
   const [inspectorEdit,setInspectorEdit]=useState<InspectorEdit|null>(null);
   const [reconnect,setReconnect]=useState<ReconnectIntent|null>(null);
+  const [assist,setAssist]=useState<{pageId:string;value:Assist}|null>(null);
+  const [chainPlacement,setChainPlacement]=useState<{value:Assist;option:ChainOption;length?:number;positions:Point[]}|null>(null);
+  const [opticalDevice,setOpticalDevice]=useState<Device|null>(null);
   const [swap,setSwap]=useState<{ids:[string,string];end:CableEnd;pageId:string}|null>(null);
   const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'}|null>(null);
   const [editPreset,setEditPreset]=useState<HardwareProfile|null>(null);
@@ -200,6 +207,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
     return {...device,projection:projectPorts(device,display,mapping,located??source,scale,targetState.reveal.get(device.id))};
   })}),[page,layouts,mapping,located,source,scale,targetState.reveal]);
+  const chainGhost=useMemo(()=>chainPlacement?placementPreview(chainPlacement.option,chainPlacement.positions,visuals.devices,scale):undefined,
+    [chainPlacement,visuals.devices,scale]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
   const [space, setSpace] = useState(false);
   const [vis, setVis] = useState<ReadonlySet<Domain>>(() => new Set(Object.keys(domains) as Domain[]));
@@ -227,7 +236,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
-    setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);
+    setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);setAssist(null);setChainPlacement(null);setOpticalDevice(null);
     canvasApi.current?.cancelDrag();
     setSource(null);
     setPlacing(null);
@@ -248,7 +257,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function cancelAction() {
     canvasApi.current?.cancelDrag();
-    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);setReconnect(null);
+    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);setReconnect(null);setChainPlacement(null);
   }
   function chooseMode(next: Mode) {
     if (viewer && next === 'connect') return;
@@ -261,7 +270,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       const target = event.target as HTMLElement | null;
       if (event.key === 'Escape') {
         if(menu){dismissMenu();return;}
-        if (source || placing || reconnect) cancelAction();
+        if (source || placing || reconnect || chainPlacement) cancelAction();
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
           setDrawer(null);
@@ -305,11 +314,21 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   });
 
   function place(templateId: string, center: Point) {
+    if(templateId==='conversion-placement'&&chainPlacement){
+      if(!chainGhost?.valid(center)){notify('Choose a position with room around the equipment.','error');return;}
+      const points=[...chainPlacement.positions,center];
+      if(points.length<chainPlacement.option.hops.length){setChainPlacement({...chainPlacement,positions:points});return;}
+      try{
+        const done=installChain(chainPlacement.value,chainPlacement.option,chainPlacement.length,points);
+        if(!done){setChainPlacement({...chainPlacement,positions:[]});notify('Choose clear positions with room around both devices.','error');}
+      }catch(error){setChainPlacement(null);tellError(error);}
+      return;
+    }
     const template = placing?.id===templateId?placing:catalog.find(item => item.id === templateId);
     if(template)placeTemplate(template,center);
   }
   function dropEquipment(key:string,center:Point) {
-    if(viewer)return;
+    if(viewer||chainPlacement)return;
     cancelAction();setMode('select');
     if(key===workstationDrag){setPendingDrop(center);setBuildWorkstation('new');return;}
     const equipment=[...manufacturerProfiles,...personal].find(item=>item.id===key);
@@ -416,8 +435,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         const other=page.cables.find(item=>item.id!==cable.id&&sameEndpoint(item[intent.end],target));
         if(other&&proposeSwap([cable.id,other.id],intent.end))return;
       }
+      const from=intent.end==='from'?target:cable.from,to=intent.end==='to'?target:cable.to;
+      const result=assessConversion(page,from,to,{original:cable,retain:intent.end==='from'?'to':'from'});
+      if(result.options.length){setReconnect(null);setAssist({pageId:page.id,value:result});return;}
       if(intent.kind==='drag')setReconnect(null);
-      tellError(new Error(verdict.message));return;
+      tellError(new Error(result.status==='direct'?verdict.message:result.reason));return;
     }
     try {
       command({type:'reconnect',pageId:page.id,cableId:cable.id,end:intent.end,target});
@@ -484,6 +506,30 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   function copyToBuilder(value:HardwareProfile,importing=false) {
     setProfile(null);setBuilder({initial:customCopy(value,personal.map(item=>item.name),importing),importing});
   }
+  function startFiber(cable:Cable) {
+    if(viewer)return;
+    const result=assessFiber(page,cable);
+    if(!result.options.length){notify(result.reason,'error');return;}
+    cancelAction();
+    setAssist({pageId:page.id,value:result});
+  }
+  function installChain(value:Assist,option:ChainOption,length?:number,positions?:Point[]) {
+    const codes=project.pages.flatMap(current=>current.devices.map(device=>device.code));
+    const plan=planChain(page,visuals.devices,codes,value,option,scale,length,positions);
+    if(!plan)return false;
+    command(plan.command);
+    setAssist(null);cancelAction();setMode('select');setLocated(null);
+    selectItem({kind:'cable',id:plan.selected});
+    notify(value.kind==='fiber'?'Fiber link added.':'Converter and two connections added.');
+    return true;
+  }
+  function confirmChain(option:ChainOption,length:number|undefined,manual:boolean){
+    if(!assist||assist.pageId!==page.id||viewer)return;
+    if(!manual&&installChain(assist.value,option,length))return;
+    if(!manual)notify('Automatic placement needs more space. Choose a clear position on the canvas.');
+    setChainPlacement({value:assist.value,option,length,positions:[]});
+    setAssist(null);setSource(null);setMode('select');setDrawer(null);
+  }
   function completeLink(link: LinkChoice, signal: string) {
     try {
       const updated = command({ type: 'connect', pageId: page.id, from: link.from, to: link.to, signal, acknowledged: link.loop });
@@ -511,7 +557,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const first = validateLink(page, source, target);
     const loop = !first.ok && first.code === 'loopback';
     const result = loop ? validateLink(page, source, target, true) : first;
-    if (!result.ok) { setInvalidPort(target); notify(result.message, 'error'); return; }
+    if(!result.ok){
+      const conversion=assessConversion(page,source,target);
+      if(conversion.options.length){setPicker(false);setAssist({pageId:page.id,value:conversion});return;}
+      setInvalidPort(target);notify(conversion.status==='direct'?result.message:conversion.reason,'error');return;
+    }
     const link: LinkChoice = { from: source, to: target, loop, choices: result.choices, cycle: result.cycle, provisional: result.provisional };
     setPicker(false);
     if (loop || link.choices.length > 1) setChoice(link);
@@ -601,7 +651,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           </div>
         </div>
         <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
-          viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={placing} shownDomains={vis}
+          viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
@@ -621,6 +671,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
           saveCableColor={(cableIds,color)=>{try{command({type:'color-cables',pageId:page.id,cableIds,color});}catch(error){tellError(error);}}}
+          convertFiber={startFiber} configureOptical={setOpticalDevice}
+          saveFormat={(endpoint,format)=>{command({type:'declare-format',pageId:page.id,endpoint,format});}}
+          saveFiberLength={(cableId,lengthMeters)=>{command({type:'set-fiber-length',pageId:page.id,cableId,lengthMeters});}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
           saveDevice={device=>{try{command({type:'edit-device',pageId:page.id,device});}catch(error){tellError(error);}}}
           savePreset={saveDevicePreset} configure={device=>device.hardware?.workstation?setBuildWorkstation(device):setEditHardware(device)}
@@ -658,6 +711,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'from'))}>Change Source</button>
             <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'to'))}>Change Destination</button>
             <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'label',id:cable.id}))}>Edit Cable Label</button>
+            {isCopperSdi(cable.signal)&&<button className="menu-row" onClick={closeThen(()=>startFiber(cable))}>Convert to Fiber Link</button>}
           </>}
           <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'color',id:cable.id}))}>Change Color</button>
           {!one&&<button className="menu-row" onClick={closeThen(()=>command({type:'color-cables',pageId:page.id,cableIds:ids}))}>Reset Colors</button>}
@@ -666,6 +720,10 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         </div>;
       })}
     </ContextMenu>}
+    {assist?.pageId===page.id&&<ConversionDialog page={page} assist={assist.value} close={()=>setAssist(null)} confirm={confirmChain}/>}
+    {opticalDevice&&opticalDevice.hardware&&<OpticalModuleDialog device={opticalDevice} close={()=>setOpticalDevice(null)} save={module=>{
+      changeHardware(opticalDevice,configureOptical(opticalDevice.hardware!.profile,module));setOpticalDevice(null);
+    }}/>}
     {activeCable&&reconnect?.kind==='picker'&&<ReconnectPicker page={page} cable={activeCable} end={reconnect.end}
       close={()=>setReconnect(null)} choose={reconnectTo} swap={withId=>proposeSwap([activeCable.id,withId],reconnect.end)}/>}
     {swap&&<Modal title={'Swap '+endLabel(swap.end)+'s?'} close={()=>setSwap(null)}>
@@ -712,9 +770,10 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         {page.devices.flatMap(device => device.ports.map(port => {
           const end = { deviceId: device.id, portId: port.id }, verdict = validateLink(page, source, end);
           if (sameEndpoint(source, end) || port.role === 'output') return null;
-          const allowed = verdict.ok || verdict.code === 'loopback';
+          const converts=!verdict.ok&&['connector','format','profile'].includes(verdict.code)&&convertibleConnectors(endpointPort(page,source),port);
+          const allowed=verdict.ok||verdict.code==='loopback'||converts;
           return <button className="picker-row" disabled={!allowed} key={device.id + port.id} onClick={() => connect(end)}>
-            <span><strong>{device.code} · {port.label}</strong><small>{allowed ? device.name + ' · ' + port.connector : verdict.message}</small></span>
+            <span><strong>{device.code} · {port.label}</strong><small>{converts?'Check converter options':allowed ? device.name + ' · ' + port.connector : !verdict.ok?verdict.message:''}</small></span>
             {allowed && <ArrowRight size={15}/>}
           </button>;
         }))}

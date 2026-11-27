@@ -15,18 +15,28 @@ export type Role = 'input' | 'output' | 'bidirectional';
 export type Domain = 'video' | 'audio' | 'network' | 'control' | 'sync' | 'power';
 export type Port = { id: string; label: string; role: Role; side: Side; order: number; connector: string; capabilities: string[]; capacity: number;
   key?: string; group?: string; alias?: string; function?: string; component?: string; source?: string; modes?: Role[]; exclusive?: string; informational?: boolean; logical?: boolean; technical?: string; compatibility?: string;
-  signalLabel?:string; notes?:string };
+  signalLabel?:string; notes?:string; format?:VideoFormat; videoFormats?:VideoFormat[]; optical?:OpticalInterface };
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
   headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
-export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string };
+export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string; lengthMeters?:number };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
 export type Project = { schemaVersion: 2 | 3 | 4; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark' | 'graphite' | 'olive';
 export type View = { x: number; y: number; zoom: number };
 export type Workspace = { pages: Record<string, string>; views: Record<string, View>; presentation?:Record<string,ProjectPresentation> };
+export const videoFormats = [
+  '480i59.94','576i50','720p50','720p59.94','720p60',
+  '1080i50','1080i59.94','1080i60','1080p23.98','1080p24','1080p25','1080p29.97','1080p30','1080p50','1080p59.94','1080p60',
+  '2160p23.98','2160p24','2160p25','2160p29.97','2160p30','2160p50','2160p59.94','2160p60',
+] as const;
+export type VideoFormat = typeof videoFormats[number];
+export type OpticalInterface = {
+  protocol:'SDI'|'Ethernet'; fiber:'Single-mode'|'Multimode'; connector:'Fiber LC'|'Fiber SC';
+  topology:'Simplex'|'Duplex'; wavelength?:number; maxMeters?:number; pair:string;
+};
 export type Signal = { name: string; domain: Domain; medium: string; transport: string; profile: string };
 
 export const domains: Record<Domain, string> = { video: 'Video', audio: 'Audio', network: 'Network', control: 'Control', sync: 'Sync', power: 'Power' };
@@ -37,6 +47,8 @@ export const signals: Record<string, Signal> = {
   sdi3ga: { name: '3G-SDI Level A', domain: 'video', medium: 'Coaxial', transport: 'SDI', profile: 'Level A' },
   asi: { name: 'DVB-ASI', domain: 'video', medium: 'Coaxial', transport: 'ASI', profile: 'DVB' },
   dp: { name: 'DisplayPort', domain: 'video', medium: 'Copper', transport: 'DisplayPort', profile: 'User-specified' },
+  aes3: { name: 'AES/EBU audio', domain: 'audio', medium: 'Copper', transport: 'AES3', profile: 'Digital audio' },
+  composite: { name: 'Composite video', domain: 'video', medium: 'Copper', transport: 'CVBS', profile: 'PAL / NTSC' },
   dvi: { name: 'DVI', domain: 'video', medium: 'Copper', transport: 'DVI', profile: 'User-specified' },
   vga: { name: 'VGA', domain: 'video', medium: 'Copper', transport: 'VGA', profile: 'Analog' },
   usb: { name: 'USB data', domain: 'control', medium: 'Copper', transport: 'USB', profile: 'Data' },
@@ -50,6 +62,11 @@ export const signals: Record<string, Signal> = {
   mains: { name: 'AC mains (informational)', domain: 'power', medium: 'Copper', transport: 'AC', profile: 'Mains' },
   sdi3g: { name: '3G-SDI', domain: 'video', medium: 'Coaxial', transport: 'SDI', profile: '3G' },
   sdi12g: { name: '12G-SDI', domain: 'video', medium: 'Coaxial', transport: 'SDI', profile: '12G' },
+  opticalSd: { name: 'Optical SD-SDI', domain: 'video', medium: 'Optical fiber', transport: 'Optical SDI', profile: '270 Mbps' },
+  opticalHd: { name: 'Optical HD-SDI', domain: 'video', medium: 'Optical fiber', transport: 'Optical SDI', profile: '1.5G' },
+  optical3g: { name: 'Optical 3G-SDI', domain: 'video', medium: 'Optical fiber', transport: 'Optical SDI', profile: '3G' },
+  optical6g: { name: 'Optical 6G-SDI', domain: 'video', medium: 'Optical fiber', transport: 'Optical SDI', profile: '6G' },
+  optical12g: { name: 'Optical 12G-SDI', domain: 'video', medium: 'Optical fiber', transport: 'Optical SDI', profile: '12G' },
   hdmi: { name: 'HDMI', domain: 'video', medium: 'Copper', transport: 'HDMI', profile: 'Baseband' },
   analog: { name: 'Analog audio', domain: 'audio', medium: 'Copper', transport: 'Analog', profile: 'Balanced mono' },
   dante: { name: 'Dante', domain: 'audio', medium: 'Copper', transport: 'Dante', profile: 'Network audio' },

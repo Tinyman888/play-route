@@ -25,7 +25,7 @@ export function nodeClipboard(device:Device,mode:DisplayMode,saved:HardwareProfi
     base=newDevice(template,device.at,[]);
   }else{
     const {headerColor:_,nodeSize:__,defaultMode:___,...legacy}=device;
-    base={...legacy,ports:legacy.ports.map(({alias,...port})=>port)};
+    base={...legacy,ports:legacy.ports.map(({alias,format,...port})=>port)};
     policy='This legacy device uses its existing physical port definitions.';
   }
   return structuredClone({base:{...base,defaultMode:defaultDisplayMode(base)},attributes:{...device,defaultMode:mode},policy});

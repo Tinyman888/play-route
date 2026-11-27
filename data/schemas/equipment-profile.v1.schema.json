@@ -57,6 +57,7 @@
           "minLength": 1,
           "maxLength": 32
         },
+        "opticalModule": { "enum": ["bmd-smpte-3g", "bmd-smpte-6g", "bmd-smpte-12g"] },
         "sockets": {
           "type": "array",
           "items": {

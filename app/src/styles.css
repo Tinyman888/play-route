@@ -800,3 +800,16 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .port-status-available .port-status-symbol { color: var(--accent-text); }
 .reconnect-banner { pointer-events: none; }
 .reconnect-banner button { pointer-events: auto; }
+.conversion-endpoints { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.conversion-endpoints > div { display:grid; gap:4px; min-width:0; padding:10px; border:1px solid var(--rule); border-radius:8px; overflow-wrap:anywhere; }
+.conversion-endpoints > div > span:last-child, .conversion-option small, .conversion-dialog .field small { color:var(--muted); font-size:.78rem; }
+.conversion-choices { min-width:0; display:grid; gap:6px; border:0; padding:0; margin:0; max-height:290px; overflow:auto; }
+.conversion-choices legend { padding:0 0 5px; font-weight:650; }
+.conversion-option { display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:start; gap:9px; padding:9px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.conversion-option:has(input:checked) { border-color:var(--accent); }
+.conversion-option > span { display:grid; gap:3px; }
+.conversion-toggle { display:flex; align-items:center; gap:8px; }
+.conversion-error { color:var(--danger); margin:0; }
+.wire-media { --signal:#db982d; }
+.conversion-placement-ghost { position:absolute; pointer-events:none; border:2px dashed var(--accent); border-radius:8px; background:var(--panel); opacity:.65; display:grid; place-items:center; text-align:center; padding:10px; }
+.conversion-placement-ghost[data-clear="false"] { border-color:var(--danger); }
