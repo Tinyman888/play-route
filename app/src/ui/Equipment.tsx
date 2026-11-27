@@ -5,7 +5,7 @@ import { type Device } from '../domain/model';
 import { EquipmentIcon } from './primitives';
 import { manufacturerProfiles } from '../domain/manufacturers';
 import type { HardwareProfile } from '../domain/hardware';
-import { signals } from '../domain/model';
+import { equipmentMatches, equipmentPresentation, searchWords } from '../domain/equipment-presentation';
 
 export const templateDrag = 'application/x-play-route-template';
 export const workstationDrag = 'special:workstation';
@@ -30,12 +30,12 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   const [recent,setRecent]=useState<string[]>(()=>readKeys('play-route.hardware-recent'));
   function record(key:string,values:string[]) { try { localStorage.setItem(key,JSON.stringify(values)); } catch {} }
   function readKeys(key:string) { try { const items=JSON.parse(localStorage.getItem(key)??'[]'); return Array.isArray(items)?items.filter(value=>typeof value==='string'):[]; } catch {return [];} }
-  const q = query.trim().toLowerCase();
-  const templates = catalog.filter(template =>
-    (template.name + ' ' + template.category + ' ' + template.ports.map(port => port.label).join(' ')).toLowerCase().includes(q));
-  const placed = devices.filter(device => (device.name + ' ' + device.code).toLowerCase().includes(q));
+  const q = searchWords(query);
+  const matchesName=(value:string)=>q.every(word=>searchWords(value).some(term=>term.includes(word)));
+  const templates = catalog.filter(template =>matchesName(template.name+' '+template.category+' '+template.ports.map(port=>port.label).join(' ')));
+  const placed = devices.filter(device => matchesName(device.name+' '+device.code));
   const matches=(profile:HardwareProfile)=> (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&
-    [profile.name,profile.manufacturer,profile.category,profile.sku,...(profile.components??[]).flatMap(item=>[item.label,item.model]),...profile.sockets.flatMap(port=>[port.label,port.group,port.connector,port.function,...port.capabilities.map(key=>signals[key]?.name)])].join(' ').toLowerCase().includes(q);
+    equipmentMatches(profile,q);
   const pool=shelf==='hardware'?manufacturerProfiles:shelf==='personal'?personal.filter(profile=>profile.kind!=='workstation'):personal.filter(profile=>profile.kind==='workstation');
   const profiles=(shelf==='media'?[]:pool).filter(profile=>matches(profile)&&(catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id)));
   return <div className="equipment-panel">
@@ -74,25 +74,27 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
         ['Optical SDI','LC · single-mode · simplex. The connected modules determine the optical standard. A planned length can be recorded.'],
         ['Duplex fiber','Two simplex paths can represent transmit and receive on a documented dual LC module.'],
         ['Additional media','SC, optical Ethernet and multimode combinations need verified endpoint profiles.'],
-      ] as const).filter(item=>item.join(' ').toLowerCase().includes(q)).map(([name,detail])=><div className="library-empty-card" key={name}><strong>{name}</strong><p>{detail}</p></div>)}
+      ] as const).filter(item=>matchesName(item.join(' '))).map(([name,detail])=><div className="library-empty-card" key={name}><strong>{name}</strong><p>{detail}</p></div>)}
       {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag)}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
       {tab==='library'&&shelf==='personal'&&newCustom&&<div className="builder-entry row"><button className="button primary" onClick={newCustom}><Plus size={15}/> Device Builder</button>
         {importCustom&&<button className="button secondary" onClick={importCustom}>Import profile</button>}</div>}
-      {tab==='library'&&profiles.map(profile=><div className="library-item hardware-item" key={profile.id} draggable onDragStart={event=>dragEquipment(event,profile.id)}>
-        <button className="library-item-main" aria-label={'Inspect profile '+profile.name} onClick={()=>{
+      {tab==='library'&&profiles.map(profile=>{
+        const identity=equipmentPresentation(profile);
+        return <div className="library-item hardware-item" data-profile-id={profile.id} key={profile.id} draggable onDragStart={event=>dragEquipment(event,profile.id)}>
+        <button className="library-item-main" aria-label={'Inspect profile '+profile.name} title={identity.subtitle} onClick={()=>{
           const next=[profile.id,...recent.filter(key=>key!==profile.id)].slice(0,24);setRecent(next);record('play-route.hardware-recent',next);inspectProfile(profile);
-        }}><span className={'tile-icon domain-'+profile.domain}><EquipmentIcon category={profile.category}/></span>
-          <span className="library-item-copy"><strong>{profile.name}</strong><small>{profile.manufacturer||profile.category} · {profile.sockets.length} sockets</small></span></button>
+        }}><span className={'tile-icon domain-'+profile.domain}><EquipmentIcon category={identity.categoryIcon}/></span>
+          <span className="library-item-copy"><strong>{identity.title}</strong><small>{identity.subtitle}</small><small className="library-profile-detail">{identity.detail}</small></span></button>
         {(profile.kind==='custom'||profile.kind==='workstation')&&manageCustom&&<button className="icon-button library-add" aria-label={'Manage '+profile.name} title="Manage profile" onClick={()=>manageCustom(profile)}>⋯</button>}
         <button className="icon-button library-add" aria-label={'Favorite '+profile.name} aria-pressed={favorites.includes(profile.id)} onClick={()=>{
           const next=favorites.includes(profile.id)?favorites.filter(key=>key!==profile.id):[...favorites,profile.id];setFavorites(next);record('play-route.favorites',next);
         }}><Star size={14} fill={favorites.includes(profile.id)?'currentColor':'none'}/></button>
-      </div>)}
+      </div>;})}
       {tab==='placed'&&placed.map(device => <button className="placed-item" key={device.id} onClick={() => reveal(device)}>
         <span className="tile-icon"><EquipmentIcon category={device.category}/></span>
         <span className="library-item-copy"><strong>{device.name}</strong><small>{device.code} · {device.ports.length} ports</small></span><ChevronRight size={15}/>
       </button>)}
-      {((tab === 'library' && shelf!=='workstations' && shelf!=='media' && !profiles.length) || (tab === 'placed' && !placed.length)) && <p className="side-empty">{q ? 'No matching equipment.' : tab === 'library' ? 'No matching profiles.' : 'No devices on this page yet.'}</p>}
+      {((tab === 'library' && shelf!=='workstations' && shelf!=='media' && !profiles.length) || (tab === 'placed' && !placed.length)) && <p className="side-empty">{q.length ? 'No matching equipment.' : tab === 'library' ? 'No matching profiles.' : 'No devices on this page yet.'}</p>}
     </div>
     <div className="panel-foot">Local catalog · reviewed sources</div>
   </div>;
