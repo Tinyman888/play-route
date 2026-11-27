@@ -1,5 +1,6 @@
 import type { HardwareProfile } from './hardware';
 import { signals } from './model';
+import { deckInfo } from './decklink-catalog';
 
 type Presentation = {title:string;subtitle:string;detail:string;categoryIcon:string;keywords:string[]};
 
@@ -40,11 +41,14 @@ export function equipmentPresentation(profile:HardwareProfile):Presentation {
   const keywords:string[]=[];
   let [title,categoryIcon]=convention[profile.category]??[profile.name,profile.category];
   if(switcher)title='Video Switcher · '+switcher[1]+' M/E '+switcher[2]!.toUpperCase();
+  const deck=deckInfo(profile.id);
   if(profile.category==='Capture and Playback'){
-    title=capture&&playback?'Video Capture & Playback Card':capture?'Video Capture Card':'Video Playback Card';
+    title=deck?'Video '+deck.ability+' Card':capture&&playback?'Video Capture & Playback Card':capture?'Video Capture Card':'Video Playback Card';
     categoryIcon='capture card';
-    if(capture)keywords.push('capture card','recorder','ingest');
-    if(playback)keywords.push('playback card','monitor','playout');
+    if(deck?deck.ability!=='Playback':capture)keywords.push('capture card','recorder','ingest');
+    if(deck?deck.ability!=='Capture':playback)keywords.push('playback card','monitor','playout');
+    if(deck)keywords.push(deck.series,deck.channels);
+    if(deck?.series==='IP')keywords.push('ST 2110','SMPTE 2110','Ethernet');
   }
   if(profile.category==='Video Converters'){
     const fixed=specialConverters[profile.id];
@@ -59,7 +63,7 @@ export function equipmentPresentation(profile:HardwareProfile):Presentation {
   }
   const configurable=inventory.some(port=>port.modes?.length);
   return {title,categoryIcon,keywords,subtitle:[profile.manufacturer,profile.model||profile.name].filter(Boolean).join(' · '),
-    detail:[rate,profile.variant&&profile.variant!==rate&&!switcher?profile.variant:undefined,configurable?'Configurable I/O':undefined,amount].filter(Boolean).join(' · ')};
+    detail:[deck?.status==='Legacy'?'Legacy':deck?.series==='IP'?'ST 2110':undefined,rate,profile.variant&&profile.variant!==rate&&!switcher?profile.variant:undefined,configurable?'Configurable I/O':undefined,amount].filter(Boolean).join(' · ')};
 }
 
 export const searchWords=(value:string)=>value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]+/g)??[];

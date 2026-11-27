@@ -1,0 +1,2241 @@
+{
+  "schemaVersion": 1,
+  "reviewedDate": "2026-11-27",
+  "manufacturer": "Blackmagic Design",
+  "currentSources": [
+    "https://www.blackmagicdesign.com/products/decklink/models",
+    "https://www.blackmagicdesign.com/products/decklink/techspecs",
+    "https://www.blackmagicdesign.com/products/decklinkip/techspecs",
+    "https://www.blackmagicdesign.com/support/",
+    "https://documents.blackmagicdesign.com/UserManuals/DesktopVideoManual.pdf",
+    "https://documents.blackmagicdesign.com/UserManuals/DeckLinkSDKManual.pdf"
+  ],
+  "archive": {
+    "title": "Blackmagic Design Desktop Video Operation Manual",
+    "revision": "October 2012",
+    "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf",
+    "provenance": "Manufacturer original PDF hosted by a third party. Reviewed diagrams on printed pages 53–59."
+  },
+  "counts": {
+    "previousProfiles": 6,
+    "addedProfiles": 20,
+    "existingPresentationMetadataUpdated": 6,
+    "currentProfiles": 19,
+    "legacyProfiles": 7,
+    "excludedCandidates": 21
+  },
+  "reviewed": [
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Duo 2",
+      "id": "decklink-duo-2",
+      "family": "Multichannel",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "4 independent 3G-SDI connections, or paired driver channels",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-31",
+        "section": "DeckLink Duo 2 · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-duo-2.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-1",
+        "sdi-2",
+        "sdi-3",
+        "sdi-4"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "Per-socket input or output. Optional paired driver presets are outside this reviewed simple mode. PCIe host edge is internal and is not a patchable external socket."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Duo 2 Mini",
+      "id": "decklink-duo-2-mini",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "4 independently configurable 3G-SDI connections",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-37",
+        "section": "DeckLink Duo 2 Mini · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-duo-2-mini.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-1",
+        "sdi-2",
+        "sdi-3",
+        "sdi-4"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "Mini-DIN SDI",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "Per-socket input or output. Optional paired driver presets are outside this reviewed simple mode. PCIe host edge is internal and is not a patchable external socket."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Quad 2",
+      "id": "decklink-quad-2",
+      "family": "Multichannel",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 9,
+      "channels": "8 independent 3G-SDI connections, or paired driver channels",
+      "host": "PCIe Gen 2 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-30",
+        "section": "DeckLink Quad 2 · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-quad-2.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-1",
+        "sdi-2",
+        "sdi-3",
+        "sdi-4",
+        "sdi-5",
+        "sdi-6",
+        "sdi-7",
+        "sdi-8"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-5",
+          "label": "SDI 05",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-6",
+          "label": "SDI 06",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-7",
+          "label": "SDI 07",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-8",
+          "label": "SDI 08",
+          "connector": "Mini-DIN SDI",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "Mini-DIN SDI",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "Per-socket input or output. Optional paired driver presets are outside this reviewed simple mode. PCIe host edge is internal and is not a patchable external socket."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Quad HDMI Recorder",
+      "id": "decklink-quad-hdmi-recorder",
+      "family": "Multichannel",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 4,
+      "channels": "4 independent HDMI 2.0b inputs",
+      "host": "PCIe Gen 3 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-36",
+        "section": "DeckLink Quad HDMI Recorder · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-quad-hdmi-recorder.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "hdmi-in-1",
+          "label": "HDMI IN 01",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-in-2",
+          "label": "HDMI IN 02",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-in-3",
+          "label": "HDMI IN 03",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-in-4",
+          "label": "HDMI IN 04",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        }
+      ]
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Mini Recorder 4K",
+      "id": "decklink-mini-recorder-4k",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 2,
+      "channels": "1 capture channel with selectable input",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-33",
+        "section": "DeckLink Mini Recorder 4K · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-mini-recorder-4k.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-input-1",
+          "label": "SDI IN 01",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "hdmi",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        }
+      ]
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Mini Monitor 4K",
+      "id": "decklink-mini-monitor-4k",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 2,
+      "channels": "1 monitoring source presented on SDI and HDMI",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-32",
+        "section": "DeckLink Mini Monitor 4K · Connections and physical panel",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-mini-monitor-4k.png",
+        "reviewed": "2026-11-26",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-output-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "hdmi",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        }
+      ]
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Mini Recorder HD",
+      "id": "decklink-mini-recorder-hd",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 2,
+      "channels": "1 capture channel with selectable SDI or HDMI",
+      "host": "PCIe Gen 2 x1",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-39",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-mini-recorder-hd.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "hdmi-input",
+        "sdi-input-1"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-input-1",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        }
+      ],
+      "limitations": "The documented HD timing subset is selectable in the editor. The card also lists 2K DCI, which this timing picker does not model."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Mini Monitor HD",
+      "id": "decklink-mini-monitor-hd",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 2,
+      "channels": "1 monitoring source on both outputs",
+      "host": "PCIe Gen 2 x1",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-38",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-mini-monitor-hd.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "hdmi-output",
+        "sdi-output-1"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "sdi-output-1",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        }
+      ],
+      "limitations": "The documented HD timing subset is selectable in the editor. The card also lists 2K DCI, which this timing picker does not model."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink SDI 4K",
+      "id": "decklink-sdi-4k",
+      "family": "Standard",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 4,
+      "channels": "Fixed 6G-SDI input and output",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-11",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-sdi-4k.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-in",
+        "sdi-out",
+        "remote"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "remote",
+          "label": "RS-422",
+          "connector": "DE-9",
+          "role": "bidirectional",
+          "capabilities": [
+            "rs422"
+          ]
+        }
+      ],
+      "limitations": "One SDI input and one SDI output, with deck control and external reference."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Studio 4K",
+      "id": "decklink-studio-4k",
+      "family": "Standard",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "Fixed 6G-SDI and HDMI plus the model-specific analog breakout",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-12",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-studio-4k.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g"
+          ]
+        },
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "breakout",
+          "label": "STUDIO BREAKOUT",
+          "connector": "DeckLink Studio breakout",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Externally patchable BNC and HDMI are modeled separately from the proprietary breakout and optional accessory interfaces. Shared analog and AES output modes remain reference-only."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink 4K Extreme 12G",
+      "id": "decklink-4k-extreme-12g",
+      "family": "4K / 8K",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 9,
+      "channels": "Dual-link SDI pairs, HDMI and optional optical daughterboard",
+      "host": "PCIe Gen 2 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-25",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-4k-extreme-12g.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-in-a",
+          "label": "SDI IN A",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-in-b",
+          "label": "SDI IN B",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-a",
+          "label": "SDI OUT A",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-out-b",
+          "label": "SDI OUT B",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "breakout",
+          "label": "ANALOG BREAKOUT",
+          "connector": "DeckLink Extreme breakout",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "fiber-a",
+          "label": "OPTIONAL OPTICAL A",
+          "connector": "Optical module position",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "fiber-b",
+          "label": "OPTIONAL OPTICAL B",
+          "connector": "Optical module position",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Externally patchable BNC and HDMI are modeled separately from the proprietary breakout and optional accessory interfaces. A/B connectors are link positions. They are not independent capture channels in dual-link modes."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink 8K Pro G2",
+      "id": "decklink-8k-pro-g2",
+      "family": "4K / 8K",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 8,
+      "channels": "Up to 4 SDI streams with the documented SDK setup",
+      "host": "PCIe Gen 3 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-45",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-8k-pro-g2.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "remote",
+          "label": "RS-422",
+          "connector": "DE-9",
+          "role": "output",
+          "capabilities": [
+            "rs422"
+          ]
+        }
+      ],
+      "limitations": "Single-link capabilities up to 12G-SDI. Driver-dependent multistream, 8K, and multi-link constraints require separate planning. HDMI and remote control are on the included HDMI mezzanine."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink 8K Pro Mini",
+      "id": "decklink-8k-pro-mini",
+      "family": "4K / 8K",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "4 12G-SDI Micro BNC connectors",
+      "host": "PCIe Gen 3 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-44",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/connections/decklink-8k-pro-mini.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "Micro BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "Micro BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "Micro BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "Micro BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "Micro BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "Single-link capabilities up to 12G-SDI. Driver-dependent multistream, 8K, and multi-link constraints require separate planning. Blackmagic names this connector Micro BNC."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Micro Recorder",
+      "id": "decklink-micro-recorder",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 2,
+      "channels": "1 HD channel with a selected breakout input",
+      "host": "Mini PCIe Gen 1 x1",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-29",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/accessories/decklink-micro-recorder-imperial.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "hdmi-board",
+          "label": "HDMI BREAKOUT SOCKET",
+          "connector": "Board HDMI header",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "sdi-board",
+          "label": "SDI BREAKOUT SOCKET",
+          "connector": "Board coax",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "One selected HDMI or SDI capture input up to 1080p30. The two board connectors need the matching breakout cable."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink SDI Micro",
+      "id": "decklink-sdi-micro",
+      "family": "Mini / Micro",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 3,
+      "channels": "Simultaneous HD capture and playback",
+      "host": "M.2 PCIe Gen 3 x1, B/M key 2260 or 2280",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklink/techspecs/W-DLK-35",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklink/techspecs/accessories/decklink-sdi-micro-imperial.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-in-board",
+          "label": "SDI IN LEAD",
+          "connector": "Board coax",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "sdi-out-board",
+          "label": "SDI OUT LEAD",
+          "connector": "Board coax",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "ref-board",
+          "label": "REF IN LEAD",
+          "connector": "Board coax",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Separate SDI input and output up to 1080p60 and a reference input. Board cable connections require pigtails."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink IP HD",
+      "id": "decklink-ip-hd",
+      "family": "IP",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 1,
+      "channels": "One 10GBASE-T port, 2 TX and 2 RX ST 2110 flows up to HD",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklinkip/techspecs/W-DLK-42",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklinkip/techspecs/connections/decklink-ip-hd.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "ethernet",
+          "label": "10G ETHERNET",
+          "connector": "RJ45",
+          "role": "bidirectional",
+          "capabilities": [
+            "st2110",
+            "ethernet10g"
+          ],
+          "technical": "10GBASE-T. IP sender and receiver flows share one physical connector."
+        }
+      ],
+      "limitations": "One 10G Ethernet interface shares the documented logical channels."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink IP HD Optical",
+      "id": "decklink-ip-hd-optical",
+      "family": "IP",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 1,
+      "channels": "One 10GBASE-LR SFP+ port, 2 TX and 2 RX ST 2110 flows up to HD",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklinkip/techspecs/W-DLK-43",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklinkip/techspecs/connections/decklink-ip-hd-optical.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sfp-plus",
+          "label": "10G OPTICAL ETHERNET",
+          "connector": "SFP+",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Optical Ethernet. The SFP+ cage is shown as an interface reference while the exact transceiver pairing remains unmodeled."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink IP/SDI HD",
+      "id": "decklink-ip-sdi-hd",
+      "family": "IP",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 4,
+      "channels": "2 configurable 3G-SDI connections and shared ST 2110 flows",
+      "host": "PCIe Gen 2 x4",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklinkip/techspecs/W-DLK-41",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklinkip/techspecs/connections/decklink-ip-sdi-hd.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-output",
+        "ethernet",
+        "sdi-1",
+        "sdi-2"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "ethernet",
+          "label": "10G ETHERNET",
+          "connector": "RJ45",
+          "role": "bidirectional",
+          "capabilities": [
+            "st2110",
+            "ethernet10g"
+          ],
+          "technical": "10GBASE-T. IP sender and receiver flows share one physical connector."
+        },
+        {
+          "key": "ref-output",
+          "label": "REF OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "The SDI and IP physical interfaces are distinct. Internal IP cross-programming is outside this planning model."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink IP 100G",
+      "id": "decklink-ip-100g",
+      "family": "IP",
+      "status": "Current",
+      "revision": null,
+      "socketCount": 3,
+      "channels": "Up to 8 UHD ST 2110 channels with redundant network links",
+      "host": "PCIe Gen 4 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.blackmagicdesign.com/products/decklinkip/techspecs/W-DLK-46",
+        "panel": "https://images.blackmagicdesign.com/images/products/decklinkip/techspecs/connections/decklink-ip-100g.png",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "qsfp-1",
+          "label": "QSFP28 SLOT 1",
+          "connector": "QSFP28",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "qsfp-2",
+          "label": "QSFP28 SLOT 2",
+          "connector": "QSFP28",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        },
+        {
+          "key": "aux-power",
+          "label": "AUX POWER",
+          "connector": "6-pin 2×3",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Two QSFP28 Ethernet interfaces. Logical channels and redundant links do not create extra physical ports."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Duo",
+      "id": "decklink-duo",
+      "family": "Multichannel",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "2 fixed SD/HD-SDI input/output pairs",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=53",
+        "section": "Connection Reference Guide · page 53",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-in-1",
+        "sdi-out-1",
+        "sdi-in-2",
+        "sdi-out-2"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "sdi-in-1",
+          "label": "SDI IN 01",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-in-2",
+          "label": "SDI IN 02",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        }
+      ],
+      "limitations": "2 fixed SD/HD-SDI input/output pairs"
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Quad",
+      "id": "decklink-quad",
+      "family": "Multichannel",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 9,
+      "channels": "4 fixed SD/HD-SDI input/output pairs",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=57",
+        "section": "Connection Reference Guide · page 57",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-in-1",
+        "sdi-out-1",
+        "sdi-in-2",
+        "sdi-out-2",
+        "sdi-in-3",
+        "sdi-out-3",
+        "sdi-in-4",
+        "sdi-out-4"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "DIN 1.0/2.3",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "sdi-in-1",
+          "label": "SDI IN 01",
+          "connector": "DIN 1.0/2.3",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 01",
+          "connector": "DIN 1.0/2.3",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-in-2",
+          "label": "SDI IN 02",
+          "connector": "DIN 1.0/2.3",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 02",
+          "connector": "DIN 1.0/2.3",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-in-3",
+          "label": "SDI IN 03",
+          "connector": "DIN 1.0/2.3",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-3",
+          "label": "SDI OUT 03",
+          "connector": "DIN 1.0/2.3",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-in-4",
+          "label": "SDI IN 04",
+          "connector": "DIN 1.0/2.3",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out-4",
+          "label": "SDI OUT 04",
+          "connector": "DIN 1.0/2.3",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        }
+      ],
+      "limitations": "4 fixed SD/HD-SDI input/output pairs"
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink SDI",
+      "id": "decklink-sdi",
+      "family": "Standard",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 4,
+      "channels": "1 fixed HD-SDI input/output pair",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=58",
+        "section": "Connection Reference Guide · page 58",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-in",
+        "sdi-out",
+        "remote"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "remote",
+          "label": "RS-422",
+          "connector": "DE-9",
+          "role": "bidirectional",
+          "capabilities": [
+            "rs422"
+          ]
+        }
+      ],
+      "limitations": "1 fixed HD-SDI input/output pair"
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Optical Fiber",
+      "id": "decklink-optical-fiber",
+      "family": "Standard",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "Fixed coaxial HD-SDI and a removable Optical SDI module",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=56",
+        "section": "Connection Reference Guide · page 56",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-in",
+        "sdi-out",
+        "remote",
+        "optical"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        },
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "remote",
+          "label": "RS-422",
+          "connector": "DE-9",
+          "role": "bidirectional",
+          "capabilities": [
+            "rs422"
+          ]
+        },
+        {
+          "key": "optical",
+          "label": "OPTICAL SDI MODULE",
+          "connector": "Optical module position",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Fixed coaxial HD-SDI and a removable Optical SDI module"
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink Studio 2",
+      "id": "decklink-studio-2",
+      "family": "Standard",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "Fixed HD-SDI and HDMI with a separate Studio breakout",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=59",
+        "section": "Connection Reference Guide · page 59",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "sdi-out",
+          "label": "SDI OUT",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd"
+          ]
+        },
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ],
+          "videoFormats": [
+            "480i59.94",
+            "576i50",
+            "720p50",
+            "720p59.94",
+            "720p60",
+            "1080i50",
+            "1080i59.94",
+            "1080i60",
+            "1080p23.98",
+            "1080p24",
+            "1080p25",
+            "1080p29.97",
+            "1080p30",
+            "1080p50",
+            "1080p59.94",
+            "1080p60"
+          ]
+        },
+        {
+          "key": "breakout",
+          "label": "STUDIO BREAKOUT",
+          "connector": "DeckLink Studio breakout",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "The diagram verifies two BNCs on the card, two HDMI connectors on the HDMI bracket and the separate breakout harness."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink HD Extreme 3D+",
+      "id": "decklink-hd-extreme-3d-plus",
+      "family": "4K / 8K",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 7,
+      "channels": "3G-SDI in/out A and B, HDMI and analog breakout",
+      "host": "PCI Express",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://www.dve-x.com/fileadmin/user_upload/produkte/Blackmagic/PDFs/Decklink/Desktop_Video_Manual_October_2012.pdf#page=54",
+        "section": "Connection Reference Guide · page 54",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": null,
+      "layoutDirection": null,
+      "sockets": [
+        {
+          "key": "sdi-in-a",
+          "label": "SDI IN A",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-in-b",
+          "label": "SDI IN B",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-out-a",
+          "label": "SDI OUT A",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "sdi-out-b",
+          "label": "SDI OUT B",
+          "connector": "BNC",
+          "role": "output",
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g"
+          ]
+        },
+        {
+          "key": "hdmi-input",
+          "label": "HDMI IN",
+          "connector": "HDMI",
+          "role": "input",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "hdmi-output",
+          "label": "HDMI OUT",
+          "connector": "HDMI",
+          "role": "output",
+          "capabilities": [
+            "hdmi"
+          ]
+        },
+        {
+          "key": "breakout",
+          "label": "ANALOG BREAKOUT",
+          "connector": "DeckLink Extreme 3 breakout",
+          "role": "bidirectional",
+          "capabilities": [],
+          "informational": true
+        }
+      ],
+      "limitations": "Channel B can be a second link, downconverted output or external key output as documented. No independent extra channel is inferred."
+    },
+    {
+      "manufacturer": "Blackmagic Design",
+      "model": "DeckLink 8K Pro",
+      "id": "decklink-8k-pro",
+      "family": "4K / 8K",
+      "status": "Legacy",
+      "revision": null,
+      "socketCount": 5,
+      "channels": "4 12G-SDI BNC connectors, four sub-device mode documented",
+      "host": "PCIe Gen 3 x8",
+      "provenance": {
+        "publisher": "Blackmagic Design",
+        "url": "https://documents.blackmagicdesign.com/UserManuals/DeckLinkSDKManual.pdf",
+        "section": "Connections, standards, and manufacturer diagram",
+        "reviewed": "2026-11-27",
+        "scope": "reviewed-ports"
+      },
+      "layout": [
+        "ref-input",
+        "sdi-1",
+        "sdi-2",
+        "sdi-3",
+        "sdi-4"
+      ],
+      "layoutDirection": "From reference or SDI end toward the other end of the bracket",
+      "sockets": [
+        {
+          "key": "sdi-1",
+          "label": "SDI 01",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-2",
+          "label": "SDI 02",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-3",
+          "label": "SDI 03",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "sdi-4",
+          "label": "SDI 04",
+          "connector": "BNC",
+          "role": "bidirectional",
+          "modes": [
+            "input",
+            "output"
+          ],
+          "capabilities": [
+            "sdisd",
+            "sdihd",
+            "sdi3g",
+            "sdi6g",
+            "sdi12g"
+          ]
+        },
+        {
+          "key": "ref-input",
+          "label": "REF IN",
+          "connector": "BNC",
+          "role": "input",
+          "capabilities": [
+            "ref",
+            "trisync"
+          ]
+        }
+      ],
+      "limitations": "Single-link capabilities up to 12G-SDI. Driver-dependent multistream, 8K, and multi-link constraints require separate planning. Original revision. Original four-BNC chassis."
+    }
+  ],
+  "excluded": [
+    {
+      "model": "Original DeckLink",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Plus",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Plus",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Pro",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink SP",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink SP PCIe",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Studio",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Studio",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Extreme",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Extreme PCIe",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Extreme",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Extreme 2",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Extreme 3",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Extreme 3D",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Pro PCIe",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Pro 4:2:2 PCI-X",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink HD Pro 4:4:4 PCI-X",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Mini Recorder (original)",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink Mini Monitor (original)",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    },
+    {
+      "model": "DeckLink 4K Extreme (original)",
+      "status": "Excluded pending exact revision verification",
+      "reason": "Search results and archived material did not establish this exact revision’s complete connector identity, layout and operating limits to the same standard."
+    }
+  ]
+}

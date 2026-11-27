@@ -5,6 +5,8 @@ import { createWorkstation, gpuOutputs, newCapture, newGpu, workstationProfile, 
 import { socket, type HardwareProfile, type WorkstationConfig } from '../domain/hardware';
 import { id, type Role } from '../domain/model';
 import { Modal } from './primitives';
+import { deckInfo } from '../domain/decklink-catalog';
+import { equipmentMatches, searchWords } from '../domain/equipment-presentation';
 
 const numberValue=(value:string)=>Math.max(0,Math.min(24,Math.trunc(Number(value)||0)));
 export function WorkstationBuilder({ initial, close, submit, savePreset, saveAndAdd, editingPreset=false, errorMessage }: { initial?:HardwareProfile; close:()=>void; submit:(profile:HardwareProfile)=>void|Promise<void>; savePreset?:(profile:HardwareProfile)=>void; saveAndAdd?:(profile:HardwareProfile,name:string)=>Promise<void>; editingPreset?:boolean; errorMessage?:string }) {
@@ -13,6 +15,17 @@ export function WorkstationBuilder({ initial, close, submit, savePreset, saveAnd
   const [keepPreset,setKeepPreset]=useState(true);
   const [presetName,setPresetName]=useState<string|null>(null);
   const [saving,setSaving]=useState(false);
+  const [deckQuery,setDeckQuery]=useState('');
+  const [series,setSeries]=useState('');
+  const [direction,setDirection]=useState('');
+  const choices=useMemo(()=>{
+    const words=searchWords(deckQuery);
+    return deckProfiles.filter(profile=>{
+      const item=deckInfo(profile.id);
+      return equipmentMatches(profile,words)&&(!series||(series==='Legacy'?item?.status==='Legacy':item?.series===series))&&
+        (!direction||item?.ability.includes(direction));
+    });
+  },[deckQuery,series,direction]);
   const preview=useMemo(()=>{
     try { return workstationProfile(config,initial?.id,initial?.version); } catch { return null; }
   },[config,initial]);
@@ -53,18 +66,31 @@ export function WorkstationBuilder({ initial, close, submit, savePreset, saveAnd
       </section>
       <section className="builder-section">
         <h3>Capture and playback cards <button type="button" className="button secondary" onClick={()=>patch({cards:[...config.cards,newCapture(config.cards.length+1)]})}><Plus size={15}/> Add DeckLink</button></h3>
+        {!!config.cards.length&&<div className="builder-grid">
+          <label className="field">Find DeckLink<input value={deckQuery} onChange={event=>setDeckQuery(event.target.value)} placeholder="Model or function"/></label>
+          <label className="field">DeckLink family<select value={series} onChange={event=>setSeries(event.target.value)}>
+            {['','Standard','Mini / Micro','Multichannel','4K / 8K','IP','Legacy'].map(value=><option key={value} value={value}>{value||'All families'}</option>)}
+          </select></label>
+          <label className="field">DeckLink function<select value={direction} onChange={event=>setDirection(event.target.value)}>
+            <option value="">All functions</option><option value="Capture">Capture</option><option value="Playback">Playback</option>
+          </select></label>
+        </div>}
+        {!!config.cards.length&&!choices.length&&<p className="muted">No cards match these filters.</p>}
         {config.cards.map((card,i)=>{
           const profile=deckProfiles.find(p=>p.id===card.profileId);
+          const info=deckInfo(card.profileId);
+          const cardOptions=profile&&!choices.includes(profile)?[profile,...choices]:choices;
           const update=(detail:Partial<typeof card>)=>patch({cards:config.cards.map((entry,j)=>j===i?{...entry,...detail}:entry)});
           return <div className="builder-item" key={card.id}>
-            <div className="builder-grid"><label className="field">Slot label<input value={card.label} onChange={e=>update({label:e.target.value})}/></label>
-              <label className="field">Capture card<select value={card.profileId} onChange={e=>update({profileId:e.target.value,modes:{}})}>{deckProfiles.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label></div>
+            <div className="builder-grid"><label className="field">Card label<input value={card.label} onChange={e=>update({label:e.target.value})}/></label>
+              <label className="field">Capture card<select aria-label="Capture card" value={card.profileId} onChange={e=>update({profileId:e.target.value,modes:{}})}>{cardOptions.map(p=><option value={p.id} key={p.id}>{p.name}{deckInfo(p.id)?.status==='Legacy'?' · Legacy':''}</option>)}</select></label></div>
             <div className="builder-counts">{profile?.sockets.filter(port=>port.modes).map(port=><label className="field" key={port.key}>{card.label} · {port.label}
               <select value={card.modes[port.key]??'input'} onChange={e=>update({modes:{...card.modes,[port.key]:e.target.value as Role}})}>
                 {port.modes?.map(mode=><option value={mode} key={mode}>{mode==='input'?'Input':'Output'}</option>)}
               </select></label>)}
               <button type="button" className="icon-button danger" aria-label={'Remove '+card.label} onClick={()=>patch({cards:config.cards.filter((_,j)=>i!==j)})}><Trash2 size={16}/></button>
             </div>
+            {info&&<p className="muted">{info.channels}</p>}
             {profile?.host&&<small className="muted">{profile.host} · Check host slot and driver independently.</small>}
           </div>;
         })}

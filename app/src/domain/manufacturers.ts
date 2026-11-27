@@ -1,6 +1,7 @@
 import { type HardwareProfile, socket as p, sockets as many, type Socket, type Provenance } from './hardware';
 import type { Domain } from './model';
 import { converterProfiles } from './converter-profiles';
+import { additionalDeckProfiles } from './decklink-catalog';
 
 const bmd='https://www.blackmagicdesign.com/products/';
 const source=(path:string,caseName:string,panel?:string):Provenance=>({publisher:'Blackmagic Design',url:bmd+path+'/techspecs',section:caseName+' · Connections and physical panel',panel:panel?'https://images.blackmagicdesign.com/images/products/'+path+'/techspecs/connections/'+panel+'.png':undefined,reviewed:'2026-11-26',scope:'reviewed-ports'});
@@ -125,6 +126,7 @@ export const manufacturerProfiles:HardwareProfile[]=[
     const tag=name.toLowerCase().replaceAll(' ','-');
     return macro(tag,name,'Capture and Playback','video','DL',[...recording(s6,1,role),p('hdmi','HDMI '+(role==='input'?'IN':'OUT'),role,'HDMI',['hdmi'],role==='input'?'Video inputs':'Video outputs')],source('decklink',name,tag),{host:'PCIe Gen 2 x4'});
   }),
+  ...additionalDeckProfiles,
   ...(['3G','12G'] as const).flatMap(rate=>(['hdmi-sdi','sdi-hdmi','both'] as const).map(kind=>converter(kind,rate))),
   bmdDa(false),bmdDa(true),avDa('SD1141',4),avDa('SD1191',9),avDa('SD1151-12G',5,true),avCross,umc,focus3,focus4,hyperdeck,
 ];

@@ -71,6 +71,8 @@ export const signals: Record<string, Signal> = {
   analog: { name: 'Analog audio', domain: 'audio', medium: 'Copper', transport: 'Analog', profile: 'Balanced mono' },
   dante: { name: 'Dante', domain: 'audio', medium: 'Copper', transport: 'Dante', profile: 'Network audio' },
   aes67: { name: 'AES67', domain: 'audio', medium: 'Copper', transport: 'AES67', profile: 'Network audio' },
+  st2110: { name: 'SMPTE ST 2110', domain: 'network', medium: 'Twisted pair', transport: 'Ethernet', profile: '10 Gb IP media' },
+  ethernet10g: { name: '10 Gb Ethernet', domain: 'network', medium: 'Twisted pair', transport: 'Ethernet', profile: '10GBASE-T' },
   ethernet: { name: '1 Gb Ethernet', domain: 'network', medium: 'Twisted pair', transport: 'Ethernet', profile: '1000BASE-T' },
   ref: { name: 'Black burst', domain: 'sync', medium: 'Coaxial', transport: 'Analog reference', profile: 'Black burst' },
   ltc: { name: 'LTC timecode', domain: 'sync', medium: 'Copper', transport: 'LTC', profile: 'Timecode' },
