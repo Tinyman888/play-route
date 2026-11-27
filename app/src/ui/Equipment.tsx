@@ -3,7 +3,7 @@ import { Box, Check, ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { catalog, type Template } from '../domain/catalog';
 import { type Device } from '../domain/model';
 import { EquipmentIcon } from './primitives';
-import { manufacturerProfiles, softwareProfiles } from '../domain/manufacturers';
+import { manufacturerProfiles } from '../domain/manufacturers';
 import type { HardwareProfile } from '../domain/hardware';
 import { signals } from '../domain/model';
 
@@ -22,7 +22,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
 }) {
   const [tab, setTab] = useState<'library' | 'placed'>('library');
   const [query, setQuery] = useState('');
-  const [shelf,setShelf]=useState<'hardware'|'workstations'|'software'|'personal'>('hardware');
+  const [shelf,setShelf]=useState<'hardware'|'workstations'|'personal'>('hardware');
   const [maker,setMaker]=useState('');
   const [category,setCategory]=useState('');
   const [catalogView,setCatalogView]=useState<'all'|'favorites'|'recent'>('all');
@@ -36,7 +36,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   const placed = devices.filter(device => (device.name + ' ' + device.code).toLowerCase().includes(q));
   const matches=(profile:HardwareProfile)=> (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&
     [profile.name,profile.manufacturer,profile.category,profile.sku,...(profile.components??[]).flatMap(item=>[item.label,item.model]),...profile.sockets.flatMap(port=>[port.label,port.group,port.connector,port.function,...port.capabilities.map(key=>signals[key]?.name)])].join(' ').toLowerCase().includes(q);
-  const pool=shelf==='hardware'?manufacturerProfiles:shelf==='software'?softwareProfiles:shelf==='personal'?personal.filter(profile=>profile.kind!=='workstation'):personal.filter(profile=>profile.kind==='workstation');
+  const pool=shelf==='hardware'?manufacturerProfiles:shelf==='personal'?personal.filter(profile=>profile.kind!=='workstation'):personal.filter(profile=>profile.kind==='workstation');
   const profiles=pool.filter(profile=>matches(profile)&&(catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id)));
   return <div className="equipment-panel">
     <header className="panel-heading equipment-heading"><h2><Box size={17}/> Equipment Library</h2><button onClick={close} className="icon-button drawer-close" aria-label="Close equipment"><X size={18}/></button></header>
@@ -48,7 +48,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
       <label className="search"><Search size={15}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Find equipment…" aria-label="Find equipment"/>
         {query && <button className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={14}/></button>}
       </label>
-      {tab==='library'&&<div className="library-shelves">{([['hardware','Hardware Devices'],['workstations','Workstations'],['software','Software Systems'],['personal','My Equipment']] as const).map(([key,title])=>
+      {tab==='library'&&<div className="library-shelves">{([['hardware','Hardware Devices'],['workstations','Workstations'],['personal','My Equipment']] as const).map(([key,title])=>
         <button key={key} aria-pressed={shelf===key} onClick={()=>{setShelf(key);setMaker('');setCategory('');setQuery('');setCatalogView('all');}}>{title}</button>)}</div>}
       {tab==='library'&&(shelf==='hardware'||shelf==='personal')&&<div className="library-selects"><select aria-label="Manufacturer" value={maker} onChange={e=>setMaker(e.target.value)}><option value="">All manufacturers</option>{[...new Set(pool.map(profile=>profile.manufacturer).filter(Boolean))].map(name=><option key={name}>{name}</option>)}</select>
         <select aria-label="Hardware category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set(pool.map(profile=>profile.category))].map(name=><option key={name}>{name}</option>)}</select></div>}
@@ -68,7 +68,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
           <button className="library-add icon-button" aria-label={'Add ' + template.name + ' at center'} title="Add at canvas center" onClick={() => center(template)}>{active ? <Check size={15}/> : <Plus size={15}/>}</button>
         </div>;
       })}</details>}
-      <div className="list-caption">{tab === 'library' ? shelf==='hardware'?'MANUFACTURER PROFILES':shelf==='personal'?'LOCAL PROFILES':shelf==='workstations'?'WORKSTATION PRESETS':'SOFTWARE ASSIGNMENTS' : 'DEVICES ON THIS PAGE'} <span>{tab === 'library' ? profiles.length : placed.length}</span></div>
+      <div className="list-caption">{tab === 'library' ? shelf==='hardware'?'MANUFACTURER PROFILES':shelf==='personal'?'LOCAL PROFILES':'WORKSTATION PRESETS' : 'DEVICES ON THIS PAGE'} <span>{tab === 'library' ? profiles.length : placed.length}</span></div>
       {tab==='library'&&shelf==='workstations'&&<div className="library-empty-card" draggable onDragStart={event=>dragEquipment(event,workstationDrag)}><strong>Configure the actual PC</strong><p>Choose GPU outputs, individual DeckLink sockets, USB and audio interfaces.</p><button className="button primary" onClick={workstation}><Plus size={15}/> Workstation Builder</button>{importCustom&&<button className="button secondary" onClick={importCustom}>Import preset</button>}</div>}
       {tab==='library'&&shelf==='personal'&&newCustom&&<div className="builder-entry row"><button className="button primary" onClick={newCustom}><Plus size={15}/> Device Builder</button>
         {importCustom&&<button className="button secondary" onClick={importCustom}>Import profile</button>}</div>}

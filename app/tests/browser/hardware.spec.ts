@@ -28,7 +28,7 @@ test('manufacturer search, full physical inventory, and mapped cable identity su
   await page.getByRole('combobox',{name:'DeckLink 1 · SDI 01',exact:true}).selectOption('output');
   await page.getByRole('combobox',{name:'Audio interface model',exact:true}).selectOption('umc202hd');
   await expect(page.getByRole('dialog').getByText('Audio Interface · INPUT 1')).toBeVisible();
-  await button(page,'Place workstation').click();
+  await button(page,'Add to Canvas Only').click();
   await canvas(page).click({position:{x:190,y:285}});
   await button(page,'Expand all').click();
   await inspector(page).getByRole('button',{name:'Use port DeckLink 1 · SDI 01 OUT',exact:true}).click();
@@ -116,7 +116,7 @@ test('a larger ATEM and Videohub expose their final sockets, and standalone audi
   await button(page,'Add DeckLink').click();
   await page.getByRole('combobox',{name:'Audio interface model',exact:true}).selectOption('scarlett-2i2-gen4');
   await page.getByRole('combobox',{name:'Audio placement',exact:true}).selectOption('standalone');
-  await button(page,'Place workstation').click();
+  await button(page,'Add to Canvas Only').click();
   await canvas(page).click({position:{x:230,y:460}});
   await expect(page.locator('.canvas-count')).toContainText(/4 devices.*0 cables/s);
   await expect(page.getByRole('button',{name:/Inspect Scarlett 2i2 4th Gen/})).toBeVisible();

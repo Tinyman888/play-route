@@ -1,4 +1,5 @@
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
+import { endpointKey } from './mapping';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface';
@@ -29,9 +30,26 @@ export function reachable(page: Page, start: string, finish: string, excluding?:
   return false;
 }
 
-export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowledged = false): LinkResult {
-  const source = endpointPort(page, from);
-  const target = endpointPort(page, to);
+type LinkIndex={devices:Map<string,Device>; ports:Map<string,Device['ports'][number]>; attached:Map<string,number>; pairs:Set<string>};
+const pairKey=(from:Endpoint,to:Endpoint)=>[endpointKey(from),endpointKey(to)].sort().join('\u0001');
+
+export function indexLinks(page:Page):LinkIndex{
+  const devices=new Map(page.devices.map(device=>[device.id,device]));
+  const ports=new Map(page.devices.flatMap(device=>device.ports.map(port=>[endpointKey({deviceId:device.id,portId:port.id}),port] as const)));
+  const attached=new Map<string,number>(),pairs=new Set<string>();
+  for(const cable of page.cables){
+    for(const endpoint of [cable.from,cable.to]){
+      const key=endpointKey(endpoint);
+      attached.set(key,(attached.get(key)??0)+1);
+    }
+    pairs.add(pairKey(cable.from,cable.to));
+  }
+  return {devices,ports,attached,pairs};
+}
+
+export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowledged = false, index?:LinkIndex): LinkResult {
+  const source = index?index.ports.get(endpointKey(from)):endpointPort(page, from);
+  const target = index?index.ports.get(endpointKey(to)):endpointPort(page, to);
   if (!source || !target) return linkError('missing', 'One of these ports is missing.');
   if (source.informational || target.informational || source.logical || target.logical) return linkError('interface','This interface is informational and cannot be patched.');
   if (sameEndpoint(from, to)) return linkError('same-port', 'A port cannot connect to itself.');
@@ -46,14 +64,45 @@ export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowled
   const choices = source.capabilities.filter(signal => signal !== 'unknown' && target.capabilities.includes(signal) && signals[signal]);
   const provisional = choices.length === 0 && (source.capabilities.includes('unknown') || target.capabilities.includes('unknown'));
   if (choices.length === 0 && !provisional) return linkError('profile', 'These ports have no signal profile in common.');
-  const attached = (end: Endpoint) => page.cables.filter(cable => sameEndpoint(cable.from, end) || sameEndpoint(cable.to, end)).length;
-  if (page.cables.some(cable => (sameEndpoint(cable.from, from) && sameEndpoint(cable.to, to)) ||
+  const attached = (end: Endpoint) => index?index.attached.get(endpointKey(end))??0:page.cables.filter(cable => sameEndpoint(cable.from, end) || sameEndpoint(cable.to, end)).length;
+  if (index?index.pairs.has(pairKey(from,to)):page.cables.some(cable => (sameEndpoint(cable.from, from) && sameEndpoint(cable.to, to)) ||
     (sameEndpoint(cable.from, to) && sameEndpoint(cable.to, from)))) return linkError('duplicate', 'These ports are already connected.');
   if (attached(from) >= source.capacity || attached(to) >= target.capacity) return linkError('capacity', 'A port is already in use. Use a separate port or a distribution device.');
-  if ([{port:source,end:from},{port:target,end:to}].some(({port,end})=>port.exclusive && page.devices.find(d=>d.id===end.deviceId)?.ports.some(other => 
+  if ([{port:source,end:from},{port:target,end:to}].some(({port,end})=>port.exclusive && (index?index.devices.get(end.deviceId):page.devices.find(d=>d.id===end.deviceId))?.ports.some(other =>
     other.id!==port.id && other.exclusive===port.exclusive && attached({deviceId:end.deviceId,portId:other.id})>0))) return linkError('mode','A socket sharing this physical channel is already in use.');
   if (from.deviceId === to.deviceId && !acknowledged) return linkError('loopback', 'These ports are on the same device. Confirm the loopback to connect them.');
-  return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, cycle: reachable(page, to.deviceId, from.deviceId) };
+  return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, cycle: !index && reachable(page, to.deviceId, from.deviceId) };
+}
+
+export type CableEnd='from'|'to';
+export const endLabel=(end:CableEnd)=>end==='from'?'Source':'Destination';
+export const withoutCables=(page:Page,ids:string[]):Page=>({...page,cables:page.cables.filter(cable=>!ids.includes(cable.id))});
+function withEndpoint(cable:Cable,end:CableEnd,next:Endpoint):Cable{
+  const changed={...cable,[end]:next};
+  return {...changed,acknowledgedLoopback:changed.from.deviceId===changed.to.deviceId&&cable.from.deviceId===cable.to.deviceId&&
+    cable.from.deviceId===changed.from.deviceId?cable.acknowledgedLoopback:undefined};
+}
+function validateCable(page:Page,cable:Cable,index?:LinkIndex):LinkResult{
+  const result=validateLink(page,cable.from,cable.to,cable.acknowledgedLoopback,index);
+  return result.ok&&!result.choices.includes(cable.signal)?linkError('profile','This port does not support the cable’s current signal profile.'):result;
+}
+export function inspectReconnect(page:Page,cable:Cable,end:CableEnd,next:Endpoint,index?:LinkIndex):LinkResult{
+  if(sameEndpoint(cable[end],next))return {ok:true,choices:[cable.signal],cycle:false,provisional:false};
+  return validateCable(page,withEndpoint(cable,end,next),index);
+}
+
+export function swappedCables(page:Page,ids:readonly [string,string],end:CableEnd){
+  const first=page.cables.find(cable=>cable.id===ids[0]),second=page.cables.find(cable=>cable.id===ids[1]);
+  if(!first||!second||first===second)throw new Error('Select two different connections.');
+  if(sameEndpoint(first[end],second[end]))return [first,second] as const;
+  const eligible=withoutCables(page,[...ids]);
+  const next=[withEndpoint(first,end,second[end]),withEndpoint(second,end,first[end])] as const;
+  for(const cable of next){
+    const verdict=validateCable(eligible,cable);
+    if(!verdict.ok)throw new Error(verdict.message);
+    eligible.cables.push(cable);
+  }
+  return next;
 }
 
 export type Command =
@@ -69,6 +118,9 @@ export type Command =
   | { type:'header-color';pageId:string;deviceId:string;color?:string }
   | { type:'annotate-cable';pageId:string;cableId:string;label:string }
   | { type:'color-cables';pageId:string;cableIds:string[];color?:string }
+  | { type:'reconnect'; pageId:string; cableId:string; end:CableEnd; target:Endpoint }
+  | { type:'swap-cables'; pageId:string; ids:[string,string]; end:CableEnd }
+  | { type:'remove-cables'; pageId:string; ids:string[] }
   | { type: 'remove'; pageId: string; kind: 'device' | 'cable'; id: string };
 
 export function nextRevision(project: Project, content: Project): Project {
@@ -201,6 +253,27 @@ export function applyCommand(project: Project, command: Command): Project {
       const preview=planDeviceChange(original,{...command.device,name,code},command.remap);
       if(preview.invalid.some(item=>!command.confirmedDisconnect?.includes(item.cable.id))) throw new Error('Review and resolve the affected connections before saving.');
       page=preview.page;
+      break;
+    }
+    case 'reconnect': {
+      const cable=original.cables.find(item=>item.id===command.cableId);
+      if(!cable)throw new Error('This connection is no longer available.');
+      if(sameEndpoint(cable[command.end],command.target))return project;
+      const result=inspectReconnect(withoutCables(original,[cable.id]),cable,command.end,command.target);
+      if(!result.ok)throw new Error(result.message);
+      const changed=withEndpoint(cable,command.end,command.target);
+      page={...original,cables:original.cables.map(item=>item===cable?changed:item)};
+      break;
+    }
+    case 'swap-cables': {
+      const [first,second]=swappedCables(original,command.ids,command.end);
+      if(first===original.cables.find(cable=>cable.id===first.id))return project;
+      page={...original,cables:original.cables.map(item=>item.id===first.id?first:item.id===second.id?second:item)};
+      break;
+    }
+    case 'remove-cables': {
+      page=withoutCables(original,command.ids);
+      if(page.cables.length===original.cables.length)return project;
       break;
     }
     case 'remove': {

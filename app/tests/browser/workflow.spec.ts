@@ -17,7 +17,7 @@ async function exportJson(page:Page,control:Locator) {
   const data=await readFile((await (await pending).path())!);
   return {data,value:JSON.parse(data.toString())};
 }
-test('library native drag covers hardware, software, custom and generic, preserves Full and configurable cancellation',async({page})=>{
+test('library native drag covers active hardware, custom and generic shelves, preserves Full and configurable cancellation',async({page})=>{
   await project(page);
   const find=page.getByLabel('Find equipment');
   await find.fill('ATEM 2 M/E Constellation HD');
@@ -37,15 +37,16 @@ test('library native drag covers hardware, software, custom and generic, preserv
   await dialog(page).getByRole('combobox').first().selectOption('output');
   await button(dialog(page),'Place on canvas').click();
   await expect(cards(page)).toHaveCount(2);
-  await button(page,'Software Systems').click();
-  const software=page.locator('.hardware-item .library-item-main').first();
-  await expect(software).toBeVisible();
+  await expect(button(page,'Software Systems')).toHaveCount(0);
+  await find.fill('Micro Converter HDMI to SDI 12G');
+  const additional=button(page,'Inspect profile Micro Converter HDMI to SDI 12G');
+  await expect(additional).toBeVisible();
   await button(page,'Zoom in').click();
   await expect(stage(page)).toHaveAttribute('data-camera','idle');
   await button(page,'Pan').click();
   const canvas=await stage(page).boundingBox();
   await page.mouse.move(canvas!.x+50,canvas!.y+500);await page.mouse.down();await page.mouse.move(canvas!.x+110,canvas!.y+530,{steps:8});await page.mouse.up();
-  await drop(page,software,675,480);
+  await drop(page,additional,675,480);
   await expect(cards(page)).toHaveCount(3);
   await expect.poll(()=>cards(page).last().evaluate(node=>{
     const box=node.getBoundingClientRect(), stage=node.closest('.canvas-stage')!.getBoundingClientRect();
@@ -72,7 +73,7 @@ test('copy, paste, duplicate and Alt drag keep independent device and port IDs a
   await original.locator('.device-head').press('Enter');
   const ids=await exportJson(page,button(page,'Download project JSON'));
   const before=ids.value.pages[0];
-  await page.keyboard.press('Control+c');await page.keyboard.press('Control+v');
+  await page.keyboard.press('Control+c');await page.keyboard.press('Control+Shift+v');
   await expect(cards(page)).toHaveCount(initial+1);
   await button(page,'Fit diagram').click();await expect(stage(page)).toHaveAttribute('data-camera','idle');
   await original.locator('.device-head').press('Enter');await page.keyboard.press('Control+d');
@@ -95,7 +96,7 @@ test('copy, paste, duplicate and Alt drag keep independent device and port IDs a
   for(const newDevice of after.devices.slice(initial)){
     expect(newDevice.name).toContain('Copy');
     expect(newDevice.id).not.toBe(before.devices[0].id);
-    expect(newDevice.ports.map(({id,...port}:{id:string})=>port)).toEqual(before.devices[0].ports.map(({id,...port}:{id:string})=>port));
+    expect(newDevice.ports.map(({id,...port}:{id:string})=>port)).toEqual(before.devices[0].ports.map(({id,signalLabel,notes,...port}:{id:string;signalLabel?:string;notes?:string})=>port));
     expect(newDevice.ports.every((port:{id:string})=>!before.devices[0].ports.some((old:{id:string})=>old.id===port.id))).toBe(true);
   }
   await button(page,'Undo').click();await expect(cards(page)).toHaveCount(initial+2);
@@ -136,7 +137,7 @@ test('workstation preset persists, exports, duplicates, edits and survives delet
   await button(page,'Duplicate preset').click();await button(page,'Save duplicate').click();
   await expect(button(page,'Inspect profile '+name+' Copy')).toBeVisible();
   await button(page,'Manage '+name).click();await button(page,'Edit configuration').click();
-  await page.getByLabel('Device name').fill('Renamed station');await button(page,'Save changes').click();
+  await page.getByLabel('Device name').fill('Renamed station');await button(page,'Update Existing Preset').click();
   await expect(button(page,'Inspect profile Renamed station')).toBeVisible();
   await button(page,'Manage Renamed station').click();await button(page,'Delete preset').click();await button(page,'Confirm delete').click();
   await expect(cards(page)).toHaveCount(2);

@@ -5,9 +5,11 @@ import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
+import { connectionTargets } from './domain/connection-targets';
+import { independentCopy, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
-import { validateLink, type Command } from './domain/commands';
-import { boundedText, domains, endpointPort, folded, id, sameEndpoint, signals, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
+import { endLabel, inspectReconnect, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
+import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme } from './domain/model';
 import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
 import { deriveMapping, type Mapping } from './domain/mapping';
 import { defaultDisplayMode, projectPorts } from './domain/port-view';
@@ -24,13 +26,15 @@ import { productionDemo } from './domain/production-demo';
 import { esportsDemo } from './domain/esports-demo';
 import { rehearsalDemo } from './domain/rehearsal-demo';
 import { usePlayRoute } from './store';
-import { Canvas, SignalFilters, type CanvasApi, type Mode } from './ui/Canvas';
+import { Canvas, SignalFilters, type CanvasApi, type ContextEvent, type Mode } from './ui/Canvas';
 import { Equipment, workstationDrag } from './ui/Equipment';
-import { manufacturerProfiles, softwareProfiles } from './domain/manufacturers';
-import { Inspector, type Selection } from './ui/Inspector';
+import { manufacturerProfiles } from './domain/manufacturers';
+import { Inspector, cableSelectionIds, type InspectorEdit, type Selection } from './ui/Inspector';
 import { Modal, Popover } from './ui/primitives';
 import { useMotion } from './motion';
 import { Settings } from './ui/Settings';
+import { EditorMenu as ContextMenu } from './ui/EditorMenu';
+import { ReconnectPicker } from './ui/ReconnectPicker';
 import { fontScale, usePreferences } from './preferences';
 
 const identity = productConfig.identity;
@@ -137,8 +141,9 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
   </Modal>;
 }
 
-type EditorMenu={kind:'diagram'|'page';id?:string;x:number;y:number};
-let copiedDevice:Device|undefined;
+type EditorMenu={kind:'canvas'|'device'|'cable'|'page';id?:string;x:number;y:number;focus:Element};
+type ReconnectIntent={id:string;original:Cable;end:CableEnd;pageId:string;kind:'picker'|'drag'};
+let copiedDevice:ClipboardNode|undefined;
 
 type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
 
@@ -169,6 +174,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [pendingDrop,setPendingDrop]=useState<Point|null>(null);
   const [pageEdit,setPageEdit]=useState<{id:string;text:string}|null>(null);
   const [menu,setMenu]=useState<EditorMenu|null>(null);
+  const [inspectorEdit,setInspectorEdit]=useState<InspectorEdit|null>(null);
+  const [reconnect,setReconnect]=useState<ReconnectIntent|null>(null);
+  const [swap,setSwap]=useState<{ids:[string,string];end:CableEnd;pageId:string}|null>(null);
   const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'}|null>(null);
   const [editPreset,setEditPreset]=useState<HardwareProfile|null>(null);
   const [presetError,setPresetError]=useState('');
@@ -184,11 +192,14 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const preferences=usePreferences(state=>state.values);
   const scale=fontScale[preferences.fontSize];
   const mapping=useMemo(()=>deriveMapping(page),[page]);
+  const activeCable=reconnect?.pageId===page.id?page.cables.find(item=>item.id===reconnect.id):undefined;
+  const targetState=useMemo(()=>connectionTargets(page,source,activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined),
+    [page,source,activeCable,reconnect?.kind,reconnect?.end]);
   const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
     const preferred=layouts[device.id];
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
-    return {...device,projection:projectPorts(device,display,mapping,located??source,scale)};
-  })}),[page,layouts,mapping,located,source,scale]);
+    return {...device,projection:projectPorts(device,display,mapping,located??source,scale,targetState.reveal.get(device.id))};
+  })}),[page,layouts,mapping,located,source,scale,targetState.reveal]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
   const [space, setSpace] = useState(false);
   const [vis, setVis] = useState<ReadonlySet<Domain>>(() => new Set(Object.keys(domains) as Domain[]));
@@ -216,7 +227,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
-    setPageEdit(null);setMenu(null);setPendingDrop(null);
+    setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);
     canvasApi.current?.cancelDrag();
     setSource(null);
     setPlacing(null);
@@ -237,7 +248,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function cancelAction() {
     canvasApi.current?.cancelDrag();
-    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);
+    setPlacing(null); setSource(null); setPicker(false); setChoice(null); setSpace(false);setReconnect(null);
   }
   function chooseMode(next: Mode) {
     if (viewer && next === 'connect') return;
@@ -249,8 +260,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
       const target = event.target as HTMLElement | null;
       if (event.key === 'Escape') {
-        if(menu){setMenu(null);return;}
-        if (source || placing) cancelAction();
+        if(menu){dismissMenu();return;}
+        if (source || placing || reconnect) cancelAction();
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
           setDrawer(null);
@@ -263,27 +274,30 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         event.preventDefault();
         setSpace(true);
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !viewer) {
-        event.preventDefault(); rewind(project.id, !event.shiftKey);
+        event.preventDefault(); cancelAction();rewind(project.id, !event.shiftKey);
       } else if ((event.ctrlKey||event.metaKey)&&!viewer&&!event.altKey) {
         const key=event.key.toLowerCase();
         const device=selection?.kind==='device'?page.devices.find(item=>item.id===selection.id):undefined;
         if(key==='c'&&device&&!window.getSelection()?.toString()){event.preventDefault();copyDevice(device);}
-        if(key==='v'&&copiedDevice){event.preventDefault();pasteDevice();}
+        if(key==='v'&&copiedDevice){event.preventDefault();pasteDevice(event.shiftKey);}
         if(key==='d'&&device){event.preventDefault();duplicateDevice(device.id);}
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         if(event.key==='F2'&&target?.closest('.page-scroll')&&!viewer&&!event.defaultPrevented){
           event.preventDefault();startPageEdit(page);return;
+        }
+        if(event.key==='F2'&&selection?.kind==='device'&&!viewer){
+          event.preventDefault();setInspectorEdit({kind:'rename',id:selection.id});return;
         }
         const key = event.key.toLowerCase();
         if (key === 'v') chooseMode('select');
         if (key === 'c') chooseMode('connect');
         if (key === 'h') chooseMode('pan');
         if (key === 'f') canvasApi.current?.fit();
-        if (event.key === 'Delete' && selection && !viewer && (selection.kind!=='cable'||!selection.ids)) setRemoval(selection);
+        if (event.key === 'Delete' && selection && !viewer) {event.preventDefault();setRemoval(selection);}
       }
     };
     const up = (event: KeyboardEvent) => { if (event.code === 'Space') setSpace(false); };
-    const blur = () => setSpace(false);
+    const blur = () => {setSpace(false);if(reconnect?.kind==='drag'){canvasApi.current?.cancelDrag();setReconnect(null);}};
     window.addEventListener('keydown', keys);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
@@ -298,7 +312,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if(viewer)return;
     cancelAction();setMode('select');
     if(key===workstationDrag){setPendingDrop(center);setBuildWorkstation('new');return;}
-    const equipment=[...manufacturerProfiles,...softwareProfiles,...personal].find(item=>item.id===key);
+    const equipment=[...manufacturerProfiles,...personal].find(item=>item.id===key);
     if(equipment?.kind!=='workstation'&&equipment?.sockets.some(port=>port.modes?.length)){
       setPendingDrop(center);setProfile(equipment);return;
     }
@@ -313,7 +327,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if(viewer)return;
     const codes=project.pages.flatMap(item=>item.devices.map(d=>d.code));
     const device = 'sockets' in template?instantiate(template,center,codes):newDevice(template, center, codes);
-    if(dropped) device.defaultMode=preferences.placement;
+    if(dropped||device.hardware?.kind==='workstation') device.defaultMode=preferences.placement;
     const projected={...device,projection:projectPorts(device,defaultDisplayMode(device),mapping,null,scale)};
     const box = deviceSize(projected);
     const height=canvasApi.current?.visibleHeight()??Infinity;
@@ -332,35 +346,26 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function rawDevice(deviceId:string) { return page.devices.find(item=>item.id===deviceId); }
   function copyDevice(device:Device) {
-    copiedDevice=structuredClone({...device,defaultMode:layouts[device.id]??defaultDisplayMode(device)});
-    notify(device.name+' copied.');
+    try {
+      copiedDevice=nodeClipboard(device,layouts[device.id]??defaultDisplayMode(device),personal);
+      notify(device.name+' copied. '+copiedDevice.policy);
+    } catch(error){tellError(error);}
   }
-  function pasteDevice() {
+  function pasteDevice(withAttributes=false,where?:Point) {
     if(!copiedDevice)return;
-    const center=canvasApi.current?.center()??copiedDevice.at;
-    const box=deviceSize({...copiedDevice,projection:projectPorts(copiedDevice,defaultDisplayMode(copiedDevice),new Map(),null,scale)});
-    addCopy(copiedDevice,{x:center.x-box.width/2,y:center.y-box.height/2});
+    const source=withAttributes?copiedDevice.attributes:copiedDevice.base;
+    const center=where??canvasApi.current?.center()??source.at;
+    const box=deviceSize({...source,projection:projectPorts(source,defaultDisplayMode(source),new Map(),null,scale)});
+    addCopy(source,{x:center.x-box.width/2,y:center.y-box.height/2},copiedDevice.attributes);
   }
   function duplicateDevice(deviceId:string,at?:Point) {
     const original=rawDevice(deviceId);
     if(original) addCopy({...original,defaultMode:layouts[deviceId]??defaultDisplayMode(original)},at??{x:original.at.x+32,y:original.at.y+32});
   }
-  function addCopy(sourceDevice:Device,at:Point) {
+  function addCopy(sourceDevice:Device,at:Point,identity=sourceDevice) {
     if(viewer)return;
-    const all=project.pages.flatMap(candidate=>candidate.devices);
-    const names=new Set(all.map(item=>folded(item.name))),codes=new Set(all.map(item=>folded(item.code)));
-    let index=1, name:string, code:string;
-    do {
-      const suffix=index===1?' Copy':' Copy '+index;
-      name=[...sourceDevice.name].slice(0,120-suffix.length).join('')+suffix;
-      const codeSuffix='-C'+index;
-      code=[...sourceDevice.code].slice(0,32-codeSuffix.length).join('')+codeSuffix;
-      index++;
-    } while(names.has(folded(name))||codes.has(folded(code)));
-    const device=structuredClone(sourceDevice);
-    device.id=id();device.name=name;device.code=code;device.at=at;
-    device.ports=device.ports.map(port=>({...port,id:id()}));
     try {
+      const device=independentCopy(sourceDevice,at,project.pages.flatMap(candidate=>candidate.devices),identity.name,identity.code);
       command({type:'add-device',pageId:page.id,device});
       selectItem({kind:'device',id:device.id});
     } catch(error){tellError(error);}
@@ -369,14 +374,62 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setMenu(null);
     setPageEdit({id:target.id,text:target.title});
   }
-  function openMenu(event:ReactMouse|React.KeyboardEvent,kind:EditorMenu['kind'],itemId?:string) {
+  function openMenu(event:ContextEvent,kind:EditorMenu['kind'],itemId?:string) {
     if(viewer)return;
     event.preventDefault();
     const bounds=event.currentTarget.getBoundingClientRect();
     const x='clientX' in event?event.clientX||bounds.left:bounds.left;
     const y='clientY' in event?event.clientY||bounds.bottom:bounds.bottom;
-    setMenu({kind,id:itemId,x:Math.max(4,Math.min(innerWidth-210,x)),y:Math.max(4,Math.min(innerHeight-152,y))});
-    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.editor-context button:not([disabled])')?.focus());
+    if(kind==='device'&&itemId){setLocated(null);select({kind:'device',id:itemId});}
+    if(kind==='cable'&&itemId&&!cableSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'cable',id:itemId});}
+    setMenu({kind,id:itemId,x,y,focus:event.currentTarget});
+  }
+  function dismissMenu(restore=true){
+    if(restore&&(menu?.focus instanceof HTMLElement||menu?.focus instanceof SVGElement))menu.focus.focus({preventScroll:true});
+    setMenu(null);
+  }
+  function startReconnect(id:string,end:CableEnd,kind:ReconnectIntent['kind']='picker'){
+    const original=page.cables.find(item=>item.id===id);
+    if(viewer||!original)return;
+    if(kind==='picker')cancelAction();
+    setLocated(null);setSource(null);setPlacing(null);setReconnect({id,original,end,pageId:page.id,kind});
+    select({kind:'cable',id});
+  }
+  function proposeSwap(ids:[string,string],end:CableEnd){
+    if(viewer)return false;
+    try {
+      const [first,second]=swappedCables(page,ids,end);
+      if(sameEndpoint(first[end],second[end]))throw new Error('Both cables already use the same port.');
+      setReconnect(null);setSwap({ids,end,pageId:page.id});
+      return true;
+    } catch(error){tellError(error);return false;}
+  }
+  function reconnectTo(target:Endpoint|null){
+    const intent=reconnect;
+    if(!intent||intent.pageId!==page.id||viewer)return;
+    if(!target){setReconnect(null);return;}
+    const cable=page.cables.find(item=>item.id===intent.id);
+    if(cable!==intent.original){setReconnect(null);if(cable)notify('The cable changed while the port picker was open. Try again.','error');return;}
+    const verdict=inspectReconnect(withoutCables(page,[cable.id]),cable,intent.end,target);
+    if(!verdict.ok){
+      if(['capacity','duplicate'].includes(verdict.code)){
+        const other=page.cables.find(item=>item.id!==cable.id&&sameEndpoint(item[intent.end],target));
+        if(other&&proposeSwap([cable.id,other.id],intent.end))return;
+      }
+      if(intent.kind==='drag')setReconnect(null);
+      tellError(new Error(verdict.message));return;
+    }
+    try {
+      command({type:'reconnect',pageId:page.id,cableId:cable.id,end:intent.end,target});
+      setReconnect(null);setLocated(target);select({kind:'cable',id:cable.id});
+    } catch(error){tellError(error);}
+  }
+  function confirmSwap(){
+    if(!swap||swap.pageId!==page.id||viewer)return;
+    try{
+      command({type:'swap-cables',pageId:page.id,ids:swap.ids,end:swap.end});
+      select({kind:'cable',id:swap.ids[1],ids:swap.ids});setLocated(null);setSwap(null);
+    }catch(error){tellError(error);}
   }
   function saveDevicePreset(device:Device) {
     const profile=device.hardware?.profile;
@@ -397,6 +450,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       sockets:canonical.sockets.map(port=>({...port,alias:aliases.get(port.key)??port.alias}))});
     await writeEquipment({profile:ready,expected});
     setPreset(null);setEditPreset(null);notify(ready.name+' saved to Workstation Presets.');
+    return ready;
   }
   function placeAtCenter(template: Template) {
     const center = canvasApi.current?.center() ?? { x: 0, y: 0 };
@@ -463,6 +517,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if (loop || link.choices.length > 1) setChoice(link);
     else completeLink(link, link.choices[0]!);
   }
+  const pickedConnections=cableSelectionIds(selection).filter(id=>page.cables.some(item=>item.id===id));
+  const removalCables=removal?.kind==='device'?page.cables.filter(cable=>cable.from.deviceId===removal.id||cable.to.deviceId===removal.id).length:cableSelectionIds(removal).length;
+  const removeLabel=removal?.kind==='device'?'Remove device':removalCables>1?'Delete '+removalCables+' Connections':'Remove cable';
   const viewKey = project.id + ':' + page.id;
   const visibleSelections = viewer ? 'viewport viewer-workspace' : 'viewport';
   return <>
@@ -549,14 +606,16 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
-          onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice} onNodeMenu={(event,deviceId)=>openMenu(event,'diagram',deviceId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
+          onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
+          targetFeedback={source||reconnect?.kind==='drag'?targetState.feedback:undefined} reconnect={activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined}
+          onReconnectStart={(id,end)=>startReconnect(id,end,'drag')} onReconnectPicker={startReconnect} onReconnectDrop={reconnectTo} onNodeMenu={(event,deviceId)=>openMenu(event,deviceId?'device':'canvas',deviceId)} onCableMenu={viewer?undefined:(event,cableId)=>openMenu(event,'cable',cableId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');
             else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
           }}/>
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
-        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} close={() => setDrawer(null)}
+        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} requested={inspectorEdit} onReconnect={startReconnect} onSwap={proposeSwap} close={() => setDrawer(null)}
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} routeStatus={route?.id===selection?.id?route?.status:undefined} fitConnection={id=>canvasApi.current?.fitConnection(id)}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
@@ -571,14 +630,50 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     {note&&endpointPort(page,note)&&<PortNoteEditor port={endpointPort(page,note)!} viewer={viewer} close={()=>setNote(null)} save={value=>{
       command({type:'annotate-port',pageId:page.id,endpoint:note,field:'notes',value});setNote(null);
     }}/>}
-    {menu&&<><div className="context-dismiss" onPointerDown={()=>setMenu(null)} onContextMenu={event=>{event.preventDefault();setMenu(null);}}/>
-      <div className="editor-context" role="group" aria-label="Context actions" style={{left:menu.x,top:menu.y}}>
-        {menu.kind==='page'?<button className="menu-row" onClick={()=>{const target=project.pages.find(item=>item.id===menu.id);if(target)startPageEdit(target);}}>Rename page <kbd>F2</kbd></button>:<>
-          {menu.id&&<><button className="menu-row" onClick={()=>{const device=rawDevice(menu.id!);if(device)copyDevice(device);setMenu(null);}}>Copy device <kbd>Ctrl+C</kbd></button>
-            <button className="menu-row" onClick={()=>{duplicateDevice(menu.id!);setMenu(null);}}>Duplicate device <kbd>Ctrl+D</kbd></button></>}
-          <button className="menu-row" disabled={!copiedDevice} onClick={()=>{pasteDevice();setMenu(null);}}>Paste device <kbd>Ctrl+V</kbd></button>
-        </>}
-      </div></>}
+    {menu&&<ContextMenu x={menu.x} y={menu.y} close={()=>dismissMenu()}>
+      {menu.kind==='page'&&<button className="menu-row" onClick={()=>{const target=project.pages.find(item=>item.id===menu.id);if(target)startPageEdit(target);}}>Rename page <kbd>F2</kbd></button>}
+      {menu.kind==='canvas'&&<>
+        <button className="menu-row" disabled={!copiedDevice} onClick={()=>{dismissMenu();pasteDevice();}}>Paste Node Only <kbd>Ctrl+V</kbd></button>
+        <button className="menu-row" disabled={!copiedDevice} onClick={()=>{dismissMenu();pasteDevice(true);}}>Paste with Attributes <kbd>Ctrl+Shift+V</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.fit();}}>Fit Diagram</button>
+      </>}
+      {menu.kind==='device'&&page.devices.filter(device=>device.id===menu.id).map(device=><div key={device.id}>
+        <button className="menu-row" onClick={()=>{dismissMenu();setInspectorEdit({kind:'rename',id:device.id});}}>Rename <kbd>F2</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();copyDevice(device);}}>Copy Node <kbd>Ctrl+C</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevice(device.id);}}>Duplicate with Attributes <kbd>Ctrl+D</kbd></button>
+        {device.hardware?.workstation&&<button className="menu-row" onClick={()=>{dismissMenu();saveDevicePreset(device);}}>Save as Preset</button>}
+        <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.focusDevice(device);}}>Locate Device</button>
+        {device.nodeSize&&<button className="menu-row" onClick={()=>{dismissMenu();command({type:'resize',pageId:page.id,deviceId:device.id});}}>Reset Size</button>}
+        <button className="menu-row danger" onClick={()=>{dismissMenu();setRemoval({kind:'device',id:device.id});}}>Delete</button>
+      </div>)}
+      {menu.kind==='cable'&&page.cables.filter(item=>item.id===menu.id).map(cable=>{
+        const ids=pickedConnections.length>1?pickedConnections:[cable.id];
+        const one=ids.length===1;
+        const closeThen=(action:()=>void)=>()=>{dismissMenu();action();};
+        return <div key={cable.id}>
+          {one&&<>
+            <button className="menu-row" onClick={closeThen(()=>showEndpoint(cable.from,cable.id))}>Locate Source</button>
+            <button className="menu-row" onClick={closeThen(()=>showEndpoint(cable.to,cable.id))}>Locate Destination</button>
+            <button className="menu-row" onClick={closeThen(()=>canvasApi.current?.fitConnection(cable.id))}>Fit Connection</button>
+            <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'from'))}>Change Source</button>
+            <button className="menu-row" onClick={closeThen(()=>startReconnect(cable.id,'to'))}>Change Destination</button>
+            <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'label',id:cable.id}))}>Edit Cable Label</button>
+          </>}
+          <button className="menu-row" onClick={closeThen(()=>setInspectorEdit({kind:'color',id:cable.id}))}>Change Color</button>
+          {!one&&<button className="menu-row" onClick={closeThen(()=>command({type:'color-cables',pageId:page.id,cableIds:ids}))}>Reset Colors</button>}
+          {ids.length===2&&(['from','to'] as const).map(end=><button key={end} className="menu-row" onClick={closeThen(()=>proposeSwap([ids[0]!,ids[1]!],end))}>Swap {endLabel(end)}s</button>)}
+          <button className="menu-row danger" onClick={closeThen(()=>setRemoval({kind:'cable',id:cable.id,...(!one?{ids}:{})}))}>{one?'Delete Connection':'Delete Selected Connections'}</button>
+        </div>;
+      })}
+    </ContextMenu>}
+    {activeCable&&reconnect?.kind==='picker'&&<ReconnectPicker page={page} cable={activeCable} end={reconnect.end}
+      close={()=>setReconnect(null)} choose={reconnectTo} swap={withId=>proposeSwap([activeCable.id,withId],reconnect.end)}/>}
+    {swap&&<Modal title={'Swap '+endLabel(swap.end)+'s?'} close={()=>setSwap(null)}>
+      <div className="modal-content"><p>Exchange the {endLabel(swap.end).toLowerCase()} ports of both selected connections.</p>
+        <footer className="modal-actions"><button className="button secondary" onClick={()=>setSwap(null)}>Cancel</button>
+          <button className="button primary" onClick={confirmSwap}>Confirm swap</button></footer>
+      </div>
+    </Modal>}
     {profile&&<HardwareDetail key={profile.id} profile={profile} close={()=>{setProfile(null);setPendingDrop(null);}} place={value=>{setProfile(null);finishDrop(value);}}
       copy={profile.kind==='software'||profile.kind==='workstation'||pendingDrop?undefined:value=>copyToBuilder(value)}/>}
     {builder&&<DeviceBuilder key={builder.initial?.id??'new'} initial={builder.initial} editing={builder.editing} importing={builder.importing} close={()=>setBuilder(null)}
@@ -594,13 +689,17 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       close={()=>{setPendingDrop(null);setBuildWorkstation(null);}} submit={value=>{
         if(buildWorkstation==='new') finishDrop(value); else changeHardware(buildWorkstation,value);
         setBuildWorkstation(null);
-      }} savePreset={value=>{setBuildWorkstation(null);setPendingDrop(null);setPreset({profile:value,intent:'save'});}}/>}
+      }} saveAndAdd={buildWorkstation==='new'?async(value,name)=>{
+        const stored=await persistPreset(value,name,null);
+        setBuildWorkstation(null);finishDrop({...stored,name:value.name});
+      }:undefined} savePreset={value=>{setBuildWorkstation(null);setPendingDrop(null);setPreset({profile:value,intent:'save'});}}/>}
     {preset&&<WorkstationPreset {...preset} close={()=>setPreset(null)}
-      save={(name,copy)=>persistPreset(preset.profile,name,preset.intent==='manage'&&!copy?preset.profile.version:null)}
+      save={async(name,copy)=>{await persistPreset(preset.profile,name,preset.intent==='manage'&&!copy?preset.profile.version:null);}}
       remove={async()=>{await writeEquipment({id:preset.profile.id,expected:preset.profile.version});setPreset(null);notify('Workstation preset deleted.');}}
       edit={()=>{setPresetError('');setEditPreset(preset.profile);setPreset(null);}}/>}
     {editPreset&&<WorkstationBuilder initial={editPreset} editingPreset errorMessage={presetError} close={()=>setEditPreset(null)}
-      submit={value=>{void persistPreset(value,value.name,editPreset.version).catch(error=>setPresetError(error.message));}}/>}
+      savePreset={value=>{setEditPreset(null);setPreset({profile:value,intent:'save'});}}
+      submit={async value=>{await persistPreset(value,value.name,editPreset.version);}}/>}
     {editHardware?.hardware&&<HardwareDetail key={editHardware.id} profile={editHardware.hardware.profile} editing close={()=>setEditHardware(null)} place={value=>{
       changeHardware(editHardware,value);setEditHardware(null);
     }}/>}
@@ -627,13 +726,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         {choice.choices.map(signal => <button className="picker-row" key={signal} onClick={() => completeLink(choice, signal)}>{signals[signal]?.name ?? signal}<ArrowRight size={15}/></button>)}
       </div>
     </Modal>}
-    {removal && <Modal title={'Remove ' + removal.kind + '?'} close={() => setRemoval(null)}>
-      <div className="modal-content"><p>{removal.kind === 'device' ? 'Cables connected to this device will also be removed.' : 'The two ports will be disconnected.'}</p>
+    {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
+      <div className="modal-content"><p>{removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
         <footer className="modal-actions"><button className="button secondary" onClick={() => setRemoval(null)}>Cancel</button>
           <button className="button danger" onClick={() => {
-            try { command({ type: 'remove', pageId: page.id, kind: removal.kind, id: removal.id }); select(null); } catch (error) { tellError(error); }
+            try { command(removal.kind==='device'?{type:'remove',pageId:page.id,kind:'device',id:removal.id}:{type:'remove-cables',pageId:page.id,ids:cableSelectionIds(removal)}); select(null); } catch (error) { tellError(error); }
             setRemoval(null);
-          }}>Remove {removal.kind}</button></footer>
+          }}>{removeLabel}</button></footer>
       </div>
     </Modal>}
   </>;

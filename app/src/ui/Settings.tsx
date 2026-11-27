@@ -5,7 +5,7 @@ import { defaultAppearance, defaultPreferences, densities, fonts, fontSizes, pla
 import { usePlayRoute } from '../store';
 import type { Theme } from '../domain/model';
 
-const sections=['Appearance','Motion & Visual Effects','Canvas & Interaction','Preferences'] as const;
+const sections=['Appearance','Motion & Visual Effects','Canvas & Interaction','Keyboard Shortcuts','Preferences'] as const;
 const themes:Record<Theme,string>={dark:'Midnight Grid',light:'Slate Light',graphite:'Graphite Blue',olive:'Olive Tech',system:'System'};
 
 export function Settings({cableLabels,setCableLabels}:{cableLabels?:boolean;setCableLabels?:(value:boolean)=>void}){
@@ -32,6 +32,15 @@ export function Settings({cableLabels,setCableLabels}:{cableLabels?:boolean;setC
         <label className="field">Default placement mode<select value={preferences.placement} onChange={event=>update({placement:event.target.value as Preferences['placement']})}>{placementModes.map(value=><option key={value} value={value}>{value[0]!.toUpperCase()+value.slice(1)}</option>)}</select></label>
         <label className="motion-toggle">Auto-select newly placed equipment<input type="checkbox" checked={preferences.autoSelect} onChange={event=>update({autoSelect:event.target.checked})}/></label>
       </>}
+      {section==='Keyboard Shortcuts'&&<dl className="shortcut-list">
+        {[
+          ['Ctrl+C','Copy Node'],['Ctrl+V','Paste Node Only'],['Ctrl+Shift+V','Paste with Attributes'],
+          ['Ctrl+D','Duplicate with Attributes'],['Alt+drag','Duplicate at the pointer'],['Delete','Confirm removal'],
+          ['Ctrl+Z','Undo'],['Ctrl+Shift+Z','Redo'],['Escape','Cancel the active action or clear cable selection'],
+          ['F2','Rename focused page tab or selected device'],['Shift+F10','Open context actions'],
+          ['F','Fit Diagram'],['H / hold Space','Pan the canvas'],
+        ].map(([key,label])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{label}</dd></div>)}
+      </dl>}
       {section==='Preferences'&&<>
         <p>Restore appearance, motion and canvas defaults. Saved projects and reusable equipment stay available.</p>
         <button className="button secondary" onClick={()=>{update(defaultPreferences);setTheme('dark');useMotion.getState().update(standardMotion);}}>Reset All Preferences</button>

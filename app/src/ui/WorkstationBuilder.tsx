@@ -7,25 +7,30 @@ import { id, type Role } from '../domain/model';
 import { Modal } from './primitives';
 
 const numberValue=(value:string)=>Math.max(0,Math.min(24,Math.trunc(Number(value)||0)));
-export function WorkstationBuilder({ initial, close, submit, savePreset, editingPreset=false, errorMessage }: { initial?:HardwareProfile; close:()=>void; submit:(profile:HardwareProfile)=>void; savePreset?:(profile:HardwareProfile)=>void; editingPreset?:boolean; errorMessage?:string }) {
+export function WorkstationBuilder({ initial, close, submit, savePreset, saveAndAdd, editingPreset=false, errorMessage }: { initial?:HardwareProfile; close:()=>void; submit:(profile:HardwareProfile)=>void|Promise<void>; savePreset?:(profile:HardwareProfile)=>void; saveAndAdd?:(profile:HardwareProfile,name:string)=>Promise<void>; editingPreset?:boolean; errorMessage?:string }) {
   const [config,set]=(useState<WorkstationConfig>(()=>structuredClone(initial?.workstation??createWorkstation())));
   const [error,setError]=useState('');
+  const [keepPreset,setKeepPreset]=useState(true);
+  const [presetName,setPresetName]=useState<string|null>(null);
+  const [saving,setSaving]=useState(false);
   const preview=useMemo(()=>{
     try { return workstationProfile(config,initial?.id,initial?.version); } catch { return null; }
   },[config,initial]);
   const patch=(detail:Partial<WorkstationConfig>)=>set(old=>({...old,...detail}));
   function complete(event:FormEvent) {
     event.preventDefault();
-    configure(submit);
+    if(saveAndAdd&&keepPreset)void configure(value=>saveAndAdd(value,presetName??config.name));
+    else void configure(submit);
   }
-  function configure(action:(profile:HardwareProfile)=>void) {
+  async function configure(action:(profile:HardwareProfile)=>void|Promise<void>) {
+    setSaving(true);setError('');
     try {
       const current=workstationProfile(config,initial?.id,initial?.version);
       const aliases=new Map(initial?.sockets.map(port=>[port.key,port.alias]));
-      action({...current,presetDefaults:initial?.presetDefaults,sockets:current.sockets.map(port=>({...port,alias:aliases.get(port.key)??port.alias}))});
-    } catch(e) { setError(e instanceof Error?e.message:'The workstation could not be configured.'); }
+      await action({...current,presetDefaults:initial?.presetDefaults,sockets:current.sockets.map(port=>({...port,alias:aliases.get(port.key)??port.alias}))});
+    } catch(e) { setError(e instanceof Error?e.message:'The workstation could not be configured.'); } finally { setSaving(false); }
   }
-  return <Modal title="Workstation Builder" close={close}>
+  return <Modal title="Workstation Builder" close={()=>{if(!saving)close();}}>
     <form className="modal-content builder" onSubmit={complete}>
       <div className="builder-grid">
         <label className="field">Workstation role<select value={config.role} onChange={e=>patch({role:e.target.value,name:e.target.value})}>{workstationRoles.map(role=><option key={role}>{role}</option>)}</select></label>
@@ -80,8 +85,17 @@ export function WorkstationBuilder({ initial, close, submit, savePreset, editing
       </section>
       {preview&&<section className="builder-section"><h3>Generated hardware interface <span>{preview.sockets.length} sockets</span></h3>
         <div className="builder-inventory">{preview.sockets.map(port=><span key={port.key}>{port.label}<small>{port.connector} · {port.role}</small></span>)}</div></section>}
+      {saveAndAdd&&<section className="builder-section">
+        <label className="motion-toggle">Save to Workstation Presets<input type="checkbox" checked={keepPreset} onChange={event=>setKeepPreset(event.target.checked)}/></label>
+        {keepPreset&&<label className="field">Preset name<input maxLength={120} value={presetName??config.name} onChange={event=>setPresetName(event.target.value)}/></label>}
+      </section>}
       {(error||errorMessage)&&<p className="form-error" role="alert">{error||errorMessage}</p>}
-      <footer className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button type="button" className="button secondary" hidden={!savePreset} onClick={()=>savePreset&&configure(savePreset)}>Save as preset</button><button type="submit" className="button primary">{editingPreset?'Save changes':initial?'Review configuration':'Place workstation'}</button></footer>
+      <footer className="modal-actions">
+        <button type="button" className="button secondary" disabled={saving} onClick={close}>Cancel</button>
+        {savePreset&&<button type="button" className="button secondary" disabled={saving} onClick={()=>void configure(savePreset)}>{editingPreset?'Save as New Preset':'Save as preset'}</button>}
+        {saveAndAdd&&keepPreset&&<button type="button" className="button secondary" disabled={saving} onClick={()=>void configure(submit)}>Add to Canvas Only</button>}
+        <button type="submit" className="button primary" disabled={saving}>{saving?'Saving…':editingPreset?'Update Existing Preset':initial?'Review configuration':saveAndAdd&&keepPreset?'Save Preset & Add to Canvas':'Add to Canvas Only'}</button>
+      </footer>
     </form>
   </Modal>;
 }

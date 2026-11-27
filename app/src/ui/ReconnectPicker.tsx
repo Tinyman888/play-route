@@ -1,0 +1,54 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, Shuffle } from 'lucide-react';
+import { endLabel, indexLinks, inspectReconnect, swappedCables, withoutCables, type CableEnd } from '../domain/commands';
+import { folded, sameEndpoint, type Cable, type Endpoint, type Page } from '../domain/model';
+import { portText } from '../domain/hardware';
+import { Modal } from './primitives';
+
+export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;cable:Cable;end:CableEnd;close:()=>void;choose:(target:Endpoint)=>void;swap:(withId:string)=>void}){
+  const [query,setQuery]=useState('');
+  const [limit,setLimit]=useState(160);
+  const candidates=useMemo(()=>{
+    const eligible=withoutCables(page,[cable.id]);
+    const index=indexLinks(eligible);
+    return page.devices.map(device=>({device,ports:device.ports.flatMap(port=>{
+      if(port.informational||port.logical)return [];
+      const target={deviceId:device.id,portId:port.id};
+      const current=sameEndpoint(cable[end],target);
+      const verdict=inspectReconnect(eligible,cable,end,target,index);
+      const occupied=!verdict.ok&&['capacity','duplicate'].includes(verdict.code);
+      const other=occupied?eligible.cables.find(link=>sameEndpoint(link[end],target)):undefined;
+      let swapId:string|undefined;
+      if(other)try {swappedCables(page,[cable.id,other.id],end);swapId=other.id;} catch {}
+      return [{port,target,current,verdict,occupied,swapId,search:folded([device.name,device.code,port.label,port.alias,port.signalLabel,port.connector].filter(Boolean).join(' '))}];
+    })}));
+  },[page,cable,end]);
+  const match=folded(query);
+  const filtered=candidates.map(group=>({...group,ports:group.ports.filter(port=>!match||port.search.includes(match))})).filter(group=>group.ports.length);
+  const total=filtered.reduce((sum,group)=>sum+group.ports.length,0);
+  let remaining=limit;
+  return <Modal title={'Change '+endLabel(end)} close={close}>
+    <div className="modal-content reconnect-picker">
+      <label className="field">Find equipment or port<input autoFocus value={query} onChange={event=>{setQuery(event.target.value);setLimit(160);}} placeholder="Equipment, physical port or Signal Label"/></label>
+      <p className="muted">Choose a replacement port. The original connection stays in place until the change is valid.</p>
+      <div className="reconnect-list">
+        {filtered.map(({device,ports})=>{
+          const visible=ports.slice(0,Math.max(remaining,0));
+          remaining-=visible.length;
+          if(!visible.length)return null;
+          return <section key={device.id} aria-label={device.name}><h3>{device.name} <small>{device.code}</small></h3>
+            {visible.map(({port,target,current,verdict,occupied,swapId})=><div className="reconnect-option" key={port.id}>
+              <button type="button" className="picker-row" disabled={current||!verdict.ok} onClick={()=>choose(target)}>
+                <span><strong>{portText(port)}</strong><small>{port.connector} · {current?'Current port':verdict.ok?'Available':occupied?'Occupied · '+verdict.message:verdict.message}{port.signalLabel?' · '+port.signalLabel:''}</small></span>
+                {verdict.ok&&!current&&<ArrowRight size={15}/>}
+              </button>
+              {swapId&&<button type="button" className="button secondary" aria-label={'Swap with '+port.label} onClick={()=>swap(swapId)}><Shuffle size={14}/> Swap</button>}
+            </div>)}
+          </section>;
+        })}
+        {!total&&<p className="muted">No matching physical ports.</p>}
+        {total>limit&&<button type="button" className="button secondary" onClick={()=>setLimit(limit+160)}>Show more ports</button>}
+      </div>
+    </div>
+  </Modal>;
+}

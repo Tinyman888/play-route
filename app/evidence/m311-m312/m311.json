@@ -1,0 +1,5 @@
+{
+  "baseline": {"unit":51,"browser":42},
+  "m311": {"unit":53,"fullBrowserPassed":45,"resolvedLocatorFailure":1,"focusedRetestPassed":4,"build":"passed","typecheck":"passed"},
+  "notes":"The first full browser run found an ambiguous test locator between the Inspector and the confirmation button. Scoping the locator and rerunning all four new interaction cases passed, including drag from both ends."
+}

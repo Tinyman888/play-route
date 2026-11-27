@@ -1,0 +1,64 @@
+import { expect,it } from 'vitest';
+import { newDevice,catalog } from '../src/domain/catalog';
+import { applyCommand,indexLinks,inspectReconnect,swappedCables,withoutCables } from '../src/domain/commands';
+import { connectionTargets } from '../src/domain/connection-targets';
+import { independentCopy,nodeClipboard } from '../src/domain/equipment-copy';
+import { instantiate } from '../src/domain/hardware';
+import { endpointKey } from '../src/domain/mapping';
+import { newProject,type Device,type Endpoint,type Port,type Project } from '../src/domain/model';
+import { createWorkstation,newCapture,workstationProfile } from '../src/domain/workstation';
+
+function draft(){
+  const start=newProject(),page=start.pages[0]!;
+  const source=newDevice(catalog.find(p=>p.id==='hdmi-source')!,{x:0,y:0},[]);
+  const target=newDevice(catalog.find(p=>p.id==='hdmi-monitor')!,{x:400,y:0},[]);
+  const sdiSource=newDevice(catalog.find(p=>p.id==='camera')!,{x:0,y:300},[]);
+  const sdiTarget=newDevice(catalog.find(p=>p.id==='monitor')!,{x:400,y:300},[]);
+  const spare={...target.ports[0]!,id:'spare',label:'Spare',order:1} satisfies Port;
+  target.ports.push(spare);
+  const end=(device:Device,index=0):Endpoint=>({deviceId:device.id,portId:device.ports[index]!.id});
+  let project:Project={...start,pages:[{...page,devices:[source,target,sdiSource,sdiTarget]}]};
+  project=applyCommand(project,{type:'connect',pageId:page.id,from:end(source),to:end(target),signal:'hdmi'});
+  project=applyCommand(project,{type:'connect',pageId:page.id,from:end(sdiSource),to:end(sdiTarget),signal:'sdi3g'});
+  return {project,page:project.pages[0]!,end,target,sdiTarget};
+}
+it('reconnection and swap build a legal final graph or leave every identity untouched',()=>{
+  const {project,page,end,target,sdiTarget}=draft();
+  const [a,b]=page.cables;
+  const ids:[string,string]=[a!.id,b!.id];
+  expect(()=>swappedCables(page,ids,'to')).toThrow(/cannot connect directly/);
+  expect(()=>applyCommand(project,{type:'swap-cables',pageId:page.id,ids,end:'from'})).toThrow();
+  expect(()=>applyCommand(project,{type:'reconnect',pageId:page.id,cableId:a!.id,end:'to',target:end(sdiTarget)})).toThrow();
+  const next=applyCommand(project,{type:'reconnect',pageId:page.id,cableId:a!.id,end:'to',target:end(target,1)});
+  expect(next.revision).toBe(project.revision+1);
+  expect(next.pages[0]!.cables[0]).toMatchObject({...a,to:end(target,1)});
+  expect(next.pages[0]!.cables[1]).toBe(b);
+  expect(applyCommand(next,{type:'reconnect',pageId:page.id,cableId:a!.id,end:'to',target:end(target,1)})).toBe(next);
+  expect(page.cables[0]).toBe(a);
+  const eligible=withoutCables(page,[a!.id]);
+  expect(inspectReconnect(eligible,a!,'to',end(target,1),indexLinks(eligible)).ok).toBe(true);
+  expect(connectionTargets(page,null,{cable:a!,end:'to'}).feedback.get(endpointKey(end(sdiTarget)))?.status).toBe('incompatible');
+  const removed=applyCommand(project,{type:'remove-cables',pageId:page.id,ids});
+  expect(removed.pages[0]!.cables).toHaveLength(0);
+  expect(removed.pages[0]!.devices).toBe(page.devices);
+});
+it('clipboard recreates role defaults and copies saved attributes without project port annotations',()=>{
+  const config=createWorkstation('Observer PC');
+  config.cards=[newCapture()];
+  const original=instantiate(workstationProfile(config),{x:0,y:0},[]);
+  original.headerColor='#123456';original.nodeSize={width:600};
+  const first=original.ports[0]!;
+  first.alias='Reusable alias';first.signalLabel='Old Signal';first.notes='At this venue';
+  const clipboard=nodeClipboard(original,'full',[]);
+  first.alias='Edited later';
+  const base=independentCopy(clipboard.base,{x:1,y:2},[original]);
+  const clone=independentCopy(clipboard.attributes,{x:3,y:4},[original,base]);
+  expect(base.hardware?.workstation?.cards).toHaveLength(0);
+  expect(base.headerColor).toBeUndefined();
+  expect(clone.hardware?.workstation?.cards).toHaveLength(1);
+  expect(clone.nodeSize?.width).toBe(600);
+  expect(clone.ports[0]).toMatchObject({alias:'Reusable alias'});
+  expect(clone.ports[0]?.signalLabel).toBeUndefined();
+  expect(clone.ports[0]?.notes).toBeUndefined();
+  expect(clone.ports[0]?.id).not.toBe(first.id);
+});
