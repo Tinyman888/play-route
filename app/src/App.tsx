@@ -24,7 +24,7 @@ import { deckGroups, type DeckMode } from './domain/decklink-mode';
 import { QuickPortConfig, type DeckConfigIntent } from './ui/QuickPortConfig';
 import { WorkstationBuilder } from './ui/WorkstationBuilder';
 import { WorkstationPreset } from './ui/WorkstationPreset';
-import { DeviceImpact } from './ui/DeviceImpact';
+import { DeviceImpact, type PortDirectionReview } from './ui/DeviceImpact';
 import { DeviceBuilder } from './ui/DeviceBuilder';
 import { customCopy, readEquipment } from './domain/custom-equipment';
 import { productionDemo } from './domain/production-demo';
@@ -192,7 +192,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [editHardware,setEditHardware]=useState<Device|null>(null);
   const [builder,setBuilder]=useState<{initial?:HardwareProfile; editing?:boolean; importing?:boolean}|null>(null);
   const importEquipment=useRef<HTMLInputElement>(null);
-  const [impact,setImpact]=useState<{before:Device; device:Device;portReview?:{title:string;detail:string}}|null>(null);
+  const [impact,setImpact]=useState<{before:Device; device:Device;portReview?:PortDirectionReview}|null>(null);
   const [deckConfig,setDeckConfig]=useState<DeckConfigIntent|null>(null);
   const [located,setLocated]=useState<Endpoint|null>(null);
   const [note,setNote]=useState<Endpoint|null>(null);
@@ -527,11 +527,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const result=planDeviceChange(page,updated);
     if(result.invalid.length){
       setDeckConfig(null);
-      const record=changed.length===1?changed[0]:undefined;
-      const old=record&&before.ports.find(port=>port.id===record.id);
-      setImpact({before,device:updated,portReview:{title:record?'Change port direction?':'Review port configuration',
-        detail:record?group.model+' · '+old?.label+' · '+old?.role.toUpperCase()+' → '+record.role.toUpperCase():
-          group.model+' · '+changed.length+' directions updated. Review the affected connections.'}});
+      setImpact({before,device:updated,portReview:{card:group.label.includes(group.model.replace(/^DeckLink /,''))?group.label:group.label+' · '+group.model,
+        directions:changed.flatMap(port=>{
+          const original=before.ports.find(candidate=>candidate.id===port.id);
+          return original?[{original,role:port.role}]:[];
+        })}});
     }else{
       command({type:'edit-device',pageId:page.id,device:updated});
       setDeckConfig(null);

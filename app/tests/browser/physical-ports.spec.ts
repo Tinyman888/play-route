@@ -7,11 +7,12 @@ import { deckGroups } from '../../src/domain/decklink-mode';
 
 const b=(page:BrowserPage,name:string)=>page.getByRole('button',{name,exact:true});
 const stage=(page:BrowserPage)=>page.locator('.canvas-stage');
-async function fixture(page:BrowserPage){
+async function fixture(page:BrowserPage,narrow=false){
   const config=createWorkstation('CG Main');
-  config.cards=[{...newCapture(),modes:{'sdi-1':'output'}},newCapture(2)];
+  config.cards=[{...newCapture(),modes:narrow?{'sdi-1':'output','sdi-2':'output','sdi-3':'output','sdi-4':'output'}:{'sdi-1':'output'}},newCapture(2)];
   const dev=instantiate(workstationProfile(config),{x:80,y:60},[]);
   dev.defaultMode='full';
+  if(narrow)dev.nodeSize={width:330};
   const monitor=newDevice(catalog.find(template=>template.id==='monitor')!,{x:735,y:160},[]);
   const project=newProject();
   const card=deckGroups(dev)[0]!,out=card.ports[1]!.port;
@@ -39,6 +40,8 @@ test('inline direction review keeps the connected cable until confirmed and Undo
   await first().press('Enter');
   const review=page.getByRole('dialog',{name:'Change port direction?',exact:true});
   await expect(review).toContainText('CG Main · DeckLink 1 · SDI 01 OUT');
+  await expect(review.locator('.port-impact-directions li')).toHaveCount(1);
+  await expect(review.getByText('Review port differences')).toHaveCount(0);
   await expect(review.getByRole('button',{name:'Disconnect & Change'})).toBeDisabled();
   await review.getByRole('button',{name:'Cancel',exact:true}).click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
@@ -51,6 +54,29 @@ test('inline direction review keeps the connected cable until confirmed and Undo
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(1);
   await b(page,'Redo').click();
   await expect(page.locator('[data-wire-id="physical-line"]')).toHaveCount(0);
+});
+
+test('ports, channel numbers and direction controls fit inside every narrow row at large font size',async({page})=>{
+  const {card}=await fixture(page,true);
+  await b(page,'Settings').click();
+  await page.getByRole('button',{name:'Appearance',exact:true}).click();
+  await page.getByLabel('Font size').selectOption('Large');
+  await b(page,'Close dialog').click();
+  await b(page,'Reset zoom to 100%').click();
+  await expect(stage(page)).toHaveAttribute('data-inline-ports','true');
+  await expect(stage(page)).toHaveAttribute('data-camera','idle');
+  const ids=card.ports.filter(({port})=>port.role==='output').map(({port})=>port.id);
+  for(const id of ids){
+    const row=page.locator('[data-patch-port="'+id+'"]');
+    await expect(row.locator('.patch-direction')).toBeVisible();
+    await expect.poll(()=>row.evaluate(element=>{
+      const bounds=element.getBoundingClientRect();
+      return [...element.querySelectorAll('.patch-port-name,.patch-port-meta,.patch-direction')].every(child=>{
+        const item=child.getBoundingClientRect();
+        return item.top>=bounds.top-1&&item.bottom<=bounds.bottom+1;
+      });
+    })).toBe(true);
+  }
 });
 
 test('a quick paired change applies to one installed card and preserves its physical row IDs',async({page})=>{

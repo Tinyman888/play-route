@@ -11,3 +11,10 @@ The canvas now derives passive requirements from canonical devices and cables. P
 The release regression includes the existing Settings → Keyboard Shortcuts reference. The browser checks the displayed bindings for both paste modes, the context menu, Fit Diagram, clipboard copy, Undo, Redo, duplication and renaming. Earlier browser cases execute the corresponding editor actions.
 
 See [baseline](62_M313_BASELINE.md), [library](63_M313_LIBRARY.md), [catalog](64_M313_DECKLINK_CATALOG.md), [physical ports](65_M313_PHYSICAL_PORTS.md), [connector adaptation](66_M313_CONNECTOR_ADAPTATION.md) and the [owner checklist](68_M313_INTEGRATED_OWNER_UAT.md).
+
+## Direction confirmation and row layout
+
+The local M3.1.3 follow-up gives direction changes a focused confirmation showing edited sockets and affected cables. Field order in a stored port snapshot no longer counts as a hardware change. Confirmation still requires explicit consent before disconnection, and Undo restores the cable and its original direction.
+
+The patch table reserves space for the direction control, software channel and metadata. Narrow columns give the control its own line. The geometry check measures the actual rendered elements inside each row of a 330-pixel-wide workstation with Large typography. The updated interface was also verified on the normal local origin.
+Verification passed with 69 logic tests and 60 Chrome tests against the production build. For persistent Chrome profiles on Windows, use a short temporary test output path to leave room for IndexedDB filenames.

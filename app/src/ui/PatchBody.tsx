@@ -3,9 +3,9 @@ import { useAnimate } from 'motion/react';
 import { FileText, Pencil, Settings2 } from 'lucide-react';
 import { type Device, type Endpoint, type Port, SIGNAL_LABEL_LIMIT } from '../domain/model';
 import { mappingFor, type Mapping } from '../domain/mapping';
-import { patchLayout, physicalText, PATCH_COLUMN_HEADER, type PatchRow } from '../domain/patch-layout';
+import { patchLayout, physicalText, separateDirectionLine, PATCH_COLUMN_HEADER, type PatchRow } from '../domain/patch-layout';
 import { portText } from '../domain/hardware';
-import { deckGroups, type DeckGroup } from '../domain/decklink-mode';
+import { deckGroups, type DeckGroup, type DeckPort } from '../domain/decklink-mode';
 import type { DeckConfigIntent } from './QuickPortConfig';
 
 export type PortAnnotationActions={
@@ -60,25 +60,31 @@ function References({links,onLocate,description}:{links:Mapping[];onLocate?:Body
   </div>;
 }
 
-function PhysicalPort({device,port,onLabel,onNotes,onDirection,deck}:{device:Device;port:Port;deck?:DeckGroup}&PortAnnotationActions) {
+function PhysicalPort({device,port,onLabel,onNotes,onDirection,deck,width}:{device:Device;port:Port;width:number;
+  deck?:{group:DeckGroup;item:DeckPort}}&PortAnnotationActions) {
   const { name, meta, detail } = physicalText(port);
   const end={deviceId:device.id,portId:port.id};
-  const channel=deck?.ports.find(item=>item.port.id===port.id)?.logical;
+  const channel=deck?.item.logical;
+  const paired=deck?.group.mode==='paired';
+  const button=onDirection&&port.modes?.length&&deck?<button type="button" className="patch-direction" disabled={paired}
+    title={paired?'Direction is fixed by the paired profile':'Change operating direction'}
+    aria-label={'Change direction for '+device.code+' · '+port.label}
+    onPointerDown={event=>event.stopPropagation()} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}}
+    onClick={event=>{event.stopPropagation();onDirection(end);}}>{port.role==='input'?'IN':port.role==='output'?'OUT':'I/O'}</button>:null;
+  const separate=!!button&&separateDirectionLine(port,width,device.projection?.scale??1);
+  const inline=!!button&&!separate;
   return <div className="patch-physical">
     <b className="patch-port-name" title={portText(port)}>{name}
       {channel!==undefined&&<small className="patch-connector" title={'Software channel '+channel}> · CH {channel}</small>}
-      {onDirection&&port.modes&&deck&&<button type="button" className="patch-direction" disabled={deck.mode==='paired'}
-        title={deck.mode==='paired'?'Direction is fixed by the paired profile':'Change operating direction'}
-        aria-label={'Change direction for '+device.code+' · '+port.label}
-        onPointerDown={event=>event.stopPropagation()} onContextMenu={event=>{event.preventDefault();event.stopPropagation();}}
-        onClick={event=>{event.stopPropagation();onDirection(end);}}>{port.role==='input'?'IN':port.role==='output'?'OUT':'I/O'}</button>}
     </b>
-    <div className="patch-port-meta">
+    <div className={'patch-port-meta'+(inline?' with-direction':'')}>
       <span className="patch-connector" title={detail}>{meta}</span>
       {!!port.notes&&onNotes&&<button type="button" className="patch-note" onPointerDown={event=>event.stopPropagation()} onClick={()=>onNotes(end)}
         title="View Port Notes" aria-label={'View Port Notes · '+device.code+' · '+port.label}><FileText size={11}/></button>}
       <SignalLabel device={device} port={port} onLabel={onLabel}/>
+      {inline&&button}
     </div>
+    {separate&&<div className="patch-direction-line">{button}</div>}
   </div>;
 }
 
@@ -97,7 +103,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
   const moves=(id:string)=>emphasis&&(located===id||!!motionPorts?.has(id));
   const layout=patchLayout(device);
   if(!layout)return null;
-  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,banks,headHeight}=layout;
+  const {left,right,top,bottom,topHeight,bottomHeight,tableTop,columns,tracks,banks,headHeight,deckRows,width}=layout;
   const grid=(values:number[])=>values.map(value=>value+'px').join(' ');
   const deck=deckGroups(device);
   const occupied=device.projection?.counts.size ?? 0;
@@ -106,7 +112,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
     const rowTracks=side==='left'?tracks.slice(0,2):tracks.slice(-2);
     return <div className={'patch-bank patch-bank-'+side} style={{'--patch-row-tracks':grid(rowTracks)} as React.CSSProperties}>
       {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} data-emphasized={lit(row.port.id)} data-motion-endpoint={moves(row.port.id)} style={{height:row.height,top:row.top}}>
-        <PhysicalPort device={device} port={row.port} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deck.find(group=>group.ports.some(item=>item.port.id===row.port!.id))}/>
+        <PhysicalPort device={device} port={row.port} width={side==='left'?rowTracks[0]!:rowTracks[1]!} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deckRows?.get(row.port.id)}/>
         <References links={mappingFor(mapping,device,row.port)} onLocate={onLocate} description={row.port.logical||row.port.informational?'Reference interface':'Unconnected'}/>
       </div>:<div key={row.group+'-'+row.top} className="patch-group" style={{top:row.top,height:row.height}} title={row.group}>{row.group}
         {onDeckConfig&&(side==='left'||!columns.includes('input'))&&deck.filter(group=>group.label===row.group&&group.ports.some(({port})=>port.modes)).map(group=>
@@ -120,7 +126,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
     if(!ports.length)return null;
     return <div className={'patch-edge patch-edge-'+side} style={{height,gridTemplateColumns:'repeat('+ports.length+',minmax(0,1fr))'}}>
       {ports.map(port=><div className="patch-edge-cell" key={port.id} data-patch-port={port.id} data-emphasized={lit(port.id)} data-motion-endpoint={moves(port.id)} title={port.group}>
-        <PhysicalPort device={device} port={port} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deck.find(group=>group.ports.some(item=>item.port.id===port.id))}/>
+        <PhysicalPort device={device} port={port} width={width/ports.length} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deckRows?.get(port.id)}/>
         {!!mappingFor(mapping,device,port).length&&<References links={mappingFor(mapping,device,port)} onLocate={onLocate} description="Unconnected"/>}
       </div>)}
     </div>;

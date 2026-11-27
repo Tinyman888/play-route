@@ -24,6 +24,17 @@ it('uses verified channel order and leaves physical positions unchanged during d
   expect(rows.anchors.get(b.ports[2]!.port.id)?.x).toBe(rows.width);
 });
 
+it('counts a real direction change once even if stored port fields deserialize in a different order',()=>{
+  const config=createWorkstation(),card=newCapture();
+  config.cards=[card,{...newCapture(2),profileId:'decklink-mini-monitor-4k'}];
+  const initial=instantiate(workstationProfile(config),{x:10,y:10},[]);
+  const page=newProject().pages[0]!;
+  page.devices.push({...initial,ports:initial.ports.map(port=>
+    Object.fromEntries(Object.entries(port).reverse()) as typeof port)});
+  const updated=configureDeckDevice(page.devices[0]!,card.id,'independent',{'sdi-1':'output'});
+  expect(planDeviceChange(page,updated).changed.map(port=>port.label)).toEqual(['DeckLink 1 · SDI 01 IN']);
+});
+
 it('requires explicit disconnect and retains other ports and metadata after a verified paired change',()=>{
   const config=createWorkstation(),card={...newCapture(),modes:{'sdi-1':'output' as const,'sdi-2':'output' as const}};
   config.cards=[card];

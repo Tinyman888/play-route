@@ -153,6 +153,13 @@ export function nextRevision(project: Project, content: Project): Project {
   return { ...content, schemaVersion:4, revision: project.revision + 1, updatedAt: new Date().toISOString() };
 }
 
+function portSnapshot(port:Device['ports'][number]){
+  return JSON.stringify({...port,informational:port.informational||undefined,logical:port.logical||undefined},(_key,value:unknown)=>
+    value&&typeof value==='object'&&!Array.isArray(value)
+      ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,(value as Record<string,unknown>)[key]]))
+      :value);
+}
+
 export function planDeviceChange(page:Page,device:Device,remap:Record<string,string>={}) {
   const old=page.devices.find(entry=>entry.id===device.id);
   if(!old) throw new Error('This device is no longer available.');
@@ -170,7 +177,10 @@ export function planDeviceChange(page:Page,device:Device,remap:Record<string,str
   const before=new Set(old.ports.map(port=>port.id));
   const removed=old.ports.filter(port=>!newer.has(port.id));
   const added=device.ports.filter(port=>!before.has(port.id));
-  const changed=old.ports.filter(port=>newer.has(port.id)&&JSON.stringify(port)!==JSON.stringify(newer.get(port.id)));
+  const changed=old.ports.filter(port=>{
+    const next=newer.get(port.id);
+    return next&&next!==port&&portSnapshot(port)!==portSnapshot(next);
+  });
   const byId=new Map(valid.cables.map(cable=>[cable.id,cable]));
   return {page:{...valid,cables:page.cables.flatMap(cable=>byId.has(cable.id)?[byId.get(cable.id)!]:[])}, invalid, added, removed, changed};
 }

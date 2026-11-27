@@ -478,6 +478,20 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .builder-inventory>span { padding:6px; background:var(--card-head); font-size:11px; overflow-wrap:anywhere; }
 .builder-inventory small { display:block; color:var(--soft); margin-top:4px; }
 .impact-warnings { border:1px solid var(--rule-strong); border-radius:6px; padding:10px; color:var(--text); }
+.port-impact { display:grid; gap:12px; font-size:13px; }
+.port-impact-summary { display:grid; gap:3px; }
+.port-impact-summary > strong { font-size:14px; }
+.port-impact-summary > span { font-size:12px; color:var(--soft); }
+.port-impact-directions,.port-impact-cables { list-style:none; margin:0; padding:0; }
+.port-impact-directions { display:grid; gap:4px; margin-top:5px; }
+.port-impact-directions li { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.port-impact-role { color:var(--accent-text); font-size:11px; font-weight:650; white-space:nowrap; text-transform:uppercase; }
+.port-impact-cables { display:grid; gap:8px; margin-bottom:9px; }
+.port-impact-cables li { display:grid; gap:2px; line-height:1.4; overflow-wrap:anywhere; }
+.port-impact-cables li + li { padding-top:8px; border-top:1px solid var(--rule); }
+.port-impact-cables li > :last-child { color:var(--soft); }
+.port-impact .impact-warnings label { display:flex; align-items:center; gap:7px; padding-top:8px; border-top:1px solid var(--rule); }
+.port-impact .modal-actions { margin-top:0; flex-wrap:wrap; }
 .inspect-device-actions { display:flex; flex-wrap:wrap; gap:5px; padding:0 12px 9px; }
 .inspect-device-actions .button { padding:4px 6px; min-height:30px; font-size:10px; }
 .inspect-source { padding:0 12px 9px; font-size:11px; }
@@ -821,7 +835,13 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .wire-media { --signal:#db982d; }
 .conversion-placement-ghost { position:absolute; pointer-events:none; border:2px dashed var(--accent); border-radius:8px; background:var(--panel); opacity:.65; display:grid; place-items:center; text-align:center; padding:10px; }
 .conversion-placement-ghost[data-clear="false"] { border-color:var(--danger); }
-.patch-direction { display:inline-flex; border:1px solid var(--rule); border-radius:4px; font-size:9px; color:var(--accent-text); padding:1px 4px; margin-inline-start:4px; vertical-align:middle; }
+.patch-port-meta.with-direction { grid-template-columns:minmax(0,1fr) auto auto 28px; }
+.patch-port-meta.with-direction .patch-direction { grid-area:1/4; }
+.patch-direction-line { height:15px; display:flex; }
+.patch-bank-right .patch-direction-line { justify-content:flex-end; }
+.patch-direction { display:inline-grid; place-items:center; width:28px; height:15px; padding:0; border:1px solid var(--rule); border-radius:4px; font:700 9px/1 var(--sans); color:var(--accent-text); }
+.canvas-stage[data-inline-ports=false] .patch-port-meta.with-direction { grid-template-columns:minmax(0,1fr) auto auto; }
+.canvas-stage[data-inline-ports=false] .patch-direction-line { display:none; }
 .patch-direction:disabled { color:var(--muted); }
 .canvas-stage[data-inline-ports=false] :is(.patch-direction,.patch-quick-config) { display:none; }
 .patch-quick-config { pointer-events:auto; display:inline-flex; margin-inline-start:4px; vertical-align:middle; color:var(--accent-text); }
