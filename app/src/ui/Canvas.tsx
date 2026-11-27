@@ -29,7 +29,7 @@ type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: 
   { kind: 'pinch'; anchor: Point; distance: number; base: View };
 type Props = PortAnnotationActions&{
   placementGhost?:Size&{valid:(point:Point)=>boolean};
-  page: Page; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
+  page: Page; laneSpacing?:number; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
   mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; adaptations?:ReadonlyMap<string,string>; onCableLabels?:(value:boolean)=>void;
   shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
@@ -140,7 +140,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 });
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
-  page, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains, placementGhost,
+  page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, placing, shownDomains, placementGhost,
   onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
@@ -214,7 +214,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   },[page.devices,draftDeviceId,moving,resizing]);
   const devices = useMemo(()=>draftNode ? page.devices.map(device=>device.id===draftNode.id ? draftNode : device) : page.devices,[page.devices,draftNode]);
   const previousRoutes=useRef<RouteScene>(undefined);
-  const routeScene=useMemo(()=>getRouteScene(page.devices,page.cables,previousRoutes.current),[page.devices,page.cables]);
+  const routeScene=useMemo(()=>getRouteScene(page.devices,page.cables,previousRoutes.current,laneSpacing),[page.devices,page.cables,laneSpacing]);
   useLayoutEffect(()=>{previousRoutes.current=routeScene;},[routeScene]);
   const baseWires=routeScene.wires;
   const byId=useMemo(()=>new Map(page.devices.map(device=>[device.id,device])),[page.devices]);

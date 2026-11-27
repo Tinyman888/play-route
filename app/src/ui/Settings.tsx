@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { laneSpacings, type LaneSpacing } from '../domain/lane-routing';
 import { motion } from 'motion/react';
 import { MotionControls, standardMotion, useMotion, useMotionContext } from '../motion';
 import { defaultAppearance, defaultPreferences, densities, fonts, fontSizes, placementModes, usePreferences, type Preferences } from '../preferences';
 import { usePlayRoute } from '../store';
 import type { Theme } from '../domain/model';
 
-const sections=['Appearance','Motion & Visual Effects','Canvas & Interaction','Keyboard Shortcuts','Preferences'] as const;
+const sections=['Appearance','Motion & Visual Effects','Canvas & Interaction','Routing','Keyboard Shortcuts','Preferences'] as const;
 const themes:Record<Theme,string>={dark:'Midnight Grid',light:'Slate Light',graphite:'Graphite Blue',olive:'Olive Tech',system:'System'};
 
 export function Settings({cableLabels,setCableLabels}:{cableLabels?:boolean;setCableLabels?:(value:boolean)=>void}){
@@ -33,6 +34,10 @@ export function Settings({cableLabels,setCableLabels}:{cableLabels?:boolean;setC
         <label className="field">Default placement mode<select value={preferences.placement} onChange={event=>update({placement:event.target.value as Preferences['placement']})}>{placementModes.map(value=><option key={value} value={value}>{value[0]!.toUpperCase()+value.slice(1)}</option>)}</select></label>
         <label className="motion-toggle">Auto-select newly placed equipment<input type="checkbox" checked={preferences.autoSelect} onChange={event=>update({autoSelect:event.target.checked})}/></label>
       </>}
+      {section==='Routing'&&<label className="field">Lane spacing<select value={preferences.laneSpacing}
+        onChange={event=>update({laneSpacing:event.target.value as LaneSpacing})}>
+        {Object.keys(laneSpacings).map(label=><option key={label}>{label}</option>)}
+      </select></label>}
       {section==='Keyboard Shortcuts'&&<dl className="shortcut-list">
         {[
           ['Ctrl+C','Copy Node'],['Ctrl+V','Paste Node Only'],['Ctrl+Shift+V','Paste with Attributes'],

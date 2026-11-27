@@ -262,7 +262,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
         <Link2 size={16}/><div>
           {routeStatus?.state==='routed'?<><strong>Routed</strong><p>Clear of equipment in this diagram.</p></>:
            routeStatus?.state==='provisional'?<><strong>Preview route</strong><p>Routing updates when you finish moving or resizing.</p></>:
-           routeStatus?.state==='blocked'?<><strong>Route blocked</strong><p>{routeStatus.reason==='port-blocked'
+           routeStatus?.state==='blocked'?<><strong>Route blocked</strong><p>{routeStatus.reason==='lane-conflict'?'No separate cable lane was found. Try more room between devices or a closer lane spacing.':routeStatus.reason==='port-blocked'
              ?('Port clearance is blocked by '+(page.devices.find(device=>device.id===routeStatus.blocker)?.name??'nearby equipment')+'.')
              :'No clear path was found within the routing area.'} Move nearby equipment to retry.</p></>:
            <strong>Checking route</strong>}

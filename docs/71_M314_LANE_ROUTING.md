@@ -1,0 +1,11 @@
+# M3.1.4 · Professional orthogonal routing
+
+The router retains the production obstacle search, device bounds, physical terminal stubs, and renderer. A scene builds an in-memory reservation index, bucketed on the fixed coordinate of horizontal and vertical segments. Overlapping parallel intervals require 6 (Compact), 10 (Balanced), or 16 (Spacious) world units of separation. Proper perpendicular crossings remain permissible. Only a common 12-unit escape at the same physical endpoint may be shared.
+
+Short reservations protect the ends of active terminals so a through-route does not occupy the bend space needed by the next connector. The original fast channel search is followed by bounded alternate lanes and a bounded visibility-track search when necessary. The search retains node obstacle clearance and exact port anchors. Existing valid cached routes are reserved first after a local edit. Newly affected cables search around those routes instead of changing unrelated ones. A full recompute starts in saved cable order. An edited session may keep a valid route that differs from its freshly computed route because reservations favor stability during edits.
+
+When separated geometry cannot be found, the existing dashed path and Inspector report a blocked route. The graph and cable metadata remain intact. Very closely packed Compact proxy anchors can require expanding the port rows. The router tries alternate paths around occupied tracks and favors keeping already valid routes. It does not promise a globally optimal crossing count.
+
+An independent two-pair fixture reproduced **200 units of shared centerline before, zero after**. Both endpoints and all four device positions were identical. A dense eight-cable corridor around a rack obstacle passes the configured minimum separation. Adding the eighth cable computes only that cable. Other targeted tests check a permitted crossing, the common terminal exception, an impossible exit, recovery after expanding rows, and deterministic fresh routing. Actual Chrome screenshots and SVG geometry checks use the same imported fixture on both builds.
+
+The Stage A gate reran TypeScript, 73 logic tests and 15 targeted Chrome tests covering routing, editing, appearance and conversion. The integrated performance comparison is part of final verification.

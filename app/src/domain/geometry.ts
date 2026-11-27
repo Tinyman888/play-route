@@ -1,6 +1,7 @@
 import { type Cable, type Device, type Point, type Port, type Side, type Size, type View, WORLD_LIMIT } from './model';
+import { LaneReservations, laneSpacings } from './lane-routing';
 import { patchLayout } from './patch-layout';
-import { crossesBox, pathCrossesBox, routeBox, routeOrthogonal, type RouteBox, type RouteStatus } from './router';
+import { crossesBox, pathCrossesBox, routeBox, routeClearance, routeOrthogonal, type RouteBox, type RouteStatus } from './router';
 
 export const deviceWidth = 172;
 export const rowHeight = 23;
@@ -65,9 +66,9 @@ export function previewPath(from: Point, to: Point, out: Side, incoming: Side, o
   return [from, a, ...bends, b, to];
 }
 type CachedWire={signature:string;wire:Wire};
-export type RouteScene={boxes:Map<string,RouteBox>;byCable:Map<string,CachedWire>;wires:Wire[];elapsed:number;computed:number};
+export type RouteScene={boxes:Map<string,RouteBox>;byCable:Map<string,CachedWire>;wires:Wire[];elapsed:number;computed:number;spacing:number};
 
-export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteScene):RouteScene {
+export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteScene,spacing:number=laneSpacings.Balanced):RouteScene {
   const started=performance.now();
   const byId=new Map(devices.map(device=>[device.id,device]));
   const boxes=new Map(devices.map(device=>[device.id,routeBox(device.id,device.at,deviceSize(device))]));
@@ -76,6 +77,7 @@ export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteSce
     const old=previous?.boxes.get(box.id);
     return !old||old.left!==box.left||old.right!==box.right||old.top!==box.top||old.bottom!==box.bottom;
   });
+  if(previous?.spacing!==spacing)previous=undefined;
   const sceneChanged=changed.length>0||!!previous&&[...previous.boxes.keys()].some(id=>!boxes.has(id));
   const lanes=new Map<string, {id:string;order:number;target:number}[]>();
   const endpointPairs=cables.flatMap(cable=>{
@@ -87,39 +89,55 @@ export function getRouteScene(devices:Device[],cables:Cable[],previous?:RouteSce
     neighbors.push({id:cable.id,order:a.order,target:b.order});lanes.set(key,neighbors);
     return [{cable,from,to,a,b,key}];
   });
-  const positions=new Map<string, {index:number;count:number}>();
+  const positions=new Map<string,number>();
   for(const group of lanes.values()){
     group.sort((a,b)=>a.order-b.order||a.target-b.target||a.id.localeCompare(b.id));
-    group.forEach(({id},index)=>positions.set(id,{index,count:group.length}));
+    group.forEach(({id},index)=>positions.set(id,index));
   }
   let computed=0;
   const byCable=new Map<string,CachedWire>();
-  const wires=endpointPairs.map(({cable,from,to,a,b,key})=>{
+  const reservations=new LaneReservations(spacing);
+  const requests=endpointPairs.map(pair=>{
+    const {cable,from,to,a,b,key}=pair;
     const origin=portAnchor(from,a),destination=portAnchor(to,b);
-    const {index,count}=positions.get(cable.id)!;
-    const spread=(index-(count-1)/2)*8;
-    const signature=JSON.stringify([key,origin.x,origin.y,destination.x,destination.y,index,count]);
+    const index=positions.get(cable.id)!;
+    const spread=Math.min(index,12)*spacing;
+    const signature=JSON.stringify([key,a.id,b.id,origin.x,origin.y,destination.x,destination.y]);
+    const ends={from:JSON.stringify([from.id,a.id]),to:JSON.stringify([to.id,b.id])};
+    return {...pair,origin,destination,index,spread,signature,ends};
+  });
+  const terminals=new Set<string>();
+  for(const {origin,destination,a,b,ends} of requests){
+    if(!terminals.has(ends.from)){reservations.protect(origin,a.side,routeClearance,ends.from);terminals.add(ends.from);}
+    if(!terminals.has(ends.to)){reservations.protect(destination,b.side,routeClearance,ends.to);terminals.add(ends.to);}
+  }
+  const inputsChanged=sceneChanged||previous?.byCable.size!==requests.length||
+    requests.some(({cable,signature})=>previous.byCable.get(cable.id)?.signature!==signature);
+  for(const {cable,from,to,signature,ends} of requests){
     const old=previous?.byCable.get(cable.id);
     if(old?.signature===signature){
       const points=old.wire.points;
       const invalid=old.wire.route?.state==='routed'?changed.some(box=>points.some((point,i)=>{
         if(!i||i===1&&box.id===from.id||i===points.length-1&&box.id===to.id)return false;
         return crossesBox(points[i-1]!,point,box);
-      })):sceneChanged;
+      })):inputsChanged;
       if(!invalid){
         const wire=old.wire.cable===cable?old.wire:{...old.wire,cable};
         byCable.set(cable.id,{signature,wire});
-        return wire;
+        if(wire.route?.state==='routed')reservations.reserve(points,ends);
       }
     }
+  }
+  for(const {cable,from,to,a,b,origin,destination,index,spread,signature,ends} of requests){
+    if(byCable.has(cable.id))continue;
     computed++;
-    const result=routeOrthogonal({id:from.id,point:origin,side:a.side},{id:to.id,point:destination,side:b.side},obstacles,index,spread);
+    const result=routeOrthogonal({id:from.id,point:origin,side:a.side},{id:to.id,point:destination,side:b.side},obstacles,index,spread,reservations,ends);
     const points=result.points??previewPath(origin,destination,a.side,b.side,Math.max(-26,Math.min(26,spread)));
-    const wire={cable,points,route:result.status};
-    byCable.set(cable.id,{signature,wire});
-    return wire;
-  });
-  return {boxes,byCable,wires,elapsed:performance.now()-started,computed};
+    if(result.points)reservations.reserve(points,ends);
+    byCable.set(cable.id,{signature,wire:{cable,points,route:result.status}});
+  }
+  const wires=requests.map(({cable})=>byCable.get(cable.id)!.wire);
+  return {boxes,byCable,wires,elapsed:performance.now()-started,computed,spacing};
 }
 
 export function getWires(devices:Device[],cables:Cable[]):Wire[] {

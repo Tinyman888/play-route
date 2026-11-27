@@ -1,8 +1,9 @@
+import type { EscapeEnds, LaneReservations } from './lane-routing';
 import type { Point, Side, Size } from './model';
 
 export type RouteBox={id:string;left:number;right:number;top:number;bottom:number};
 export type Terminal={id:string;point:Point;side:Side};
-export type RouteStatus={state:'routed'|'blocked'|'provisional';reason?:'port-blocked'|'no-clear-route'|'dragging';blocker?:string};
+export type RouteStatus={state:'routed'|'blocked'|'provisional';reason?:'port-blocked'|'no-clear-route'|'lane-conflict'|'dragging';blocker?:string};
 export const routeClearance=12;
 export const cornerRadius=6;
 const normals:Record<Side,Point>={right:{x:1,y:0},bottom:{x:0,y:1},left:{x:-1,y:0},top:{x:0,y:-1}};
@@ -44,14 +45,15 @@ function simplify(points:Point[]){
   return result;
 }
 
-function validCandidate(points:Point[],fromHeading:number,toHeading:number,boxes:RouteBox[]){
+type AllowsLane=(a:Point,b:Point)=>boolean;
+function validCandidate(points:Point[],fromHeading:number,toHeading:number,boxes:RouteBox[],lane?:AllowsLane){
   return points.every((end,i)=>{
     if(!i)return true;
     const start=points[i-1]!,heading=direction(start,end);
     if(i===1&&heading===(fromHeading+2)%4)return false;
     if(i===points.length-1&&heading===toHeading)return false;
     if(i>1&&heading===(direction(points[i-2]!,start)+2)%4)return false;
-    return clear(start,end,boxes);
+    return (!lane||lane(start,end))&&clear(start,end,boxes);
   });
 }
 
@@ -101,9 +103,9 @@ class Frontier{
   }
 }
 
-function throughTracks(a:Point,b:Point,startDirection:number,endDirection:number,boxes:RouteBox[],window:RouteBox){
-  const xs=coordinates([a.x,b.x,window.left,window.right,...boxes.flatMap(box=>[box.left,box.right]).filter(x=>between(x,window.left,window.right))]);
-  const ys=coordinates([a.y,b.y,window.top,window.bottom,...boxes.flatMap(box=>[box.top,box.bottom]).filter(y=>between(y,window.top,window.bottom))]);
+function throughTracks(a:Point,b:Point,startDirection:number,endDirection:number,boxes:RouteBox[],window:RouteBox,lane?:AllowsLane,tracks?:ReturnType<LaneReservations['tracks']>){
+  const xs=coordinates([a.x,b.x,window.left,window.right,...(tracks?.x??[]),...boxes.flatMap(box=>[box.left,box.right]).filter(x=>between(x,window.left,window.right))]);
+  const ys=coordinates([a.y,b.y,window.top,window.bottom,...(tracks?.y??[]),...boxes.flatMap(box=>[box.top,box.bottom]).filter(y=>between(y,window.top,window.bottom))]);
   const nx=xs.length, total=nx*ys.length;
   if(total>18_000)return;
   const first=(ys.indexOf(a.y)*nx+xs.indexOf(a.x))*4+startDirection;
@@ -133,7 +135,7 @@ function throughTracks(a:Point,b:Point,startDirection:number,endDirection:number
       const nextCell=y*nx+x;
       if(nextCell===goal&&next===endDirection)continue;
       const target=point(nextCell);
-      if(!clear(at,target,boxes))continue;
+      if(lane&&!lane(at,target)||!clear(at,target,boxes))continue;
       const nextId=nextCell*4+next;
       const price=cost+distance(at,target)+(next===heading?0:18)+(nextCell===goal&&next!==(endDirection+2)%4?18:0);
       if(price>=best[nextId]!)continue;
@@ -148,12 +150,20 @@ const boxesMeet=(a:RouteBox,b:RouteBox)=>a.left<=b.right&&a.right>=b.left&&a.top
 const channelX=(a:Point,b:Point,x:number)=>[a,{x,y:a.y},{x,y:b.y},b];
 const channelY=(a:Point,b:Point,y:number)=>[a,{x:a.x,y},{x:b.x,y},b];
 
-export function routeOrthogonal(from:Terminal,to:Terminal,obstacles:RouteBox[],rank=0,spread=0):{points?:Point[];status:RouteStatus}{
+export function routeOrthogonal(from:Terminal,to:Terminal,obstacles:RouteBox[],rank=0,spread=0,reservations?:LaneReservations,ends?:EscapeEnds):{points?:Point[];status:RouteStatus}{
   const a=stub(from),b=stub(to);
   const fromDirection=headings.indexOf(from.side),toDirection=headings.indexOf(to.side);
   const blocker=obstacles.find(box=>(box.id!==from.id&&crossesBox(from.point,a,box))||(box.id!==to.id&&crossesBox(b,to.point,box)));
   if(blocker)return {status:{state:'blocked',reason:'port-blocked',blocker:blocker.id}};
-  if((a.x===b.x||a.y===b.y)&&validCandidate(simplify([a,b]),fromDirection,toDirection,obstacles)){
+  if(reservations&&(!reservations.allows(from.point,a,ends?.from)||!reservations.allows(b,to.point,ends?.to)))
+    return {status:{state:'blocked',reason:'lane-conflict'}};
+  let occupied=false;
+  const available=reservations?((start:Point,end:Point)=>{
+    const valid=reservations.allows(start,end,undefined,ends);
+    occupied ||= !valid;
+    return valid;
+  }):undefined;
+  if((a.x===b.x||a.y===b.y)&&validCandidate(simplify([a,b]),fromDirection,toDirection,obstacles,available)){
     return {points:same(a,b)?[from.point,a,to.point]:[from.point,a,b,to.point],status:{state:'routed'}};
   }
   const terminalBoxes=obstacles.filter(box=>box.id===from.id||box.id===to.id);
@@ -177,11 +187,27 @@ export function routeOrthogonal(from:Terminal,to:Terminal,obstacles:RouteBox[],r
     candidates.push(...(fromDirection%2?[left,right].map(x=>[a,...channelX(extA,extB,x),b]):[top,bottom].map(y=>[a,...channelY(extA,extB,y),b])));
   }
   let best:Point[]|undefined,bestScore=Infinity;
-  for(const candidate of candidates){
-    const points=simplify(candidate);
-    if(!validCandidate(points,fromDirection,toDirection,obstacles))continue;
-    const score=routeScore(points,fromDirection,(toDirection+2)%4);
-    if(score<bestScore){best=points;bestScore=score;}
+  function consider(options:Point[][]){
+    for(const candidate of options){
+      const points=simplify(candidate);
+      if(!validCandidate(points,fromDirection,toDirection,obstacles,available))continue;
+      const score=routeScore(points,fromDirection,(toDirection+2)%4);
+      if(score<bestScore){best=points;bestScore=score;}
+    }
+  }
+  consider(candidates);
+  if(!best&&reservations&&occupied){
+    const step=reservations.spacing;
+    const offsets=[-1,1,-2,2,-3,3,-4,4,-6,6];
+    consider(offsets.flatMap(offset=>[
+      channelX(a,b,middleX+offset*step),channelY(a,b,middleY+offset*step),
+      channelX(a,b,offset<0?left+offset*step:right+offset*step),
+      channelY(a,b,offset<0?top+offset*step:bottom+offset*step),
+    ]));
+    if(!best){
+      const around=reservations.tracks(routeBounds(a,b,'nearby lanes',96));
+      consider([...around.x.map(x=>channelX(a,b,x)),...around.y.map(y=>channelY(a,b,y))]);
+    }
   }
   if(!best){
     const corners=[a,b,...terminalBoxes.flatMap(box=>[{x:box.left,y:box.top},{x:box.right,y:box.bottom}])];
@@ -190,12 +216,12 @@ export function routeOrthogonal(from:Terminal,to:Terminal,obstacles:RouteBox[],r
     for(const margin of [96,240,600]){
       const window=routeBounds(start,end,'search',margin);
       const local=obstacles.filter(box=>boxesMeet(window,box));
-      best=throughTracks(a,b,fromDirection,toDirection,local,window);
-      if(best&&validCandidate(best,fromDirection,toDirection,obstacles))break;
+      best=throughTracks(a,b,fromDirection,toDirection,local,window,available,occupied?reservations?.tracks(window):undefined);
+      if(best&&validCandidate(best,fromDirection,toDirection,obstacles,available))break;
       best=undefined;
     }
   }
-  if(!best)return {status:{state:'blocked',reason:'no-clear-route'}};
+  if(!best)return {status:{state:'blocked',reason:occupied?'lane-conflict':'no-clear-route'}};
   // Keep terminal stubs explicit so cache revalidation can exempt only their device.
   return {points:[from.point,...best,to.point],status:{state:'routed'}};
 }

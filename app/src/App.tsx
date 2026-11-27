@@ -5,6 +5,7 @@ import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceSize } from './domain/geometry';
+import { laneSpacings } from './domain/lane-routing';
 import { connectionTargets } from './domain/connection-targets';
 import { assessConversion, assessFiber, canPlanFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
 import { configureOptical } from './domain/converter-profiles';
@@ -701,7 +702,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             </Popover></div>
           </div>
         </div>
-        <Canvas key={viewKey} ref={canvasApi} page={visuals} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
+        <Canvas key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
