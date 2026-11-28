@@ -1,6 +1,6 @@
 {
   "milestone": "Advanced Multi-Node Editing Stage B",
-  "status": "pending_owner_review",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS",
   "latestVerifiedCommit": "98669c4d6f85accd8a854e23c5abf3cb9dfdd514",
   "checkpointTag": "advanced-multi-node-stage-b-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 156,
-      "total": 156
+      "passed": 172,
+      "total": 172
     },
     "additionalFeedback": null,
     "stageA": {
@@ -97,7 +97,13 @@
       "additionalFeedback": null
     },
     "stageB": {
-      "status": "pending"
+      "status": "passed",
+      "passed": 16,
+      "total": 16,
+      "alignment": "6/6",
+      "distribution": "4/4",
+      "uxAndGraphIntegrity": "6/6",
+      "additionalFeedback": null
     }
   },
   "testResults": {
@@ -366,15 +372,11 @@
     "repository": "Tinyman888/play-route",
     "visibility": "private",
     "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/advanced-multi-node-stage-a",
-    "stableTag": "advanced-multi-node-stage-a-stable",
-    "checkpointReference": "refs/tags/advanced-multi-node-stage-a-stable^{}",
-    "status": "verified",
-    "milestone": "Stage A.1 Marquee Transparency",
-    "mainCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
-    "featureCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34"
+    "featureRef": "refs/heads/feat/advanced-multi-node-stage-b",
+    "stableTag": "advanced-multi-node-stage-b-stable",
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-b-stable^{}"
   },
-  "nextTask": "Focused Stage B owner UAT. Await owner approval before Stage C.",
+  "nextTask": "Stage C from the synchronized Stage B stable checkpoint.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/87_STAGE_B_ALIGNMENT_DISTRIBUTION.md",
@@ -439,7 +441,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-multi-node-stage-a-stable",
+  "stableTag": "advanced-multi-node-stage-b-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
@@ -470,5 +472,17 @@
       "typecheck": "passed",
       "productionBuild": "passed"
     }
+  },
+  "stageAGithubSynchronization": {
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainRef": "refs/heads/main",
+    "featureRef": "refs/heads/feat/advanced-multi-node-stage-a",
+    "stableTag": "advanced-multi-node-stage-a-stable",
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-a-stable^{}",
+    "status": "verified",
+    "milestone": "Stage A.1 Marquee Transparency",
+    "mainCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
+    "featureCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34"
   }
 }
