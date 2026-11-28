@@ -238,7 +238,7 @@ export function decodeProject(input: unknown): Project {
   const raw = object(envelope.project ?? envelope);
   if (![1,2,3,4].includes(raw.schemaVersion as number)) throw new Error('Unsupported project version. Play Route can read versions 1 to 4.');
   const legacy = raw.schemaVersion === 1;
-  const pageIds = new Set<string>(), pageNames = new Set<string>(), deviceIds = new Set<string>(), codes = new Set<string>(), cableIds = new Set<string>();
+  const pageIds = new Set<string>(), pageNames = new Set<string>(), deviceIds = new Set<string>(), codes = new Set<string>(), cableIds = new Set<string>(), groupIds = new Set<string>();
   function unique(value: string, set: Set<string>, field: string) {
     if (set.has(value)) throw new Error('Duplicate ' + field + ' in project.');
     set.add(value);
@@ -254,6 +254,25 @@ export function decodeProject(input: unknown): Project {
     for (const device of page.devices) {
       unique(device.id, deviceIds, 'device ID');
       unique(folded(device.code), codes, 'device code');
+    }
+    if(p.equipmentGroups!==undefined){
+      const onPage=new Set(page.devices.map(device=>device.id)),assigned=new Set<string>();
+      const groups=list(p.equipmentGroups,500,'group').map(rawGroup=>{
+        const group=object(rawGroup);
+        const id=identifier(group.id),name=text(group.name,80,'Group name');
+        unique(id,groupIds,'group ID');
+        const deviceIds=list(group.deviceIds,1000,'group member').map(value=>{
+          const member=identifier(value);
+          if(!onPage.has(member)||assigned.has(member))throw new Error('Invalid group membership.');
+          assigned.add(member);
+          return member;
+        });
+        if(deviceIds.length<2)throw new Error('A group needs at least two devices.');
+        if(group.color!==undefined&&typeof group.color!=='string')throw new Error('Invalid group color.');
+        const color=headerHex(group.color,'group color');
+        return {id,name,deviceIds,...(color?{color}:{})};
+      });
+      if(groups.length)page.equipmentGroups=groups;
     }
     for (const rawLink of list(legacy ? p.connections : p.cables, 2000, 'connection')) {
       const link = object(rawLink);

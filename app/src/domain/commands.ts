@@ -5,7 +5,7 @@ import { isVideoFormat, isVideoPort, opticalMismatch, portAcceptsFormat, signalC
 import type { VideoFormat } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
-import { boundedTranslation, WORLD_LIMIT } from './model';
+import { boundedTranslation, WORLD_LIMIT, type EquipmentGroup } from './model';
 import type { NodePosition } from './node-layout';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
@@ -132,6 +132,8 @@ export function swappedCables(page:Page,ids:readonly [string,string],end:CableEn
 }
 
 export type Command =
+  | {type:'save-group';pageId:string;group:EquipmentGroup}
+  | {type:'remove-group';pageId:string;groupId:string}
   | { type:'layout-devices'; pageId:string; positions:readonly NodePosition[] }
   | { type:'move-devices'; pageId:string; ids:readonly string[]; delta:Point }
   | { type:'remove-devices'; pageId:string; ids:readonly string[] }
@@ -147,13 +149,25 @@ export type Command =
   | { type:'header-color';pageId:string;deviceId:string;color?:string }
   | { type:'declare-format';pageId:string;endpoint:Endpoint;format?:VideoFormat }
   | { type:'set-fiber-length';pageId:string;cableId:string;lengthMeters?:number }
-  | { type:'install-chain';pageId:string;remove?:Cable;devices:Device[];cables:Cable[] }
+  | { type:'install-chain';pageId:string;remove?:Cable;devices:Device[];cables:Cable[];group?:EquipmentGroup }
   | { type:'annotate-cable';pageId:string;cableId:string;label:string }
   | { type:'color-cables';pageId:string;cableIds:string[];color?:string }
   | { type:'reconnect'; pageId:string; cableId:string; end:CableEnd; target:Endpoint }
   | { type:'swap-cables'; pageId:string; ids:[string,string]; end:CableEnd }
   | { type:'remove-cables'; pageId:string; ids:string[] }
   | { type: 'remove'; pageId: string; kind: 'device' | 'cable'; id: string };
+
+function validatedGroup(page:Page,group:EquipmentGroup):EquipmentGroup {
+  const id=boundedText(group.id,96,'Group ID'),name=boundedText(group.name,80,'Group name');
+  const ids=new Set(group.deviceIds);
+  const known=new Set(page.devices.map(device=>device.id));
+  if(ids.size!==group.deviceIds.length||ids.size<2||[...ids].some(deviceId=>!known.has(deviceId)))
+    throw new Error('A group needs at least two distinct devices on this page.');
+  if(page.equipmentGroups?.some(other=>other.id!==id&&other.deviceIds.some(deviceId=>ids.has(deviceId))))
+    throw new Error('A device can belong to only one group.');
+  const color=headerHex(group.color,'group color');
+  return {id,name,deviceIds:[...ids],...(color?{color}:{})};
+}
 
 export function nextRevision(project: Project, content: Project): Project {
   return { ...content, schemaVersion:4, revision: project.revision + 1, updatedAt: new Date().toISOString() };
@@ -219,6 +233,22 @@ export function applyCommand(project: Project, command: Command): Project {
       const all=[...project.pages.flatMap(p=>p.devices),...devices];
       if (new Set(all.map(d=>d.id)).size!==all.length||new Set(all.map(d=>folded(d.code))).size!==all.length) throw new Error('That equipment ID or code is already in use.');
       page = { ...original, devices: [...original.devices, ...devices] };
+      break;
+    }
+    case 'save-group': {
+      const group=validatedGroup(original,command.group);
+      if(project.pages.some(page=>page!==original&&page.equipmentGroups?.some(other=>other.id===group.id)))throw new Error('Group ID is already in use.');
+      const groups=original.equipmentGroups??[];
+      const previous=groups.find(other=>other.id===group.id);
+      if(previous?.name===group.name&&previous.color===group.color&&previous.deviceIds.length===group.deviceIds.length&&
+        previous.deviceIds.every((id,index)=>id===group.deviceIds[index]))return project;
+      page={...original,equipmentGroups:previous?groups.map(other=>other===previous?group:other):[...groups,group]};
+      break;
+    }
+    case 'remove-group': {
+      const groups=original.equipmentGroups?.filter(group=>group.id!==command.groupId);
+      if(!groups||groups.length===original.equipmentGroups?.length)return project;
+      page={...original,equipmentGroups:groups.length?groups:undefined};
       break;
     }
     case 'layout-devices': {
@@ -326,6 +356,12 @@ export function applyCommand(project: Project, command: Command): Project {
         if(!result.ok)throw new Error(result.message);
         cables.push(cable);
       }
+      if(command.group){
+        if(project.pages.some(page=>page.equipmentGroups?.some(group=>group.id===command.group?.id)))throw new Error('Group ID is already in use.');
+        const installed=new Set(devices.map(device=>device.id));
+        if(command.group.deviceIds.some(id=>!installed.has(id)))throw new Error('The new group must contain only the copied devices.');
+        proposed.equipmentGroups=[...(proposed.equipmentGroups??[]),validatedGroup(proposed,command.group)];
+      }
       page=proposed;
       break;
     }
@@ -408,6 +444,14 @@ export function applyCommand(project: Project, command: Command): Project {
         cables: original.cables.filter(c => c.id !== command.id && (!isDevice || (c.from.deviceId !== command.id && c.to.deviceId !== command.id))),
       };
     }
+  }
+  if(page.equipmentGroups?.length&&page.devices.length<original.devices.length){
+    const remaining=new Set(page.devices.map(device=>device.id));
+    const groups=page.equipmentGroups.flatMap(group=>{
+      const deviceIds=group.deviceIds.filter(id=>remaining.has(id));
+      return deviceIds.length<2?[]:[deviceIds.length===group.deviceIds.length?group:{...group,deviceIds}];
+    });
+    page={...page,equipmentGroups:groups.length?groups:undefined};
   }
   return nextRevision(project, { ...project, pages: project.pages.map(candidate => candidate === original ? page : candidate) });
 }

@@ -2,7 +2,7 @@ import { cloneElement, forwardRef, memo, useCallback, useEffect, useImperativeHa
 import { Box, Focus, Link2, Maximize, Maximize2, Minus, MoveHorizontal, Plus, Route, X } from 'lucide-react';
 import { deviceDomain, type Template } from '../domain/catalog';
 import { boundedView, deviceBounds, deviceSize, normals, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewConnection, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
-import { boundedTranslation, defaultView, diagramGrid, domains, endpointPort, type Cable, type Device, type Domain, type Endpoint, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
+import { boundedTranslation, defaultView, diagramGrid, domains, endpointPort, type Cable, type Device, type Domain, type Endpoint, type EquipmentGroup, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
 import { endLabel,validateLink,type CableEnd } from '../domain/commands';
 import type { TargetFeedback } from '../domain/connection-targets';
 import { templateDrag } from './Equipment';
@@ -25,18 +25,21 @@ export type Mode = 'select' | 'marquee' | 'connect' | 'pan';
 export type CanvasApi = { visibleHeight:()=>number; center: () => Point; focusDevice: (device: Device,portId?:string,connection?:boolean) => void; fitConnection:(id:string)=>void; fit: () => void; cancelDrag: () => boolean };
 type ResizeAxis = 'width' | 'corner';
 type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: boolean } |
-  { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point; duplicate: boolean; group: Device[]; origins: Point[]; delta:Point } |
+  { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point; duplicate: boolean; equipmentGroupId?:string; group: Device[]; origins: Point[]; delta:Point } |
   { kind:'marquee'; pointer:number; start:Point; base:View; moved:boolean; additive:boolean } |
   { kind: 'resize'; pointer: number; device: Device; start: Point; base: View; size: Size; axis: ResizeAxis; moved: boolean } |
   { kind: 'pinch'; anchor: Point; distance: number; base: View };
 type Props = PortAnnotationActions&{
   layoutControls?:ReactNode;
+  activeEquipmentGroup?:string;
+  onEquipmentGroupSelect?:(group:EquipmentGroup)=>void;
+  onEquipmentGroupMenu?:(event:ContextEvent,id:string)=>void;
   placementGhost?:Size&{valid:(point:Point)=>boolean};
   page: Page; laneSpacing?:number; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
   mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; adaptations?:ReadonlyMap<string,string>; onCableLabels?:(value:boolean)=>void;
   shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
-  onMoveGroup?:(ids:string[],delta:Point)=>void; onDuplicateGroup?:(ids:string[],delta:Point)=>void;
+  onMoveGroup?:(ids:string[],delta:Point)=>void; onDuplicateGroup?:(ids:string[],delta:Point,equipmentGroupId?:string)=>void;
   onMove: (deviceId: string, at: Point) => void; onResize?: (deviceId: string, size: NodeSize) => void; onPlace: (templateId: string, at: Point) => void;
   onDropEquipment?:(templateId:string, at:Point)=>void; onDuplicate?:(deviceId:string,at:Point)=>void; onNodeMenu?:(event:ContextEvent,id?:string)=>void;
   onCableMenu?:(event:ContextEvent,id:string)=>void;
@@ -148,7 +151,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 });
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
-  page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost, layoutControls,
+  page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost, layoutControls, activeEquipmentGroup, onEquipmentGroupSelect, onEquipmentGroupMenu,
   onSelection, onPort, onMove, onMoveGroup, onDuplicateGroup, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
@@ -259,6 +262,11 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     return device?[device]:[];
   }):[],[selection,byId]);
   const groupBounds=useMemo(()=>deviceBounds(group),[group]);
+  const equipmentGroups=useMemo(()=>(page.equipmentGroups??[]).flatMap(group=>{
+    const members=group.deviceIds.flatMap(id=>{const device=byId.get(id);return device?[device]:[];});
+    const bounds=deviceBounds(members);
+    return bounds?[{group,members,bounds}]:[];
+  }),[page.equipmentGroups,byId]);
   const movedGroup=useMemo(()=>groupDrag?new Map(group.map(device=>[device.id,{
     ...device,at:{x:device.at.x+groupDrag.delta.x,y:device.at.y+groupDrag.delta.y},
   }])):undefined,[groupDrag,group]);
@@ -471,7 +479,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     capture(event);
     stage.current?.focus();
   }
-  function startNode(event: ReactPointer<HTMLElement>, device: Device) {
+  function startNode(event: ReactPointer<HTMLElement>, device: Device, equipment?:{group:EquipmentGroup;members:Device[]}) {
     if (event.button !== 0 && event.button !== 1) return;
     event.stopPropagation();
     if (mode === 'pan' || space || event.button === 1 || pointers.current.size >= 1) {
@@ -479,16 +487,17 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       return;
     }
     stopCamera();
-    if(event.shiftKey&&!viewer&&(mode==='select'||mode==='marquee')){
+    if(!equipment&&event.shiftKey&&!viewer&&(mode==='select'||mode==='marquee')){
       stable.select({kind:'device',id:device.id},true);
       return;
     }
-    const movingGroup=pickedDevices.has(device.id)?group:[];
-    if(movingGroup.length<2)onSelection({kind:'device',id:device.id});
+    const movingGroup=equipment?.members??(!activeEquipmentGroup&&pickedDevices.has(device.id)?group:[]);
+    if(equipment)onEquipmentGroupSelect?.(equipment.group);
+    else if(movingGroup.length<2)onSelection({kind:'device',id:device.id});
     if ((mode !== 'select'&&mode!=='marquee') || viewer) return;
     const at = coords(event);
     pointers.current.set(event.pointerId, at);
-    active.current = { kind: 'node', pointer: event.pointerId, device, start: at, base: viewRef.current, moved: false, at:device.at,duplicate:event.altKey&&!!onDuplicate,group:movingGroup,origins:movingGroup.map(item=>item.at),delta:{x:0,y:0} };
+    active.current = { kind: 'node', pointer: event.pointerId, device, start: at, base: viewRef.current, moved: false, at:device.at,duplicate:event.altKey&&!!onDuplicate,equipmentGroupId:equipment?.group.id,group:movingGroup,origins:movingGroup.map(item=>item.at),delta:{x:0,y:0} };
     capture(event);
   }
   function startResize(event: ReactPointer<HTMLButtonElement>, device: Device, axis: ResizeAxis) {
@@ -593,11 +602,11 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     } else if (gesture.pointer === event.pointerId) {
       active.current = null;
       if (gesture.kind === 'node') {
-        if(!gesture.moved&&gesture.group.length>1&&!gesture.duplicate)onSelection({kind:'device',id:gesture.device.id});
+        if(!gesture.moved&&gesture.group.length>1&&!gesture.duplicate&&!gesture.equipmentGroupId)onSelection({kind:'device',id:gesture.device.id});
         if(gesture.moved){
           if(gesture.group.length>1){
             const ids=gesture.group.map(device=>device.id);
-            if(gesture.duplicate)onDuplicateGroup?.(ids,gesture.delta);
+            if(gesture.duplicate)onDuplicateGroup?.(ids,gesture.delta,gesture.equipmentGroupId);
             else onMoveGroup?.(ids,gesture.delta);
           }else if(gesture.duplicate)onDuplicate?.(gesture.device.id,gesture.at);
           else onMove(gesture.device.id,gesture.at);
@@ -818,6 +827,28 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
         <div className="row centered"><button className="button primary" onClick={openLibrary}><Plus size={16}/> Add equipment</button>
           <button className="button secondary" onClick={openExample}>Try sample</button></div></>}
       </div>}
+      {equipmentGroups.map(entry=>{
+        const {group,members,bounds}=entry;
+        const preview=movedGroup&&!groupDrag?.duplicate||draftNode
+          ?deviceBounds(members.map(device=>!groupDrag?.duplicate&&movedGroup?.get(device.id)||(draftNode?.id===device.id?draftNode:device))):undefined;
+        const box=preview??bounds;
+        const {x,y}=projectPoint(view,box);
+        const width=box.width*view.zoom,height=box.height*view.zoom;
+        if(x+width<0||y+height<0||x>=size.width||y>=size.height)return null;
+        const color=group.color??'var(--accent-text)';
+        return <div key={group.id} className="equipment-group-frame" data-equipment-group={group.id}
+          style={{left:x-6,top:y-6,width:width+12,height:height+12,'--equipment-group-color':color} as CSSProperties}>
+          {viewer?<span className="equipment-group-header">{group.name} · {members.length} devices</span>:
+            <button type="button" className="equipment-group-header" aria-label={'Select group '+group.name}
+              aria-pressed={activeEquipmentGroup===group.id}
+              onPointerDown={event=>startNode(event,members[0]!,entry)}
+              onClick={event=>{if(event.detail===0)onEquipmentGroupSelect?.(group);}}
+              onContextMenu={event=>{event.stopPropagation();onEquipmentGroupMenu?.(event,group.id);}}
+              onKeyDown={event=>{if(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey)onEquipmentGroupMenu?.(event,group.id);}}>
+              <span>{group.name}</span><small>{members.length} devices</small>
+            </button>}
+        </div>;
+      })}
       <svg className="wire-layer" aria-label="Diagram cables">
         <g transform={'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')'}>
           {previewWires}

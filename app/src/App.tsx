@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, Circle
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
+import { ColorEditor } from './ui/ColorEditor';
 import type { RouteStatus } from './domain/router';
 import { deviceBounds, deviceSize } from './domain/geometry';
 import { layoutActions, planNodeLayout, type LayoutAction } from './domain/node-layout';
@@ -15,7 +16,7 @@ import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
 import { copyGraph, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
 import { endLabel, inspectReconnect, planDeviceChange, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
-import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme, type Role } from './domain/model';
+import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type EquipmentGroup, type Domain, type Endpoint, type Page, type Point, type Project, type Theme, type Role } from './domain/model';
 import { instantiate, reviseDevice, type HardwareProfile } from './domain/hardware';
 import { deriveMapping, type Mapping } from './domain/mapping';
 import { defaultDisplayMode, projectPorts } from './domain/port-view';
@@ -151,7 +152,7 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
   </Modal>;
 }
 
-type EditorMenu={kind:'canvas'|'device'|'cable'|'page';id?:string;x:number;y:number;focus:Element};
+type EditorMenu={kind:'canvas'|'device'|'cable'|'page'|'group';id?:string;x:number;y:number;focus:Element};
 type ReconnectIntent={id:string;original:Cable;end:CableEnd;pageId:string;kind:'picker'|'drag'};
 const layoutIcons:Record<LayoutAction['id'],typeof AlignHorizontalJustifyStart>={
   left:AlignHorizontalJustifyStart, 'horizontal-center':AlignHorizontalJustifyCenter, right:AlignHorizontalJustifyEnd,
@@ -161,6 +162,29 @@ const layoutIcons:Record<LayoutAction['id'],typeof AlignHorizontalJustifyStart>=
 let copiedDevices:{nodes:ClipboardNode[];cables:Cable[]}|undefined;
 
 type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
+
+function EquipmentGroupEditor({group,page,close,save}:{group:EquipmentGroup;page:Page;close:()=>void;save:(group:EquipmentGroup)=>void}){
+  const [name,setName]=useState(group.name);
+  const [members,setMembers]=useState(()=>new Set(group.deviceIds));
+  const otherMembers=new Set(page.equipmentGroups?.filter(other=>other.id!==group.id).flatMap(other=>other.deviceIds));
+  return <Modal title="Edit Equipment Group" close={close}>
+    <form className="modal-content" onSubmit={event=>{event.preventDefault();save({...group,name,deviceIds:[...members]});}}>
+      <label className="field">Group name<input autoFocus maxLength={80} value={name} onChange={event=>setName(event.target.value)} required/></label>
+      <fieldset><legend>Group members</legend><div className="equipment-group-members">
+        {page.devices.map(device=><label key={device.id}>
+          <input type="checkbox" checked={members.has(device.id)} disabled={otherMembers.has(device.id)} onChange={event=>{
+            const next=new Set(members);
+            if(event.target.checked)next.add(device.id);else next.delete(device.id);
+            setMembers(next);
+          }}/>
+          {device.name} · {device.code}{otherMembers.has(device.id)?' (in another group)':''}
+        </label>)}
+      </div></fieldset>
+      <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button>
+        <button type="submit" className="button primary" disabled={members.size<2||!name.trim()} title={members.size<2?'Select at least two devices.':undefined}>Save Group</button></div>
+    </form>
+  </Modal>;
+}
 
 function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify }: {
   project: Project; viewer: boolean; openDemo: () => void; create: () => void; upload: () => void; showPolicy: (policy: Policy) => void; notify: Notify;
@@ -179,6 +203,20 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
   const [selection, select] = useState<Selection>(null);
+  const [selectedGroupId,setSelectedGroupId]=useState<string>();
+  const [groupEditing,setGroupEditing]=useState<{id:string;kind:'details'|'color'}>();
+  const matchingGroup=useMemo(()=>{
+    if(selection?.kind!=='devices')return undefined;
+    const ids=new Set(selection.ids);
+    return page.equipmentGroups?.find(group=>group.deviceIds.length===ids.size&&group.deviceIds.every(id=>ids.has(id)));
+  },[selection,page.equipmentGroups]);
+  const activeGroup=matchingGroup?.id===selectedGroupId?matchingGroup:undefined;
+  const canCreateGroup=useMemo(()=>{
+    if(selection?.kind!=='devices')return false;
+    const existing=new Set(page.equipmentGroups?.flatMap(group=>group.deviceIds));
+    return selection.ids.every(id=>!existing.has(id));
+  },[selection,page.equipmentGroups]);
+  const editedGroup=groupEditing?page.equipmentGroups?.find(group=>group.id===groupEditing.id):undefined;
   const [route,setRoute]=useState<{id:string;status:RouteStatus}|null>(null);
   const [mode, setMode] = useState<Mode>('select');
   const [source, setSource] = useState<Endpoint | null>(null);
@@ -213,16 +251,18 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const scale=fontScale[preferences.fontSize];
   const adaptations=useMemo(()=>preferences.showAdapters?connectionAdaptations(page.devices,page.cables):undefined,
     [preferences.showAdapters,page.devices,page.cables]);
-  const mapping=useMemo(()=>deriveMapping(page),[page]);
+  const mapping=useMemo(()=>deriveMapping(page),[page.devices,page.cables]);
   const activeCable=reconnect?.pageId===page.id?page.cables.find(item=>item.id===reconnect.id):undefined;
   const dragReconnect=useMemo(()=>activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined,
     [activeCable,reconnect?.kind,reconnect?.end]);
   const targetState=useMemo(()=>connectionTargets(page,source,dragReconnect,portDrag),[page,source,dragReconnect,portDrag]);
-  const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
+  const revealed=source||dragReconnect||portDrag?targetState.reveal:undefined;
+  const visualDevices=useMemo(()=>page.devices.map(device=>{
     const preferred=layouts[device.id];
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
-    return {...device,projection:projectPorts(device,display,mapping,located??source??portDrag,scale,targetState.reveal.get(device.id))};
-  })}),[page,layouts,mapping,located,source,portDrag,scale,targetState.reveal]);
+    return {...device,projection:projectPorts(device,display,mapping,located??source??portDrag,scale,revealed?.get(device.id))};
+  }),[page.devices,layouts,mapping,located,source,portDrag,scale,revealed]);
+  const visuals=useMemo(()=>({...page,devices:visualDevices}),[page,visualDevices]);
   const layoutPlans=useMemo(()=>{
     if(viewer||selection?.kind!=='devices'||source||portDrag||reconnect||placing||chainPlacement)return undefined;
     const boxes=visuals.devices.map(device=>({id:device.id,...device.at,...deviceSize(device)}));
@@ -288,6 +328,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     });
   },[page.devices]);
   function selectItem(value: Selection) {
+    setSelectedGroupId(undefined);
     setLocated(null);
     select(current=>value?.kind==='device'&&current?.kind==='device'&&current.id===value.id?current:value);
     if (value && value.kind!=='devices' && small() && !source) setDrawer('inspector');
@@ -326,7 +367,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         const ids=deviceSelectionIds(selection);
         if(key==='c'&&ids.length&&!window.getSelection()?.toString()){event.preventDefault();copyDevices(ids);}
         if(key==='v'&&copiedDevices){event.preventDefault();pasteDevice(event.shiftKey);}
-        if(key==='d'&&ids.length&&!event.shiftKey){event.preventDefault();duplicateDevices(ids);}
+        if(key==='d'&&ids.length&&!event.shiftKey){event.preventDefault();activeGroup?duplicateEquipmentGroup(activeGroup):duplicateDevices(ids);}
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         if(event.key==='F2'&&target?.closest('.page-scroll')&&!viewer&&!event.defaultPrevented){
           event.preventDefault();startPageEdit(page);return;
@@ -340,7 +381,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         if (key === 'b'&&!viewer) chooseMode('marquee');
         if (key === 'h') chooseMode('pan');
         if (key === 'f') canvasApi.current?.fit();
-        if (event.key === 'Delete' && selection && !viewer) {event.preventDefault();setRemoval(selection);}
+        if (event.key === 'Delete' && selection && !viewer) {
+          event.preventDefault();
+          if(activeGroup)removeEquipmentGroup(activeGroup);
+          else setRemoval(selection);
+        }
       }
     };
     const up = (event: KeyboardEvent) => { if (event.code === 'Space') setSpace(false); };
@@ -441,13 +486,42 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       addCopies(nodes,withAttributes&&ids.length>1?internalCables(ids):[],delta);
     }catch(error){tellError(error);}
   }
-  function addCopies(nodes:{source:Device;identity:Device}[],cables:Cable[],delta:Point) {
+  function addCopies(nodes:{source:Device;identity:Device}[],cables:Cable[],delta:Point,sourceGroup?:EquipmentGroup) {
     if(viewer||!nodes.length)return;
     try{
       const graph=copyGraph(nodes,cables,delta,project.pages.flatMap(candidate=>candidate.devices));
-      command({type:'install-chain',pageId:page.id,...graph});
-      selectItem(selectDevices(graph.devices.map(device=>device.id)));
+      const deviceIds=graph.devices.map(device=>device.id);
+      const group=sourceGroup?{...sourceGroup,id:id(),name:[...sourceGroup.name].slice(0,75).join('')+' Copy',deviceIds}:undefined;
+      command({type:'install-chain',pageId:page.id,...graph,group});
+      if(group)selectEquipmentGroup(group);
+      else selectItem(selectDevices(deviceIds));
     }catch(error){tellError(error);}
+  }
+  function selectEquipmentGroup(group:EquipmentGroup) {
+    selectItem(selectDevices(group.deviceIds));
+    setSelectedGroupId(group.id);
+  }
+  function saveEquipmentGroup(group:EquipmentGroup){
+    if(viewer)return;
+    try{command({type:'save-group',pageId:page.id,group});selectEquipmentGroup(group);setGroupEditing(undefined);}
+    catch(error){tellError(error);}
+  }
+  function createEquipmentGroup(){
+    if(!canCreateGroup||selection?.kind!=='devices')return;
+    const names=new Set(page.equipmentGroups?.map(group=>group.name));
+    let number=1;
+    while(names.has('Group '+number))number++;
+    saveEquipmentGroup({id:id(),name:'Group '+number,deviceIds:selection.ids});
+  }
+  function removeEquipmentGroup(group:EquipmentGroup){
+    try{command({type:'remove-group',pageId:page.id,groupId:group.id});setSelectedGroupId(undefined);}
+    catch(error){tellError(error);}
+  }
+  function duplicateEquipmentGroup(group:EquipmentGroup,delta={x:32,y:32}){
+    const nodes=devicesFor(group.deviceIds).map(identity=>({identity,source:{
+      ...identity,defaultMode:layouts[identity.id]??defaultDisplayMode(identity),
+    }}));
+    addCopies(nodes,internalCables(group.deviceIds),delta,group);
   }
   function startPageEdit(target:Page) {
     setMenu(null);
@@ -460,7 +534,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const x='clientX' in event?event.clientX||bounds.left:bounds.left;
     const y='clientY' in event?event.clientY||bounds.bottom:bounds.bottom;
     if(kind==='device'&&itemId&&!deviceSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'device',id:itemId});}
-    if(kind==='cable'&&itemId&&!cableSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'cable',id:itemId});}
+    if(kind==='cable'&&itemId&&!cableSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'cable',id:itemId});setSelectedGroupId(undefined);}
+    if(kind==='device')setSelectedGroupId(undefined);
+    if(kind==='group'){
+      const group=page.equipmentGroups?.find(group=>group.id===itemId);
+      if(!group)return;
+      selectEquipmentGroup(group);
+    }
     setMenu({kind,id:itemId,x,y,focus:event.currentTarget});
   }
   function dismissMenu(restore=true){
@@ -772,17 +852,25 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             </Popover></div>
           </div>
         </div>
-        <Canvas layoutControls={layoutPlans&&layoutActions.map(action=>{
+        <Canvas layoutControls={layoutPlans&&<>
+          <button type="button" className="button equipment-group-control"
+            disabled={!matchingGroup&&!canCreateGroup} title={!matchingGroup&&!canCreateGroup?'Some selected devices already belong to a group.':undefined}
+            onClick={()=>matchingGroup?removeEquipmentGroup(matchingGroup):createEquipmentGroup()}>{matchingGroup?'Ungroup':'Group'}</button>
+          {layoutActions.map(action=>{
           const Icon=layoutIcons[action.id],reason=layoutPlans.get(action.id)?.reason;
           return <button key={action.id} type="button" className="icon-button" aria-label={action.label}
             aria-disabled={!!reason} aria-description={reason} title={reason?action.label+' · '+reason:action.label}
             onClick={()=>applyLayout(action)}><Icon size={17}/></button>;
-        })} key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
+        })}</>} activeEquipmentGroup={activeGroup?.id} onEquipmentGroupSelect={selectEquipmentGroup}
+          onEquipmentGroupMenu={(event,id)=>openMenu(event,'group',id)} key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} portDrag={portDrag} onPortDrag={setPortDrag} onPortDrop={finishPortDrag} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
-          onMoveGroup={(ids,delta)=>{try{command({type:'move-devices',pageId:page.id,ids,delta});}catch(error){tellError(error);}}} onDuplicateGroup={duplicateDevices}
+          onMoveGroup={(ids,delta)=>{try{command({type:'move-devices',pageId:page.id,ids,delta});}catch(error){tellError(error);}}} onDuplicateGroup={(ids,delta,groupId)=>{
+            const group=page.equipmentGroups?.find(group=>group.id===groupId);
+            if(group)duplicateEquipmentGroup(group,delta);else duplicateDevices(ids,delta);
+          }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
           targetFeedback={source||portDrag||dragReconnect?targetState.feedback:undefined} reconnect={dragReconnect}
@@ -818,7 +906,18 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         <button className="menu-row" disabled={!copiedDevices} onClick={()=>{dismissMenu();pasteDevice(true);}}>Paste with Attributes <kbd>Ctrl+Shift+V</kbd></button>
         <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.fit();}}>Fit Diagram</button>
       </>}
+      {menu.kind==='group'&&activeGroup&&<>
+        <button className="menu-row" onClick={()=>{dismissMenu();setGroupEditing({id:activeGroup.id,kind:'details'});}}>Edit Group</button>
+        <button className="menu-row" onClick={()=>{dismissMenu();setGroupEditing({id:activeGroup.id,kind:'color'});}}>Edit Group Color</button>
+        <button className="menu-row" onClick={()=>{dismissMenu();duplicateEquipmentGroup(activeGroup);}}>Duplicate Group</button>
+        <button className="menu-row" onClick={()=>{dismissMenu();removeEquipmentGroup(activeGroup);}}>Ungroup</button>
+        <button className="menu-row" onClick={()=>{dismissMenu();removeEquipmentGroup(activeGroup);}}>Delete Group</button>
+        <button className="menu-row danger" onClick={()=>{dismissMenu();setRemoval(selectDevices(activeGroup.deviceIds));}}>Delete Group Members…</button>
+      </>}
       {batchMenu&&<>
+        <button className="menu-row" disabled={!matchingGroup&&!canCreateGroup}
+          title={!matchingGroup&&!canCreateGroup?'Some selected devices already belong to a group.':undefined}
+          onClick={()=>{dismissMenu();matchingGroup?removeEquipmentGroup(matchingGroup):createEquipmentGroup();}}>{matchingGroup?'Ungroup':'Group'}</button>
         {layoutPlans&&<div className="node-layout-menu" role="group" aria-label="Arrange selected devices">
           {layoutActions.map(action=>{
             const reason=layoutPlans.get(action.id)?.reason;
@@ -927,6 +1026,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         {choice.choices.map(signal => <button className="picker-row" key={signal} onClick={() => completeLink(choice, signal)}>{signals[signal]?.name ?? signal}<ArrowRight size={15}/></button>)}
       </div>
     </Modal>}
+    {editedGroup&&groupEditing?.kind==='details'&&<EquipmentGroupEditor key={editedGroup.id} group={editedGroup} page={page}
+      close={()=>setGroupEditing(undefined)} save={saveEquipmentGroup}/>}
+    {editedGroup&&groupEditing?.kind==='color'&&<ColorEditor title="Equipment Group Color" current={editedGroup.color}
+      fallback={getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim()||'#287452'}
+      preview={<strong>{editedGroup.name}</strong>} saveLabel="Save Group Color" close={()=>setGroupEditing(undefined)}
+      save={color=>saveEquipmentGroup({...editedGroup,color})}/>}
     {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
       <div className="modal-content"><p>{removal.kind==='devices'?removalCables+' affected '+(removalCables===1?'connection':'connections')+' will be removed.':removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
         {removal.kind==='devices'&&affectedCables.length>0&&<ul className="batch-removal-list" aria-label="Affected connections">

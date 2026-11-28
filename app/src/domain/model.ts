@@ -21,7 +21,8 @@ export type Device = { id: string; templateId: string; name: string; code: strin
   headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection };
 export type Endpoint = { deviceId: string; portId: string };
 export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string; lengthMeters?:number };
-export type Page = { id: string; title: string; devices: Device[]; cables: Cable[] };
+export type EquipmentGroup = { id:string; name:string; deviceIds:string[]; color?:string };
+export type Page = { id: string; title: string; devices: Device[]; cables: Cable[]; equipmentGroups?:EquipmentGroup[] };
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
 export type Project = { schemaVersion: 2 | 3 | 4; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark' | 'graphite' | 'olive';

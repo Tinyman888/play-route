@@ -41,10 +41,10 @@ async function onPaint(page,action,commit=false) {
     const bounds=c.getBoundingClientRect();
     const x=bounds.left+bounds.width*.35, y=bounds.top+bounds.height*.28;
     let gestureStart,gestureEnd;
-    if(action==='pan'||action==='drag'||action==='resize') {
-      const element=action==='resize'?document.querySelector('.node-resize-width'):action==='drag'?document.querySelector('.device-head'):c;
+    if(action==='pan'||action==='drag'||action==='resize'||action==='equipment-group') {
+      const element=action==='equipment-group'?document.querySelector('.equipment-group-header'):action==='resize'?document.querySelector('.node-resize-width'):action==='drag'?document.querySelector('.device-head'):c;
       if(!element) return null;
-      const point=action==='drag'?element.getBoundingClientRect():{left:x,top:y};
+      const point=action==='drag'||action==='equipment-group'?element.getBoundingClientRect():{left:x,top:y};
       gestureStart={x:point.left+5,y:point.top+5};
       element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:55,pointerType:'mouse',clientX:point.left+5,clientY:point.top+5}));
     }
@@ -303,13 +303,13 @@ async function repeatedGesture(browser,rounds,gesture){
   }finally{await Promise.all(opened.map(({context})=>context.close()));}
 }
 
-async function benchmarkNodeLayout(browser) {
+async function benchmarkNodeLayout(browser,grouping=false) {
   const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
   try{
     const page=await context.newPage();
     const fixture=makeFixture(200,'dense');
     const group=fixture.pages[0].devices.slice(0,10);
-    group.forEach((device,index)=>{device.at.y+=index*4;});
+    if(!grouping)group.forEach((device,index)=>{device.at.y+=index*4;});
     await page.goto(url);
     await page.getByLabel('Import project file').setInputFiles({
       name:'layout-workload.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture)),
@@ -324,6 +324,10 @@ async function benchmarkNodeLayout(browser) {
       }
     },group.map(device=>device.id));
     await page.waitForFunction(()=>document.querySelectorAll('.device-selected').length===10);
+    if(grouping){
+      await stage(page).getByRole('button',{name:'Group',exact:true}).click();
+      await stage(page).locator('.equipment-group-header').waitFor({state:'attached'});
+    }
     const control=stage(page).getByRole('button',{name:'Align Top',exact:true});
     const main=page.locator('main[data-revision]');
     const cableIds=()=>stage(page).locator('[data-wire-id]').evaluateAll(nodes=>nodes.map(node=>node.dataset.wireId));
@@ -332,28 +336,29 @@ async function benchmarkNodeLayout(browser) {
     for(let round=0;round<=8;round++){
       const revision=await main.getAttribute('data-revision');
       const started=performance.now();
-      await control.click();
+      const frames=grouping?await onPaint(page,'equipment-group',true):undefined;
+      if(!grouping)await control.click();
       await page.waitForFunction(revision=>Number(document.querySelector('main[data-revision]').dataset.revision)===Number(revision)+1,revision);
       const elapsed=copy(performance.now()-started);
       const routing=await routeReadout(page);
       if(routing.routed!==400||routing.recomputed>=400||JSON.stringify(await cableIds())!==JSON.stringify(before)){
         throw new Error('Layout did not preserve all routes and cable identities.');
       }
-      if(round>0)observations.push({elapsedMs:elapsed,...routing});
+      if(round>0)observations.push({elapsedMs:elapsed,...routing,...(frames?{frames}:{})});
       await exact(page,'Undo').click();
-      await page.waitForFunction(()=>document.querySelector('[data-device-id="bench-1"]').dataset.worldY==='4');
+      await page.waitForFunction(y=>document.querySelector('[data-device-id="bench-1"]').dataset.worldY===y,grouping?'0':'4');
     }
     const times=observations.map(item=>item.elapsedMs).sort((a,b)=>a-b);
-    return {browser:browser.version(),size:200,cables:400,selected:group.length,operation:'Align Top',
-      method:'One warmup and eight Chrome click-to-revision samples on the same fixture with Undo between runs.',
+    return {browser:browser.version(),size:200,cables:400,selected:group.length,operation:grouping?'Equipment group header drag':'Align Top',
+      method:grouping?'One warmup and eight 20-frame group-header drags with Undo between runs.':'One warmup and eight Chrome click-to-revision samples on the same fixture with Undo between runs.',
       medianMs:copy((times[3]+times[4])/2),p95Ms:times[7],observations};
   }finally{await context.close();}
 }
 
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
-  if(process.env.PLAY_ROUTE_BENCH_NODE_LAYOUT==='1'){
-    const result=await benchmarkNodeLayout(browser);
+  if(process.env.PLAY_ROUTE_BENCH_NODE_LAYOUT==='1'||process.env.PLAY_ROUTE_BENCH_EQUIPMENT_GROUP==='1'){
+    const result=await benchmarkNodeLayout(browser,process.env.PLAY_ROUTE_BENCH_EQUIPMENT_GROUP==='1');
     await mkdir(resolve(destination,'..'),{recursive:true});
     await writeFile(destination,JSON.stringify(result,null,2));
     console.log(JSON.stringify(result));
