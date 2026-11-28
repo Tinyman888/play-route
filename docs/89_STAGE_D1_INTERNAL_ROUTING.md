@@ -1,6 +1,6 @@
 # Stage D.1 · Internal Routing Foundation & Videohub
 
-Stage D.1 siap ditinjau pada branch `feat/stage-d1-internal-routing`. Baseline Stage C `4761248` membawa 201/201 UAT yang telah disetujui. Penerimaan owner untuk Stage D.1 masih menunggu.
+Stage D.1 diterima owner pada branch `feat/stage-d1-internal-routing`. Baseline Stage C `4761248` membawa 201/201 UAT yang telah disetujui. UAT D.1 18/18 PASS, kumulatif 219/219 PASS. Checklist kiriman belum ditandai. Catatan penerimaan ini menggunakan konfirmasi eksplisit owner bahwa seluruh 18 kriteria lulus.
 
 ## Implementasi
 

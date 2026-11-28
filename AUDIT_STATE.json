@@ -1,6 +1,6 @@
 {
   "milestone": "Stage D.1 Internal Routing Foundation & Videohub",
-  "status": "owner_review_pending",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "685c5757cdeec3cb2b7dd95506ca822030db8016",
   "checkpointTag": "advanced-internal-routing-stage-d1-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 201,
-      "total": 201
+      "passed": 219,
+      "total": 219
     },
     "additionalFeedback": null,
     "stageA": {
@@ -112,9 +112,11 @@
       "additionalFeedback": null
     },
     "stageD1": {
-      "status": "pending",
-      "previousCumulativePassed": 201,
-      "previousCumulativeTotal": 201
+      "status": "passed",
+      "passed": 18,
+      "total": 18,
+      "source": "Explicit owner acceptance override",
+      "submittedChecklist": "Unmarked at submission. The owner explicitly confirmed all 18 criteria passed; individual boxes were not independently marked."
     }
   },
   "testResults": {
@@ -525,11 +527,14 @@
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
-    "status": "local_only",
-    "stableBaselineCommit": "4761248ae52245cfb6478144d58213273b844b6d",
-    "stableBaselineTag": "advanced-multi-node-stage-c-stable"
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainRef": "refs/heads/main",
+    "featureRef": "refs/heads/feat/stage-d1-internal-routing",
+    "stableTag": "advanced-internal-routing-stage-d1-stable",
+    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d1-stable^{}"
   },
-  "nextTask": "Stage D.1 owner UAT and review.",
+  "nextTask": "Stage D.2 ATEM internal routing with planned logical buses and persistence gates.",
   "previewUrl": "http://127.0.0.1:4326/",
   "evidence": {
     "verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
@@ -597,7 +602,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-multi-node-stage-c-stable",
+  "stableTag": "advanced-internal-routing-stage-d1-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
