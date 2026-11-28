@@ -109,6 +109,16 @@ export function headerHex(value:string|undefined,subject='header color') {
   if(!/^#[a-f\d]{6}$/i.test(value))throw new Error('Choose a valid '+subject+'.');
   return value.toLowerCase();
 }
+export const diagramGrid = 24;
+export function boundedTranslation(points:readonly Point[],delta:Point):Point {
+  let minX=-Infinity,maxX=Infinity,minY=-Infinity,maxY=Infinity;
+  for(const at of points){
+    minX=Math.max(minX,-WORLD_LIMIT-at.x); maxX=Math.min(maxX,WORLD_LIMIT-at.x);
+    minY=Math.max(minY,-WORLD_LIMIT-at.y); maxY=Math.min(maxY,WORLD_LIMIT-at.y);
+  }
+  return {x:Math.max(minX,Math.min(maxX,delta.x)),y:Math.max(minY,Math.min(maxY,delta.y))};
+}
+
 export function worldPoint(at: Point): Point {
   if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) throw new Error('The position is outside the workspace.');
   return {

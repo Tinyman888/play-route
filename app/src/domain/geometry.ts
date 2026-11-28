@@ -159,10 +159,25 @@ export function moveWires(wires:Wire[],device:Device,byId:Map<string,Device>,ind
     }
     const from=cable.from.deviceId===device.id?device:byId.get(cable.from.deviceId);
     const to=cable.to.deviceId===device.id?device:byId.get(cable.to.deviceId);
-    const a=from?.ports.find(p=>p.id===cable.from.portId),b=to?.ports.find(p=>p.id===cable.to.portId);
-    if(!from||!to||!a||!b)return wire;
-    return {cable,points:previewPath(portAnchor(from,a),portAnchor(to,b),a.side,b.side,((indices.get(cable.id)??0)%5-2)*11),route:provisional};
+    return previewConnection(wire,from,to,indices.get(cable.id)??0);
   });
+}
+export function previewConnection(wire:Wire,from:Device|undefined,to:Device|undefined,index:number):Wire {
+  const {cable}=wire;
+  const a=from?.ports.find(port=>port.id===cable.from.portId),b=to?.ports.find(port=>port.id===cable.to.portId);
+  if(!from||!to||!a||!b)return wire;
+  return {cable,points:previewPath(portAnchor(from,a),portAnchor(to,b),a.side,b.side,(index%5-2)*11),route:{state:'provisional',reason:'dragging'}};
+}
+
+export function deviceBounds(devices:readonly Device[]):BoxBounds|undefined {
+  if(!devices.length)return;
+  let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
+  for(const device of devices){
+    const {width,height}=deviceSize(device);
+    x=Math.min(x,device.at.x); y=Math.min(y,device.at.y);
+    right=Math.max(right,device.at.x+width); bottom=Math.max(bottom,device.at.y+height);
+  }
+  return {x,y,width:right-x,height:bottom-y};
 }
 export type BoxBounds=Point&Size;
 export function labelPosition(points:Point[],width:number,boxes:BoxBounds[]):Point|undefined {

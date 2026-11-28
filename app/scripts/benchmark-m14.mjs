@@ -34,13 +34,13 @@ function makeFixture(size,density) {
 }
 const exact=(page,name)=>page.getByRole('button',{name,exact:true});
 const stage=(page)=>page.locator('.canvas-stage');
-async function onPaint(page,action) {
-  return page.evaluate(async({action})=>{
+async function onPaint(page,action,commit=false) {
+  return page.evaluate(async({action,commit})=>{
     const result=[];
     const c=document.querySelector('.canvas-stage');
     const bounds=c.getBoundingClientRect();
     const x=bounds.left+bounds.width*.35, y=bounds.top+bounds.height*.28;
-    let gestureStart;
+    let gestureStart,gestureEnd;
     if(action==='pan'||action==='drag'||action==='resize') {
       const element=action==='resize'?document.querySelector('.node-resize-width'):action==='drag'?document.querySelector('.device-head'):c;
       if(!element) return null;
@@ -51,7 +51,10 @@ async function onPaint(page,action) {
     for(let i=0;i<20;i++){
       const started=await new Promise(requestAnimationFrame);
       if(action==='zoom') c.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:i%2===0?24:-24,bubbles:true,cancelable:true}));
-      if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',clientX:gestureStart.x+i*3,clientY:gestureStart.y+(action==='resize'?0:Math.sin(i)*7),bubbles:true}));
+      if(gestureStart){
+        gestureEnd={clientX:gestureStart.x+i*(commit?1:3),clientY:gestureStart.y+(action==='resize'?0:Math.sin(i)*(commit?2:7))};
+        c.dispatchEvent(new PointerEvent('pointermove',{pointerId:55,pointerType:'mouse',...gestureEnd,bubbles:true}));
+      }
       if(action==='selected') {
         const hit=document.querySelector('.wire-hit');
         if(!document.querySelector('.wire-selected')) hit?.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
@@ -59,11 +62,11 @@ async function onPaint(page,action) {
       const next=await new Promise(requestAnimationFrame);
       result.push(next-started);
     }
-    if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,pointerType:'mouse',bubbles:true}));
+    if(gestureEnd)c.dispatchEvent(new PointerEvent(commit?'pointerup':'pointercancel',{pointerId:55,pointerType:'mouse',...gestureEnd,bubbles:true}));
     result.sort((a,b)=>a-b);
     return {medianMs:Math.round(result[10]*10)/10,p95Ms:Math.round(result[18]*10)/10,longestMs:Math.round(result.at(-1)*10)/10,
       over25Ms:result.filter(ms=>ms>25).length,over50Ms:result.filter(ms=>ms>50).length};
-  },{action});
+  },{action,commit});
 }
 async function one(browser,url,version,size,density) {
   const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
@@ -236,7 +239,12 @@ async function extras(browser) {
 async function repeatedGesture(browser,rounds,gesture){
   const cases=[[process.env.PLAY_ROUTE_BENCH_BASELINE_RELEASE??'M3.1.2',baseline],[release,url]],opened=[];
   try{
-    for(const [version,address] of cases){
+    const groupSize=gesture==='drag'?Number(process.env.PLAY_ROUTE_BENCH_GROUP_DRAG??0):0;
+    if(groupSize){
+      if(!Number.isInteger(groupSize)||groupSize<2||groupSize>200)throw new Error('Group size must be between 2 and 200.');
+      cases.push([release+' collective',url,groupSize]);
+    }
+    for(const [version,address,group] of cases){
       const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
       const page=await context.newPage();
       await page.goto(address);
@@ -255,14 +263,38 @@ async function repeatedGesture(browser,rounds,gesture){
         });
         await page.waitForFunction(()=>document.querySelectorAll('.wire-selected .wire-line').length===50);
       }
-      opened.push({version,address,context,page,observations:[]});
+      if(group){
+        await page.evaluate(async count=>{
+          for(const head of [...document.querySelectorAll('.device-head')].slice(0,count)){
+            head.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerType:'mouse',shiftKey:true}));
+            await new Promise(requestAnimationFrame);
+          }
+        },group);
+        await page.waitForFunction(count=>document.querySelectorAll('.device-selected').length===count,group);
+      }
+      opened.push({version,address,context,page,group,observations:[]});
     }
     for(let repeat=0;repeat<=rounds;repeat++)for(const run of opened){
       await run.page.bringToFront();
       const observation=await onPaint(run.page,gesture);
       if(repeat>0)run.observations.push(observation);
     }
-    return {browser:browser.version(),size:200,cables:400,
+    let collectiveCommit;
+    const collective=opened.find(run=>run.group);
+    if(collective){
+      const {page,group}=collective;
+      const before=await page.locator('main[data-revision]').getAttribute('data-revision');
+      const cableIds=()=>page.locator('[data-wire-id]').evaluateAll(paths=>paths.map(path=>path.dataset.wireId));
+      const ids=await cableIds();
+      await page.bringToFront();
+      await onPaint(page,'drag',true);
+      await page.waitForFunction(revision=>Number(document.querySelector('main[data-revision]').dataset.revision)===Number(revision)+1,before);
+      const after=await cableIds();
+      const routing=await routeReadout(page);
+      if(ids.length!==400||JSON.stringify(after)!==JSON.stringify(ids)||routing.recomputed>=400)throw new Error('Collective drag did not preserve cable identity and incremental routing.');
+      collectiveCommit={devices:group,...routing};
+    }
+    return {browser:browser.version(),size:200,cables:400,collectiveCommit,
       method:'Interleaved browser contexts, same lane workload. One warmup and repeated 20-frame samples per build. '+(gesture==='drag'?'Controlled node drags.':'50 selected cables.'),
       results:opened.map(({version,address,observations})=>{
         const sorted=observations.map(row=>row.p95Ms).sort((a,b)=>a-b);

@@ -1,12 +1,12 @@
 import { cloneElement, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Box, Focus, Link2, Maximize, Maximize2, Minus, MoveHorizontal, Plus, Route, X } from 'lucide-react';
 import { deviceDomain, type Template } from '../domain/catalog';
-import { boundedView, deviceSize, normals, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
-import { defaultView, domains, endpointPort, type Cable, type Device, type Domain, type Endpoint, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
+import { boundedView, deviceBounds, deviceSize, normals, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewConnection, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
+import { boundedTranslation, defaultView, diagramGrid, domains, endpointPort, type Cable, type Device, type Domain, type Endpoint, type NodeSize, type Page, type Point, type Port, type Size, type View, sameEndpoint, signals } from '../domain/model';
 import { endLabel,validateLink,type CableEnd } from '../domain/commands';
 import type { TargetFeedback } from '../domain/connection-targets';
 import { templateDrag } from './Equipment';
-import { cableSelectionIds, type Selection } from './Inspector';
+import { cableSelectionIds, deviceSelectionIds, selectDevices, type Selection } from './Inspector';
 import { EquipmentIcon } from './primitives';
 import { nearestMagnet, motionPresets, useMotion, useMotionContext, type Easing } from '../motion';
 import { portText } from '../domain/hardware';
@@ -21,11 +21,12 @@ import { FlowPulse, svgPath as path } from './WireFlow';
 import { roundedRoute, type RouteStatus } from '../domain/router';
 
 export type ContextEvent=ReactMouse|React.KeyboardEvent;
-export type Mode = 'select' | 'connect' | 'pan';
+export type Mode = 'select' | 'marquee' | 'connect' | 'pan';
 export type CanvasApi = { visibleHeight:()=>number; center: () => Point; focusDevice: (device: Device,portId?:string,connection?:boolean) => void; fitConnection:(id:string)=>void; fit: () => void; cancelDrag: () => boolean };
 type ResizeAxis = 'width' | 'corner';
 type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: boolean } |
-  { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point; duplicate: boolean } |
+  { kind: 'node'; pointer: number; device: Device; start: Point; base: View; moved: boolean; at: Point; duplicate: boolean; group: Device[]; origins: Point[]; delta:Point } |
+  { kind:'marquee'; pointer:number; start:Point; base:View; moved:boolean; additive:boolean } |
   { kind: 'resize'; pointer: number; device: Device; start: Point; base: View; size: Size; axis: ResizeAxis; moved: boolean } |
   { kind: 'pinch'; anchor: Point; distance: number; base: View };
 type Props = PortAnnotationActions&{
@@ -34,6 +35,7 @@ type Props = PortAnnotationActions&{
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
   mapping?: Map<string,Mapping[]>; onLocate?:(mapping:Mapping)=>void; cableLabels?:boolean; adaptations?:ReadonlyMap<string,string>; onCableLabels?:(value:boolean)=>void;
   shownDomains: ReadonlySet<Domain>; onSelection: (selection: Selection) => void; onPort: (endpoint: Endpoint) => void;
+  onMoveGroup?:(ids:string[],delta:Point)=>void; onDuplicateGroup?:(ids:string[],delta:Point)=>void;
   onMove: (deviceId: string, at: Point) => void; onResize?: (deviceId: string, size: NodeSize) => void; onPlace: (templateId: string, at: Point) => void;
   onDropEquipment?:(templateId:string, at:Point)=>void; onDuplicate?:(deviceId:string,at:Point)=>void; onNodeMenu?:(event:ContextEvent,id?:string)=>void;
   onCableMenu?:(event:ContextEvent,id:string)=>void;
@@ -79,7 +81,7 @@ const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected
   onResizeStart:(event:ReactPointer<HTMLButtonElement>,device:Device,axis:ResizeAxis)=>void;
   onResizeKey:(device:Device,axis:ResizeAxis,dx:number,dy:number)=>void;
   bad?:string;snap?:string;located?:string;highlights:ReadonlySet<string>;motionPorts:ReadonlySet<string>;mapping:Map<string,Mapping[]>;
-  onPort:(endpoint:Endpoint,pointer:boolean)=>void;onPortDragStart:(event:ReactPointer<HTMLButtonElement>,endpoint:Endpoint)=>void;onMoveStart:(event:ReactPointer<HTMLElement>,device:Device)=>void;onSelect:Props['onSelection'];onNodeMenu:Props['onNodeMenu'];onLocate?:Props['onLocate'];
+  onPort:(endpoint:Endpoint,pointer:boolean)=>void;onPortDragStart:(event:ReactPointer<HTMLButtonElement>,endpoint:Endpoint)=>void;onMoveStart:(event:ReactPointer<HTMLElement>,device:Device)=>void;onSelect:(selection:Selection,additive?:boolean)=>void;onNodeMenu:Props['onNodeMenu'];onLocate?:Props['onLocate'];
 }) {
   const layout=patchLayout(device);
   const article=useRef<HTMLElement>(null);
@@ -94,7 +96,7 @@ const CanvasCard=memo(function CanvasCard({device,at,page,source,viewer,selected
     onAnimationEnd={enter?event=>{if(event.target===event.currentTarget&&event.animationName==='device-in')onEnterDone(device.id);}:undefined}
     data-device-id={device.id} data-world-x={at.x} data-world-y={at.y} data-display-mode={device.projection?.mode} style={style}>
     <button className="device-head" aria-label={'Inspect '+device.name+' '+device.code} aria-pressed={selected}
-      onPointerDown={event=>onMoveStart(event,device)} onKeyDown={event=>{if(!viewer&&(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey))onNodeMenu?.(event,device.id);}} onClick={event=>{if(event.detail===0)onSelect({kind:'device',id:device.id});}}><NodeHeading device={device}/></button>
+      onPointerDown={event=>onMoveStart(event,device)} onKeyDown={event=>{if(!viewer&&(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey))onNodeMenu?.(event,device.id);}} onClick={event=>{if(event.detail===0)onSelect({kind:'device',id:device.id},event.shiftKey);}}><NodeHeading device={device}/></button>
     {layout&&<PatchBody device={device} mapping={mapping} highlighted={highlights} motionPorts={motionPorts} located={located} emphasis={emphasis} portScale={portScale} onLocate={onLocate} onLabel={viewer?undefined:onLabel} onNotes={onNotes} onDirection={viewer?undefined:onDirection} onDeckConfig={viewer?undefined:onDeckConfig}/>}
     {device.ports.map(port=>{
       const proxy=!!layout&&!layout.visible.has(port.id);
@@ -146,7 +148,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost,
-  onSelection, onPort, onMove, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
+  onSelection, onPort, onMove, onMoveGroup, onDuplicateGroup, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
   const portPointer=useRef<{id:number;origin:Endpoint;start:Point;moved:boolean}|null>(null);
@@ -154,7 +156,12 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   const actions=useRef({onSelection,onPort,onLocate,onLabel,onNotes,onDirection,onDeckConfig,onNodeMenu,onCableMenu,selection});
   actions.current={onSelection,onPort,onLocate,onLabel,onNotes,onDirection,onDeckConfig,onNodeMenu,onCableMenu,selection};
   const stable=useMemo(()=>({
-    select:(value:Selection)=>actions.current.onSelection(value),
+    select:(value:Selection,additive=false)=>{
+      const {selection,onSelection}=actions.current;
+      if(!additive||value?.kind!=='device'){onSelection(value);return;}
+      const ids=deviceSelectionIds(selection);
+      onSelection(selectDevices(ids.includes(value.id)?ids.filter(id=>id!==value.id):[...ids,value.id]));
+    },
     port:(endpoint:Endpoint,pointer:boolean)=>{
       if(pointer&&suppressPortClick.current){suppressPortClick.current=false;return;}
       actions.current.onPort(endpoint);
@@ -220,6 +227,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [dropOver,setDropOver]=useState(false);
   const [copyGhost,setCopyGhost]=useState<{device:Device;at:Point}|null>(null);
+  const [groupDrag,setGroupDrag]=useState<{delta:Point;duplicate:boolean}|null>(null);
+  const [marquee,setMarquee]=useState<{start:Point;end:Point}|null>(null);
   const [moving, setMoving] = useState<{ id: string; at: Point } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; size: NodeSize } | null>(null);
   const [cursor, setCursor] = useState<Point | null>(null);
@@ -242,6 +251,16 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   useLayoutEffect(()=>{previousRoutes.current=routeScene;},[routeScene]);
   const baseWires=routeScene.wires;
   const byId=useMemo(()=>new Map(page.devices.map(device=>[device.id,device])),[page.devices]);
+  const deviceIndices=useMemo(()=>new Map(page.devices.map((device,index)=>[device.id,index])),[page.devices]);
+  const pickedDevices=useMemo(()=>new Set(deviceSelectionIds(selection)),[selection]);
+  const group=useMemo(()=>selection?.kind==='devices'?selection.ids.flatMap(id=>{
+    const device=byId.get(id);
+    return device?[device]:[];
+  }):[],[selection,byId]);
+  const groupBounds=useMemo(()=>deviceBounds(group),[group]);
+  const movedGroup=useMemo(()=>groupDrag?new Map(group.map(device=>[device.id,{
+    ...device,at:{x:device.at.x+groupDrag.delta.x,y:device.at.y+groupDrag.delta.y},
+  }])):undefined,[groupDrag,group]);
   const indices=useMemo(()=>new Map(page.cables.map((cable,index)=>[cable.id,index])),[page.cables]);
   const wires=useMemo(()=>{
     return draftNode ? moveWires(baseWires,draftNode,byId,indices) : baseWires;
@@ -302,6 +321,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     pointers.current.clear();
     if (gesture?.kind==='pan' || gesture?.kind==='pinch') update(gesture.base);
     setCopyGhost(null);
+    setGroupDrag(null);setMarquee(null);
     setMoving(null);
     setResizing(null);
     setDragging(false);
@@ -347,7 +367,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     if (!el) return;
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
-      if (active.current?.kind==='resize') return;
+      const gesture=active.current;
+      if(gesture?.kind==='resize'||gesture?.kind==='marquee'||gesture?.kind==='node'&&gesture.group.length>1)return;
       stopCamera();
       const bounds = el.getBoundingClientRect();
       const previous = viewRef.current;
@@ -429,7 +450,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     pointers.current.set(event.pointerId, at);
     const two = pair();
     if (two && event.pointerType === 'touch') {
-      setMoving(null);
+      setMoving(null);setGroupDrag(null);setMarquee(null);setCopyGhost(null);
       active.current = { kind: 'pinch', anchor: unprojectPoint(viewRef.current, two.center), distance: two.distance, base: viewRef.current };
       setDragging(true);
       capture(event);
@@ -441,7 +462,11 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       stage.current?.focus();
       return;
     }
-    active.current = { kind: 'pan', pointer: event.pointerId, start: at, base: viewRef.current, moved: false };
+    const drawing=!viewer&&!source&&!portDrag&&!space&&event.button===0&&event.pointerType!=='touch'&&
+      (mode==='marquee'||mode==='select'&&event.shiftKey);
+    active.current = drawing
+      ?{kind:'marquee',pointer:event.pointerId,start:at,base:viewRef.current,moved:false,additive:event.shiftKey}
+      :{kind:'pan',pointer:event.pointerId,start:at,base:viewRef.current,moved:false};
     capture(event);
     stage.current?.focus();
   }
@@ -453,11 +478,16 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       return;
     }
     stopCamera();
-    onSelection({ kind: 'device', id: device.id });
-    if (mode !== 'select' || viewer) return;
+    if(event.shiftKey&&!viewer&&(mode==='select'||mode==='marquee')){
+      stable.select({kind:'device',id:device.id},true);
+      return;
+    }
+    const movingGroup=pickedDevices.has(device.id)?group:[];
+    if(movingGroup.length<2)onSelection({kind:'device',id:device.id});
+    if ((mode !== 'select'&&mode!=='marquee') || viewer) return;
     const at = coords(event);
     pointers.current.set(event.pointerId, at);
-    active.current = { kind: 'node', pointer: event.pointerId, device, start: at, base: viewRef.current, moved: false, at: device.at, duplicate:event.altKey&&!!onDuplicate };
+    active.current = { kind: 'node', pointer: event.pointerId, device, start: at, base: viewRef.current, moved: false, at:device.at,duplicate:event.altKey&&!!onDuplicate,group:movingGroup,origins:movingGroup.map(item=>item.at),delta:{x:0,y:0} };
     capture(event);
   }
   function startResize(event: ReactPointer<HTMLButtonElement>, device: Device, axis: ResizeAxis) {
@@ -512,13 +542,24 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     const dx = at.x - gesture.start.x, dy = at.y - gesture.start.y;
     if (Math.hypot(dx, dy) < 3 && !gesture.moved) return;
     gesture.moved = true;
+    if(gesture.kind==='marquee'){
+      setMarquee({start:gesture.start,end:at});
+      return;
+    }
     setDragging(true);
     if (gesture.kind === 'pan') update({ ...gesture.base, x: gesture.base.x + dx, y: gesture.base.y + dy });
     else if (gesture.kind === 'resize') {
       setResizing({id:gesture.device.id,size:resizeTo(gesture,at)});
     } else {
       gesture.at = { x: gesture.device.at.x + dx / gesture.base.zoom, y: gesture.device.at.y + dy / gesture.base.zoom };
-      if(gesture.duplicate) setCopyGhost({device:gesture.device,at:gesture.at});
+      if(gesture.group.length>1){
+        const snapAxis=(value:number,origin:number)=>Math.round(value/diagramGrid)*diagramGrid-origin;
+        gesture.delta=boundedTranslation(gesture.origins,{
+          x:dx?snapAxis(gesture.at.x,gesture.device.at.x):0,y:dy?snapAxis(gesture.at.y,gesture.device.at.y):0,
+        });
+        const {delta,duplicate}=gesture;
+        setGroupDrag(current=>current?.delta.x===delta.x&&current.delta.y===delta.y?current:{delta,duplicate});
+      } else if(gesture.duplicate) setCopyGhost({device:gesture.device,at:gesture.at});
       else setMoving({ id: gesture.device.id, at: gesture.at });
     }
   }
@@ -550,15 +591,37 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       active.current = remainder ? { kind: 'pan', pointer: remainder[0], start: remainder[1], base: viewRef.current, moved: true } : null;
     } else if (gesture.pointer === event.pointerId) {
       active.current = null;
-      if (gesture.kind === 'node' && gesture.moved) {
-        if(gesture.duplicate) onDuplicate?.(gesture.device.id,gesture.at);
-        else onMove(gesture.device.id, gesture.at);
+      if (gesture.kind === 'node') {
+        if(!gesture.moved&&gesture.group.length>1&&!gesture.duplicate)onSelection({kind:'device',id:gesture.device.id});
+        if(gesture.moved){
+          if(gesture.group.length>1){
+            const ids=gesture.group.map(device=>device.id);
+            if(gesture.duplicate)onDuplicateGroup?.(ids,gesture.delta);
+            else onMoveGroup?.(ids,gesture.delta);
+          }else if(gesture.duplicate)onDuplicate?.(gesture.device.id,gesture.at);
+          else onMove(gesture.device.id,gesture.at);
+        }
+      }
+      if(gesture.kind==='marquee'){
+        const initial=gesture.additive?deviceSelectionIds(selection):[];
+        if(!gesture.moved){
+          if(!gesture.additive)onSelection(null);
+        }else{
+          const a=unprojectPoint(gesture.base,gesture.start),b=unprojectPoint(gesture.base,coords(event));
+          const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
+          const ids=page.devices.filter(device=>{
+            const {width,height}=deviceSize(device);
+            return device.at.x<right&&device.at.x+width>left&&device.at.y<bottom&&device.at.y+height>top;
+          }).map(device=>device.id);
+          onSelection(selectDevices([...new Set([...initial,...ids])]));
+        }
       }
       if (gesture.kind === 'resize' && gesture.moved) onResize?.(gesture.device.id, resizeTo(gesture,coords(event)));
       if (gesture.kind === 'pan' && gesture.moved) update(viewRef.current, true);
       if (gesture.kind === 'pan' && !gesture.moved && !source) onSelection(null);
     }
     setCopyGhost(null);
+    setGroupDrag(null);setMarquee(null);
     setMoving(null);
     setResizing(null);
     setDragging(false);
@@ -577,8 +640,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     ? wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')) : undefined;
   const fromText = draftDevice && draftPort ? draftDevice.code + ' · ' + draftPort.label : '';
   const screenOrigin = projectPoint(view, { x: 0, y: 0 });
-  const grid = Math.max(11, 24 * view.zoom);
-  const gridOffset = ((view.zoom * 24) < 11) ? 0 : grid;
+  const grid = Math.max(11, diagramGrid * view.zoom);
+  const gridOffset = ((view.zoom * diagramGrid) < 11) ? 0 : grid;
   const nodeDown = useRef(startNode);
   nodeDown.current = startNode;
   const selectedIds=useMemo(()=>new Set(cableSelectionIds(selection)),[selection]);
@@ -586,14 +649,14 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     const cables = placementRelations();
     return { cables: new Set(cables.map(cable => cable.id)), devices: new Set([
       ...cables.flatMap(cable => [cable.from.deviceId,cable.to.deviceId]),
-      ...(selection?.kind === 'device' ? [selection.id] : []),
+      ...pickedDevices,
     ]), endpoints: cables.flatMap(cable => [cable.from,cable.to]) };
     function placementRelations() {
       if (selection?.kind === 'cable') return page.cables.filter(cable => selectedIds.has(cable.id));
-      if (selection?.kind === 'device') return page.cables.filter(cable => cable.from.deviceId === selection.id || cable.to.deviceId === selection.id);
+      if (pickedDevices.size) return page.cables.filter(cable=>pickedDevices.has(cable.from.deviceId)||pickedDevices.has(cable.to.deviceId));
       return [];
     }
-  }, [selection,page.cables,selectedIds]);
+  }, [selection,page.cables,selectedIds,pickedDevices]);
   const captions=useMemo(()=>{
     if(!cableLabels)return [];
     const named=wires.flatMap(wire=>{
@@ -643,11 +706,25 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       dim={!!(settings.focus&&selection&&!emphasized)} glowLevel={settings.glow&&!reduced?settings.glowLevel:0} endpointPulse={primary&&settings.endpoints&&settings.strength>0&&!reduced&&!hidden}
       interactive={!space&&mode!=='pan'&&!source&&!portDrag&&!placing} onPick={stable.wire} onMenu={onCableMenu?stable.cableMenu:undefined}/>;
   }),[baseWires,visibleWireIndices,selection,selectedIds,related,source,portDrag,placing,settings.focus,settings.glow,settings.glowLevel,settings.endpoints,settings.strength,reduced,hidden,space,mode,stable.wire,stable.cableMenu,!!onCableMenu]);
-  const previewWires=draftNode?wireElements.map((element,index)=>{
+  const singlePreviewWires=draftNode?wireElements.map((element,index)=>{
     const wireIndex=visibleWireIndices[index]!;
     const wire=wires[wireIndex]!;
     return wire===baseWires[wireIndex]?element:cloneElement(element,{wire});
   }):wireElements;
+  const groupWireIndices=useMemo(()=>groupBounds?visibleWireIndices.flatMap((index,elementIndex)=>
+    related.cables.has(baseWires[index]!.cable.id)?[{index,elementIndex}]:[]):[],
+    [baseWires,visibleWireIndices,groupBounds,related.cables]);
+  const previewWires=useMemo(()=>{
+    if(!movedGroup||groupDrag?.duplicate)return singlePreviewWires;
+    const elements=singlePreviewWires.slice();
+    for(const {index,elementIndex} of groupWireIndices){
+      const wire=baseWires[index]!,{cable}=wire;
+      elements[elementIndex]=cloneElement(elements[elementIndex]!,{wire:previewConnection(wire,
+        movedGroup.get(cable.from.deviceId)??byId.get(cable.from.deviceId),
+        movedGroup.get(cable.to.deviceId)??byId.get(cable.to.deviceId),indices.get(cable.id)??0)});
+    }
+    return elements;
+  },[movedGroup,groupDrag?.duplicate,singlePreviewWires,groupWireIndices,baseWires,byId,indices]);
   const lastHighlights=useRef(new Map<string,ReadonlySet<string>>());
   const highlights=useMemo(()=>{
     const byDevice=new Map<string,Set<string>>();
@@ -682,7 +759,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   }),[]);
   const allowResize=!!onResize&&!viewer && mode==='select' && !space && !source && !portDrag && !placing;
   const cardElements=useMemo(()=>page.devices.map(device=><CanvasCard key={device.id} device={device} at={device.at} page={page}
-    selected={selection?.kind==='device'&&selection.id===device.id} related={related.devices.has(device.id)}
+    selected={pickedDevices.has(device.id)} related={related.devices.has(device.id)}
     dim={!!(settings.focus&&selection&&!related.devices.has(device.id))} lift={false}
     emphasis={settings.endpoints} portScale={reduced?1:motionPresets[settings.preset].portScale}
     suspendMotion={reduced||hidden||!!targetFeedback}
@@ -693,10 +770,19 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     located={locatedPort?.deviceId===device.id?locatedPort.portId:undefined}
     snap={(source||portDrag)&&snapAt?.deviceId===device.id?snapAt.portId:undefined}
     targetFeedback={targetFeedback} onPort={stable.port} onPortDragStart={startPort} onMoveStart={startCard} onSelect={stable.select} onNodeMenu={stable.menu} onLocate={onLocate?stable.locate:undefined} onLabel={onLabel?stable.label:undefined} onNotes={onNotes?stable.notes:undefined} onDirection={onDirection?stable.direction:undefined} onDeckConfig={onDeckConfig?stable.deckConfig:undefined}/>),
-    [page,selection,related,settings.focus,settings.endpoints,settings.preset,reduced,hidden,allowResize,resizeHandlers,newIds,finishEntrance,source,portDrag,viewer,portMapping,highlights,motionPorts,targetFeedback,invalidPort,locatedPort,snapAt,stable,startPort,startCard,!!onLocate,!!onLabel,!!onNotes,!!onDirection,!!onDeckConfig]);
-  const previewCards=draftNode&&draftOriginal?cardElements.map((element,index)=>index===draftIndex?cloneElement(element,{
+    [page,selection,pickedDevices,related,settings.focus,settings.endpoints,settings.preset,reduced,hidden,allowResize,resizeHandlers,newIds,finishEntrance,source,portDrag,viewer,portMapping,highlights,motionPorts,targetFeedback,invalidPort,locatedPort,snapAt,stable,startPort,startCard,!!onLocate,!!onLabel,!!onNotes,!!onDirection,!!onDeckConfig]);
+  const singlePreviewCards=draftNode&&draftOriginal?cardElements.map((element,index)=>index===draftIndex?cloneElement(element,{
     device:resizing?draftNode:draftOriginal,at:draftNode.at,lift:!!moving,suspendMotion:true,
   }):element):cardElements;
+  const previewCards=useMemo(()=>{
+    if(!movedGroup||groupDrag?.duplicate)return singlePreviewCards;
+    const elements=singlePreviewCards.slice();
+    for(const [id,device] of movedGroup){
+      const index=deviceIndices.get(id)!;
+      elements[index]=cloneElement(elements[index]!,{at:device.at,lift:true,suspendMotion:true});
+    }
+    return elements;
+  },[singlePreviewCards,movedGroup,groupDrag?.duplicate,deviceIndices]);
   const animated=selection?.kind==='cable'&&settings.flow&&settings.strength>0&&!reduced&&!hidden?wires.find(wire=>wire.cable.id===selection.id&&shownDomains.has(signals[wire.cable.signal]?.domain??'video')):undefined;
   const flowInView=animated?.points.slice(1).some((point,index)=>{
     const a=projectPoint(view,animated.points[index]!);
@@ -705,7 +791,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   });
   const dual=animated&&settings.pulseStyle!=='spectrum'&&endpointPort(page,animated.cable.from)?.role==='bidirectional'&&endpointPort(page,animated.cable.to)?.role==='bidirectional';
   return <>
-    <div className={'canvas-stage ' + (resizing ? 'resizing ' : dragging ? 'dragging ' : '') + ((space || mode === 'pan') ? 'panning ' : '') + (placing ? 'placement' : '') + (dropOver?' library-drop-active':'')}
+    <div className={'canvas-stage ' + (resizing ? 'resizing ' : dragging ? 'dragging ' : '') + ((space || mode === 'pan') ? 'panning ' : '') + (placing||mode==='marquee'&&!space ? 'placement' : '') + (dropOver?' library-drop-active':'')}
       ref={stage} role="region" tabIndex={0} aria-label="Diagram canvas" data-inline-ports={view.zoom>=.55} data-mode={mode} data-camera={cameraActive ? 'moving' : 'idle'} data-route-ms={routeScene.elapsed.toFixed(2)} data-route-computed={routeScene.computed} data-zoom={view.zoom} data-view-x={view.x} data-view-y={view.y}
       style={{ '--grid-size': grid + 'px', '--grid-x': (gridOffset ? screenOrigin.x % grid : 0) + 'px', '--grid-y': (gridOffset ? screenOrigin.y % grid : 0) + 'px' } as CSSProperties}
       onPointerDown={startPan} onPointerMove={move} onPointerUp={finish}
@@ -760,6 +846,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       </svg>}
       <div className="device-layer" style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }}>
         {previewCards}
+        {groupDrag?.duplicate&&movedGroup&&[...movedGroup.values()].map(device=><div key={device.id} className="device-card duplication-ghost" aria-hidden="true"
+          style={{left:device.at.x,top:device.at.y,...deviceSize(device)}}><NodeHeading device={device}/></div>)}
         {placementGhost&&cursor&&placing&&(()=>{
           const center=unprojectPoint(view,cursor);
           return <div className="conversion-placement-ghost" data-clear={placementGhost.valid(center)} aria-hidden="true"
@@ -768,6 +856,15 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
         {copyGhost&&<div className="device-card duplication-ghost" aria-hidden="true" style={{left:copyGhost.at.x,top:copyGhost.at.y,...deviceSize(copyGhost.device)}}><NodeHeading device={copyGhost.device}/></div>}
         {!reduced && departures.map(device => <div className="device-card device-exit" key={'exit-'+device.id} aria-hidden="true" style={{left:device.at.x,top:device.at.y,...deviceSize(device)}} onAnimationEnd={() => setDepartures(items => items.filter(item => item.id!==device.id))}/>) }
       </div>
+      {groupBounds&&<div className="node-group-bounds" aria-hidden="true" style={{
+        left:(groupBounds.x+(groupDrag?.delta.x??0))*view.zoom+view.x,
+        top:(groupBounds.y+(groupDrag?.delta.y??0))*view.zoom+view.y,
+        width:groupBounds.width*view.zoom,height:groupBounds.height*view.zoom,
+      }}/>}
+      {marquee&&<div className="node-marquee" aria-hidden="true" style={{
+        left:Math.min(marquee.start.x,marquee.end.x),top:Math.min(marquee.start.y,marquee.end.y),
+        width:Math.abs(marquee.end.x-marquee.start.x),height:Math.abs(marquee.end.y-marquee.start.y),
+      }}/>}
       {editableWire&&onReconnectStart&&(['from','to'] as const).map(end=>{
         const endpoint=editableWire.cable[end],port=endpointPort(page,endpoint);
         if(!port)return null;
@@ -793,6 +890,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     </div>
     <div className="canvas-status">
       <span className="canvas-count"><i/>{page.devices.length} {page.devices.length === 1 ? 'device' : 'devices'} <b>·</b> {page.cables.length} {page.cables.length === 1 ? 'cable' : 'cables'}</span>
+      {pickedDevices.size>1&&<span className="node-selection-count" role="status">{pickedDevices.size} devices selected</span>}
       {page.cables.length > 0 && <span className="route-key"><span/> Routed cables <b>·</b><span className="unresolved-key"/> Unresolved / preview</span>}
       {onCableLabels&&<label className="canvas-label-toggle" title="Show custom cable labels and names on the canvas"><input type="checkbox" aria-label="Cable Labels on Canvas" checked={cableLabels} onChange={event=>onCableLabels(event.target.checked)}/> Cable labels</label>}
       <div className="zoom-controls">

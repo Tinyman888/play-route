@@ -1,7 +1,8 @@
 import { catalog, newDevice } from './catalog';
 import { instantiate, type DisplayMode, type HardwareProfile } from './hardware';
 import { manufacturerProfiles } from './manufacturers';
-import { folded, id, type Device, type Point } from './model';
+import { boundedTranslation, folded, id, type Cable, type Device, type Endpoint, type Page, type Point } from './model';
+import { validateCable } from './commands';
 import { defaultDisplayMode } from './port-view';
 import { createWorkstation, workstationProfile } from './workstation';
 
@@ -41,5 +42,51 @@ export function independentCopy(source:Device,at:Point,existing:Device[],nameRoo
     code=[...codeRoot].slice(0,32-codeSuffix.length).join('')+codeSuffix;
   }while(names.has(folded(name))||codes.has(folded(code)));
   const {projection,...device}=structuredClone(source);
-  return {...device,id:id(),name,code,at,ports:device.ports.map(({signalLabel,notes,...port})=>({...port,id:id()}))};
+  const hardware=device.hardware;
+  const profile=hardware?.profile;
+  const componentIds=new Map<string,string>();
+  if(hardware&&profile?.workstation){
+    const config=profile.workstation;
+    for(const component of [...config.gpus,...config.cards,...(config.audio?[config.audio]:[])]){
+      const next=id();
+      componentIds.set(component.id,next);
+      component.id=next;
+    }
+    const components=profile.components?.map(part=>({...part,id:componentIds.get(part.id)??part.id}));
+    profile.sockets=profile.sockets.map(socket=>({...socket,key:remap(socket.key),...(socket.exclusive?{exclusive:remap(socket.exclusive)}:{})}));
+    profile.components=components;
+    hardware.components=components;
+    hardware.workstation=config;
+  }
+  function remap(key:string){
+    const separator=key.indexOf(':');
+    if(separator<0)return key;
+    const prefix=componentIds.get(key.slice(0,separator));
+    return prefix?prefix+key.slice(separator):key;
+  }
+  return {...device,id:id(),name,code,at,ports:device.ports.map(({signalLabel,notes,...port})=>({...port,id:id(),
+    ...(port.key?{key:remap(port.key)}:{}),...(port.exclusive?{exclusive:remap(port.exclusive)}:{})}))};
+}
+
+export function copyGraph(nodes:readonly { source:Device; identity:Device }[],cables:readonly Cable[],delta:Point,existing:Device[]){
+  const devices:Device[]=[];
+  const endpoints=new Map<string,{device:Device;ports:Map<string,string>}>();
+  const offset=boundedTranslation(nodes.map(({source})=>source.at),delta);
+  for(const {source,identity} of nodes){
+    const copy=independentCopy(source,{x:source.at.x+offset.x,y:source.at.y+offset.y},[...existing,...devices],identity.name,identity.code);
+    devices.push(copy);
+    endpoints.set(identity.id,{device:copy,ports:new Map(source.ports.map((port,index)=>[port.id,copy.ports[index]!.id]))});
+  }
+  function remapEnd(end:Endpoint):Endpoint|undefined{
+    const match=endpoints.get(end.deviceId),portId=match?.ports.get(end.portId);
+    if(match&&portId)return {deviceId:match.device.id,portId};
+  }
+  const proposed:Page={id:'',title:'',devices,cables:[]};
+  for(const cable of cables){
+    const from=remapEnd(cable.from),to=remapEnd(cable.to);
+    if(!from||!to)continue;
+    const copy={...cable,id:id(),from,to};
+    if(validateCable(proposed,copy).ok)proposed.cables.push(copy);
+  }
+  return {devices,cables:proposed.cables};
 }

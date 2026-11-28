@@ -391,6 +391,7 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
   .topbar .topbar-end button { min-width:35px; }
   .drawer-button span { display:none; }
   .projectbar .mode-button { padding:0 5px; gap:4px; }
+  .projectbar .mode-button span { display:none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
@@ -405,6 +406,12 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .device-card { transition:box-shadow var(--motion-state) var(--motion-ease), opacity var(--motion-state) var(--motion-ease); }
 .device-card:hover, .device-card.device-related { box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--signal) 73%,var(--rule-strong)),0 3px 12px var(--shadow); }
 .device-card.device-selected { box-shadow:inset 0 0 0 2px var(--accent-text),0 4px 12px var(--shadow); }
+.node-group-bounds,.node-marquee { position:absolute; pointer-events:none; }
+.node-group-bounds { z-index:3; outline:1px dashed var(--accent-text); outline-offset:4px; }
+.node-marquee { z-index:5; border:1px solid var(--accent-text); background:var(--accent-wash); }
+.node-selection-count { color:var(--accent-text); font-weight:600; }
+.batch-removal-list { max-height:36vh; overflow:auto; padding-inline-start:22px; }
+.batch-removal-list li+li { margin-top:6px; }
 .device-card.device-lifted { box-shadow:inset 0 0 0 2px var(--accent-text),0 8px 20px var(--shadow); }
 .device-enter { animation:device-in var(--motion-panel) var(--motion-ease) both; }
 .device-exit { pointer-events:none; animation:device-out var(--motion-state) ease-in both; }

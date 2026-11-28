@@ -5,6 +5,8 @@ import { isVideoFormat, isVideoPort, opticalMismatch, portAcceptsFormat, signalC
 import type { VideoFormat } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
+import { boundedTranslation } from './model';
+
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
   { ok: true; choices: string[]; cycle: boolean; provisional: boolean; adapter?:PassiveAdaptation; conditional?:boolean };
@@ -129,6 +131,8 @@ export function swappedCables(page:Page,ids:readonly [string,string],end:CableEn
 }
 
 export type Command =
+  | { type:'move-devices'; pageId:string; ids:readonly string[]; delta:Point }
+  | { type:'remove-devices'; pageId:string; ids:readonly string[] }
   | { type: 'rename'; title: string }
   | { type: 'add-page' }
   | { type: 'rename-page'; pageId: string; title: string }
@@ -213,6 +217,27 @@ export function applyCommand(project: Project, command: Command): Project {
       const all=[...project.pages.flatMap(p=>p.devices),...devices];
       if (new Set(all.map(d=>d.id)).size!==all.length||new Set(all.map(d=>folded(d.code))).size!==all.length) throw new Error('That equipment ID or code is already in use.');
       page = { ...original, devices: [...original.devices, ...devices] };
+      break;
+    }
+    case 'move-devices': {
+      const ids=new Set(command.ids);
+      const moving=original.devices.filter(device=>ids.has(device.id));
+      if(moving.length!==ids.size)throw new Error('The selected equipment changed.');
+      if(!moving.length)return project;
+      if(!Number.isFinite(command.delta.x)||!Number.isFinite(command.delta.y))throw new Error('Invalid device position.');
+      const delta=boundedTranslation(moving.map(device=>device.at),command.delta);
+      if(!delta.x&&!delta.y)return project;
+      page={...original,devices:original.devices.map(device=>ids.has(device.id)?{
+        ...device,at:worldPoint({x:device.at.x+delta.x,y:device.at.y+delta.y}),
+      }:device)};
+      break;
+    }
+    case 'remove-devices': {
+      const ids=new Set(command.ids);
+      const devices=original.devices.filter(device=>!ids.has(device.id));
+      if(original.devices.length-devices.length!==ids.size)throw new Error('The selected equipment changed.');
+      if(!ids.size)return project;
+      page={...original,devices,cables:original.cables.filter(cable=>!ids.has(cable.from.deviceId)&&!ids.has(cable.to.deviceId))};
       break;
     }
     case 'move': {

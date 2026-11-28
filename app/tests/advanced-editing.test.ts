@@ -2,11 +2,11 @@ import { expect,it } from 'vitest';
 import { newDevice,catalog } from '../src/domain/catalog';
 import { applyCommand,indexLinks,inspectReconnect,swappedCables,withoutCables } from '../src/domain/commands';
 import { connectionTargets } from '../src/domain/connection-targets';
-import { independentCopy,nodeClipboard } from '../src/domain/equipment-copy';
+import { copyGraph,independentCopy,nodeClipboard } from '../src/domain/equipment-copy';
 import { instantiate } from '../src/domain/hardware';
 import { endpointKey } from '../src/domain/mapping';
 import { newProject,type Device,type Endpoint,type Port,type Project } from '../src/domain/model';
-import { createWorkstation,newCapture,workstationProfile } from '../src/domain/workstation';
+import { configureDeckDevice,createWorkstation,newCapture,workstationProfile } from '../src/domain/workstation';
 
 function draft(){
   const start=newProject(),page=start.pages[0]!;
@@ -61,4 +61,43 @@ it('clipboard recreates role defaults and copies saved attributes without projec
   expect(clone.ports[0]?.signalLabel).toBeUndefined();
   expect(clone.ports[0]?.notes).toBeUndefined();
   expect(clone.ports[0]?.id).not.toBe(first.id);
+  const originalCard=original.hardware!.workstation!.cards[0]!;
+  const installedCard=clone.hardware!.workstation!.cards[0]!;
+  expect(installedCard.id).not.toBe(originalCard.id);
+  expect(installedCard.profileId).toBe(originalCard.profileId);
+  expect(clone.hardware!.profile.workstation!.cards[0]!.id).toBe(installedCard.id);
+  expect(clone.ports.some(port=>port.key?.startsWith(installedCard.id+':'))).toBe(true);
+  expect(clone.ports.every(port=>!port.key?.startsWith(originalCard.id+':'))).toBe(true);
+  expect(()=>configureDeckDevice(clone,installedCard.id,installedCard.deckMode??'independent',installedCard.modes)).not.toThrow();
+});
+
+it('copies configured workstation cable endpoints and limits group translation atomically',()=>{
+  const {project,page}=draft();
+  const config=createWorkstation();
+  const card=newCapture();
+  card.modes={'sdi-1':'output'};
+  config.cards.push(card);
+  const host=instantiate(workstationProfile(config),{x:900,y:300},page.devices.map(device=>device.code));
+  const output=host.ports.find(port=>port.key?.startsWith(card.id+':')&&port.role==='output')!;
+  const target=page.devices[3]!,input=target.ports[0]!;
+  const connected={id:'test-internal',from:{deviceId:host.id,portId:output.id},to:{deviceId:target.id,portId:input.id},signal:'sdi3g'};
+  const copies=copyGraph([host,target].map(device=>({identity:device,source:device})),[connected,...page.cables],{x:20,y:40},[host,...page.devices]);
+  expect(copies.cables).toHaveLength(1);
+  const [clone,copiedTarget]=copies.devices;
+  const link=copies.cables[0]!;
+  expect(link.from.deviceId).toBe(clone!.id);
+  expect(link.to.deviceId).toBe(copiedTarget!.id);
+  expect(clone!.ports.find(port=>port.id===link.from.portId)?.key?.startsWith(clone!.hardware!.workstation!.cards[0]!.id+':')).toBe(true);
+  expect(link.id).not.toBe(connected.id);
+
+  const ids=page.devices.slice(0,2).map(device=>device.id);
+  const moved=applyCommand(project,{type:'move-devices',pageId:page.id,ids,delta:{x:2e6,y:24}});
+  const [a,b]=moved.pages[0]!.devices;
+  expect(a!.at.y).toBe(24);
+  expect(b!.at.x).toBe(1e6);
+  expect(b!.at.x-a!.at.x).toBe(400);
+  expect(moved.pages[0]!.cables).toBe(page.cables);
+  expect(()=>applyCommand(project,{type:'move-devices',pageId:page.id,ids:[...ids,'missing'],delta:{x:24,y:0}})).toThrow();
+  expect(()=>applyCommand(project,{type:'remove-devices',pageId:page.id,ids:[...ids,'missing']})).toThrow();
+  expect(project.pages[0]).toBe(page);
 });

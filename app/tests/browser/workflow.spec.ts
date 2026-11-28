@@ -1,5 +1,6 @@
 import { expect,test,type Locator,type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import type { Device } from '../../src/domain/model';
 
 const button=(page:Page|Locator,name:string)=>page.getByRole('button',{name,exact:true});
 const stage=(page:Page)=>page.getByRole('region',{name:'Diagram canvas'});
@@ -93,10 +94,25 @@ test('copy, paste, duplicate and Alt drag keep independent device and port IDs a
   const after=(await exportJson(page,button(page,'Download project JSON'))).value.pages[0];
   expect(after.cables).toEqual(before.cables);
   expect(after.devices.slice(0,initial)).toEqual(before.devices);
-  for(const newDevice of after.devices.slice(initial)){
+  const originalDevice=before.devices[0] as Device;
+  for(const newDevice of after.devices.slice(initial) as Device[]){
     expect(newDevice.name).toContain('Copy');
     expect(newDevice.id).not.toBe(before.devices[0].id);
-    expect(newDevice.ports.map(({id,...port}:{id:string})=>port)).toEqual(before.devices[0].ports.map(({id,signalLabel,notes,...port}:{id:string;signalLabel?:string;notes?:string})=>port));
+    const components=(device:Device)=>{
+      const config=device.hardware?.workstation;
+      return config?[...config.gpus,...config.cards,...(config.audio?[config.audio]:[])]:[];
+    };
+    const originalParts=components(originalDevice),clonedParts=components(newDevice);
+    expect(clonedParts).toHaveLength(originalParts.length);
+    const ids=new Map(originalParts.map((component,index)=>[component.id,clonedParts[index]!.id]));
+    expect([...ids].every(([old,next])=>old!==next)).toBe(true);
+    const remap=(value:string|undefined)=>{
+      const prefix=value?.split(':')[0];
+      return prefix&&ids.has(prefix)?ids.get(prefix)!+value!.slice(prefix.length):value;
+    };
+    expect(newDevice.ports.map(({id,...port})=>port)).toEqual(originalDevice.ports.map(({id,signalLabel,notes,...port})=>({
+      ...port,...(port.key?{key:remap(port.key)}:{}),...(port.exclusive?{exclusive:remap(port.exclusive)}:{}),
+    })));
     expect(newDevice.ports.every((port:{id:string})=>!before.devices[0].ports.some((old:{id:string})=>old.id===port.id))).toBe(true);
   }
   await button(page,'Undo').click();await expect(cards(page)).toHaveCount(initial+2);

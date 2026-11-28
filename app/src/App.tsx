@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent as ReactMouse } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Scan, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
-import { deviceSize } from './domain/geometry';
+import { deviceBounds, deviceSize } from './domain/geometry';
 import { laneSpacings } from './domain/lane-routing';
 import { connectionTargets, orderConnection } from './domain/connection-targets';
 import { assessConversion, assessFiber, canPlanFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
 import { configureOptical } from './domain/converter-profiles';
 import { ConversionDialog, OpticalModuleDialog } from './ui/ConversionDialogs';
-import { independentCopy, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
+import { copyGraph, nodeClipboard, type ClipboardNode } from './domain/equipment-copy';
 import { decodeHardwareProfile, demoProject, downloadProject, fromFile } from './domain/portable';
 import { endLabel, inspectReconnect, planDeviceChange, swappedCables, validateLink, withoutCables, type CableEnd, type Command } from './domain/commands';
 import { boundedText, domains, endpointPort, id, sameEndpoint, signals, type Cable, type Device, type Domain, type Endpoint, type Page, type Point, type Project, type Theme, type Role } from './domain/model';
@@ -36,7 +36,7 @@ import { Canvas, SignalFilters, type CanvasApi, type ContextEvent, type Mode } f
 import { Equipment, workstationDrag } from './ui/Equipment';
 import { equipmentProfiles } from './domain/manufacturers';
 import { configurableBroadcastProfile } from './domain/broadcast-equipment';
-import { Inspector, cableSelectionIds, type InspectorEdit, type Selection } from './ui/Inspector';
+import { Inspector, cableSelectionIds, deviceSelectionIds, selectDevices, type InspectorEdit, type Selection } from './ui/Inspector';
 import { Modal, Popover } from './ui/primitives';
 import { useMotion } from './motion';
 import { Settings } from './ui/Settings';
@@ -151,7 +151,7 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
 
 type EditorMenu={kind:'canvas'|'device'|'cable'|'page';id?:string;x:number;y:number;focus:Element};
 type ReconnectIntent={id:string;original:Cable;end:CableEnd;pageId:string;kind:'picker'|'drag'};
-let copiedDevice:ClipboardNode|undefined;
+let copiedDevices:{nodes:ClipboardNode[];cables:Cable[]}|undefined;
 
 type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
 
@@ -259,10 +259,18 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function tellError(error: unknown) { notify(error instanceof Error ? error.message : 'The action could not be completed.', 'error'); }
   function saveFile() { try { downloadProject({...project,presentation:{modes:layouts,cableLabels:showCableLabels}}); } catch (error) { tellError(error); } }
+  useEffect(()=>{
+    const available=new Set(page.devices.map(device=>device.id));
+    select(current=>{
+      const ids=deviceSelectionIds(current);
+      const remaining=ids.filter(id=>available.has(id));
+      return remaining.length===ids.length?current:selectDevices(remaining);
+    });
+  },[page.devices]);
   function selectItem(value: Selection) {
     setLocated(null);
     select(current=>value?.kind==='device'&&current?.kind==='device'&&current.id===value.id?current:value);
-    if (value && small() && !source) setDrawer('inspector');
+    if (value && value.kind!=='devices' && small() && !source) setDrawer('inspector');
   }
   function cancelAction() {
     canvasApi.current?.cancelDrag();
@@ -283,7 +291,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
           setDrawer(null);
-          if(!interrupted&&selection?.kind==='cable'){select(null);setLocated(null);}
+          if(!interrupted&&(selection?.kind==='cable'||selection?.kind==='devices')){select(null);setLocated(null);}
         }
         return;
       }
@@ -295,10 +303,10 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         event.preventDefault(); cancelAction();rewind(project.id, !event.shiftKey);
       } else if ((event.ctrlKey||event.metaKey)&&!viewer&&!event.altKey) {
         const key=event.key.toLowerCase();
-        const device=selection?.kind==='device'?page.devices.find(item=>item.id===selection.id):undefined;
-        if(key==='c'&&device&&!window.getSelection()?.toString()){event.preventDefault();copyDevice(device);}
-        if(key==='v'&&copiedDevice){event.preventDefault();pasteDevice(event.shiftKey);}
-        if(key==='d'&&device){event.preventDefault();duplicateDevice(device.id);}
+        const ids=deviceSelectionIds(selection);
+        if(key==='c'&&ids.length&&!window.getSelection()?.toString()){event.preventDefault();copyDevices(ids);}
+        if(key==='v'&&copiedDevices){event.preventDefault();pasteDevice(event.shiftKey);}
+        if(key==='d'&&ids.length&&!event.shiftKey){event.preventDefault();duplicateDevices(ids);}
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         if(event.key==='F2'&&target?.closest('.page-scroll')&&!viewer&&!event.defaultPrevented){
           event.preventDefault();startPageEdit(page);return;
@@ -309,6 +317,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         const key = event.key.toLowerCase();
         if (key === 'v') chooseMode('select');
         if (key === 'c') chooseMode('connect');
+        if (key === 'b'&&!viewer) chooseMode('marquee');
         if (key === 'h') chooseMode('pan');
         if (key === 'f') canvasApi.current?.fit();
         if (event.key === 'Delete' && selection && !viewer) {event.preventDefault();setRemoval(selection);}
@@ -372,31 +381,53 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       else select(next);
     }
   }
-  function rawDevice(deviceId:string) { return page.devices.find(item=>item.id===deviceId); }
-  function copyDevice(device:Device) {
+  function devicesFor(ids:readonly string[]) {
+    const selected=new Set(ids);
+    return page.devices.filter(device=>selected.has(device.id));
+  }
+  function internalCables(ids:readonly string[]) {
+    const selected=new Set(ids);
+    return page.cables.filter(cable=>selected.has(cable.from.deviceId)&&selected.has(cable.to.deviceId));
+  }
+  function clipboardNode(device:Device) {
+    return nodeClipboard(device,layouts[device.id]??defaultDisplayMode(device),personal);
+  }
+  function copyDevices(ids:string[]) {
     try {
-      copiedDevice=nodeClipboard(device,layouts[device.id]??defaultDisplayMode(device),personal);
-      notify(device.name+' copied. '+copiedDevice.policy);
+      const nodes=devicesFor(ids).map(clipboardNode);
+      if(!nodes.length)return;
+      copiedDevices={nodes,cables:ids.length>1?structuredClone(internalCables(ids)):[]};
+      const first=nodes[0]!;
+      notify(nodes.length===1?first.attributes.name+' copied. '+first.policy:nodes.length+' devices copied.');
     } catch(error){tellError(error);}
   }
-  function pasteDevice(withAttributes=false,where?:Point) {
-    if(!copiedDevice)return;
-    const source=withAttributes?copiedDevice.attributes:copiedDevice.base;
-    const center=where??canvasApi.current?.center()??source.at;
-    const box=deviceSize({...source,projection:projectPorts(source,defaultDisplayMode(source),new Map(),null,scale)});
-    addCopy(source,{x:center.x-box.width/2,y:center.y-box.height/2},copiedDevice.attributes);
+  function pasteDevice(withAttributes=false) {
+    if(!copiedDevices)return;
+    const nodes=copiedDevices.nodes.map(node=>({source:withAttributes?node.attributes:node.base,identity:node.attributes}));
+    const box=deviceBounds(nodes.map(({source})=>({...source,projection:projectPorts(source,defaultDisplayMode(source),new Map(),null,scale)})));
+    if(!box)return;
+    const center=canvasApi.current?.center()??box;
+    addCopies(nodes,withAttributes?copiedDevices.cables:[],{x:center.x-box.x-box.width/2,y:center.y-box.y-box.height/2});
   }
-  function duplicateDevice(deviceId:string,at?:Point) {
-    const original=rawDevice(deviceId);
-    if(original) addCopy({...original,defaultMode:layouts[deviceId]??defaultDisplayMode(original)},at??{x:original.at.x+32,y:original.at.y+32});
+  function duplicateDevice(deviceId:string,at:Point) {
+    const original=page.devices.find(device=>device.id===deviceId);
+    if(original)duplicateDevices([deviceId],{x:at.x-original.at.x,y:at.y-original.at.y});
   }
-  function addCopy(sourceDevice:Device,at:Point,identity=sourceDevice) {
-    if(viewer)return;
-    try {
-      const device=independentCopy(sourceDevice,at,project.pages.flatMap(candidate=>candidate.devices),identity.name,identity.code);
-      command({type:'add-device',pageId:page.id,device});
-      selectItem({kind:'device',id:device.id});
-    } catch(error){tellError(error);}
+  function duplicateDevices(ids:string[],delta={x:32,y:32},withAttributes=true) {
+    try{
+      const nodes=devicesFor(ids).map(identity=>({identity,source:withAttributes?{
+        ...identity,defaultMode:layouts[identity.id]??defaultDisplayMode(identity),
+      }:clipboardNode(identity).base}));
+      addCopies(nodes,withAttributes&&ids.length>1?internalCables(ids):[],delta);
+    }catch(error){tellError(error);}
+  }
+  function addCopies(nodes:{source:Device;identity:Device}[],cables:Cable[],delta:Point) {
+    if(viewer||!nodes.length)return;
+    try{
+      const graph=copyGraph(nodes,cables,delta,project.pages.flatMap(candidate=>candidate.devices));
+      command({type:'install-chain',pageId:page.id,...graph});
+      selectItem(selectDevices(graph.devices.map(device=>device.id)));
+    }catch(error){tellError(error);}
   }
   function startPageEdit(target:Page) {
     setMenu(null);
@@ -408,7 +439,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const bounds=event.currentTarget.getBoundingClientRect();
     const x='clientX' in event?event.clientX||bounds.left:bounds.left;
     const y='clientY' in event?event.clientY||bounds.bottom:bounds.bottom;
-    if(kind==='device'&&itemId){setLocated(null);select({kind:'device',id:itemId});}
+    if(kind==='device'&&itemId&&!deviceSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'device',id:itemId});}
     if(kind==='cable'&&itemId&&!cableSelectionIds(selection).includes(itemId)){setLocated(null);select({kind:'cable',id:itemId});}
     setMenu({kind,id:itemId,x,y,focus:event.currentTarget});
   }
@@ -633,8 +664,14 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     else completeLink(link, link.choices[0]!);
   }
   const pickedConnections=cableSelectionIds(selection).filter(id=>page.cables.some(item=>item.id===id));
-  const removalCables=removal?.kind==='device'?page.cables.filter(cable=>cable.from.deviceId===removal.id||cable.to.deviceId===removal.id).length:cableSelectionIds(removal).length;
-  const removeLabel=removal?.kind==='device'?'Remove device':removalCables>1?'Delete '+removalCables+' Connections':'Remove cable';
+  const removalDeviceIds=new Set(deviceSelectionIds(removal));
+  const affectedCables=removalDeviceIds.size?page.cables.filter(cable=>removalDeviceIds.has(cable.from.deviceId)||removalDeviceIds.has(cable.to.deviceId)):[];
+  const removalCables=removalDeviceIds.size?affectedCables.length:cableSelectionIds(removal).length;
+  const removeLabel=removal?.kind==='devices'?'Remove '+removalDeviceIds.size+' devices':removal?.kind==='device'?'Remove device':removalCables>1?'Delete '+removalCables+' Connections':'Remove cable';
+  const batchMenu=menu?.kind==='device'&&selection?.kind==='devices'&&selection.ids.includes(menu.id??'')?selection:undefined;
+  function endpointName(endpoint:Endpoint) {
+    return (page.devices.find(device=>device.id===endpoint.deviceId)?.code??'Unknown device')+' · '+(endpointPort(page,endpoint)?.label??'Unknown port');
+  }
   const viewKey = project.id + ':' + page.id;
   const visibleSelections = viewer ? 'viewport viewer-workspace' : 'viewport';
   return <>
@@ -672,8 +709,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         <button className="button tool drawer-button" aria-pressed={drawer === 'library'} onClick={() => setDrawer(drawer === 'library' ? null : 'library')} hidden={viewer}><Box size={16}/> <span>Equipment</span></button>
       </div>
       <div className="toolbox" aria-label="Diagram tools">
-        {([{ value: 'select', name: 'Select', Icon: MousePointer2, key: 'V' }, { value: 'connect', name: 'Connect', Icon: Link2, key: 'C' }, { value: 'pan', name: 'Pan', Icon: Hand, key: 'H' }] as const)
-          .filter(entry => !viewer || entry.value !== 'connect').map(({ value, name, Icon, key }) =>
+        {([{ value: 'select', name: 'Select', Icon: MousePointer2, key: 'V' }, { value:'marquee', name:'Marquee', Icon:Scan, key:'B' }, { value: 'connect', name: 'Connect', Icon: Link2, key: 'C' }, { value: 'pan', name: 'Pan', Icon: Hand, key: 'H' }] as const)
+          .filter(entry => !viewer || entry.value !== 'connect'&&entry.value!=='marquee').map(({ value, name, Icon, key }) =>
             <button key={value} className="button mode-button" aria-pressed={mode === value} aria-label={name} title={name + ' (' + key + ')'} onClick={() => chooseMode(value)}><Icon size={16}/><span>{name}</span></button>)}
         {!viewer && <div className="history-controls">
           <button className="icon-button" title="Undo" aria-label="Undo" disabled={!history?.past.length} onClick={() => { cancelAction(); rewind(project.id, true); }}><Undo2 size={16}/></button>
@@ -720,6 +757,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
+          onMoveGroup={(ids,delta)=>{try{command({type:'move-devices',pageId:page.id,ids,delta});}catch(error){tellError(error);}}} onDuplicateGroup={duplicateDevices}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
           targetFeedback={source||portDrag||dragReconnect?targetState.feedback:undefined} reconnect={dragReconnect}
@@ -751,14 +789,20 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     {menu&&<ContextMenu x={menu.x} y={menu.y} close={()=>dismissMenu()}>
       {menu.kind==='page'&&<button className="menu-row" onClick={()=>{const target=project.pages.find(item=>item.id===menu.id);if(target)startPageEdit(target);}}>Rename page <kbd>F2</kbd></button>}
       {menu.kind==='canvas'&&<>
-        <button className="menu-row" disabled={!copiedDevice} onClick={()=>{dismissMenu();pasteDevice();}}>Paste Node Only <kbd>Ctrl+V</kbd></button>
-        <button className="menu-row" disabled={!copiedDevice} onClick={()=>{dismissMenu();pasteDevice(true);}}>Paste with Attributes <kbd>Ctrl+Shift+V</kbd></button>
+        <button className="menu-row" disabled={!copiedDevices} onClick={()=>{dismissMenu();pasteDevice();}}>Paste Node Only <kbd>Ctrl+V</kbd></button>
+        <button className="menu-row" disabled={!copiedDevices} onClick={()=>{dismissMenu();pasteDevice(true);}}>Paste with Attributes <kbd>Ctrl+Shift+V</kbd></button>
         <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.fit();}}>Fit Diagram</button>
       </>}
-      {menu.kind==='device'&&page.devices.filter(device=>device.id===menu.id).map(device=><div key={device.id}>
+      {batchMenu&&<>
+        <button className="menu-row" onClick={()=>{dismissMenu();copyDevices(batchMenu.ids);}}>Copy Selected Devices <kbd>Ctrl+C</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevices(batchMenu.ids);}}>Duplicate with Attributes <kbd>Ctrl+D</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevices(batchMenu.ids,undefined,false);}}>Duplicate Node Only</button>
+        <button className="menu-row danger" onClick={()=>{dismissMenu();setRemoval(batchMenu);}}>Delete Selected Devices</button>
+      </>}
+      {menu.kind==='device'&&!batchMenu&&page.devices.filter(device=>device.id===menu.id).map(device=><div key={device.id}>
         <button className="menu-row" onClick={()=>{dismissMenu();setInspectorEdit({kind:'rename',id:device.id});}}>Rename <kbd>F2</kbd></button>
-        <button className="menu-row" onClick={()=>{dismissMenu();copyDevice(device);}}>Copy Node <kbd>Ctrl+C</kbd></button>
-        <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevice(device.id);}}>Duplicate with Attributes <kbd>Ctrl+D</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();copyDevices([device.id]);}}>Copy Node <kbd>Ctrl+C</kbd></button>
+        <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevices([device.id]);}}>Duplicate with Attributes <kbd>Ctrl+D</kbd></button>
         {device.hardware?.workstation&&<button className="menu-row" onClick={()=>{dismissMenu();saveDevicePreset(device);}}>Save as Preset</button>}
         <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.focusDevice(device);}}>Locate Device</button>
         {device.nodeSize&&<button className="menu-row" onClick={()=>{dismissMenu();command({type:'resize',pageId:page.id,deviceId:device.id});}}>Reset Size</button>}
@@ -852,10 +896,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       </div>
     </Modal>}
     {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
-      <div className="modal-content"><p>{removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
+      <div className="modal-content"><p>{removal.kind==='devices'?removalCables+' affected '+(removalCables===1?'connection':'connections')+' will be removed.':removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
+        {removal.kind==='devices'&&affectedCables.length>0&&<ul className="batch-removal-list" aria-label="Affected connections">
+          {affectedCables.map(cable=><li key={cable.id}>{cable.label||cable.name?((cable.label||cable.name)+' · '):''}{endpointName(cable.from)} → {endpointName(cable.to)}</li>)}
+        </ul>}
         <footer className="modal-actions"><button className="button secondary" onClick={() => setRemoval(null)}>Cancel</button>
           <button className="button danger" onClick={() => {
-            try { command(removal.kind==='device'?{type:'remove',pageId:page.id,kind:'device',id:removal.id}:{type:'remove-cables',pageId:page.id,ids:cableSelectionIds(removal)}); select(null); } catch (error) { tellError(error); }
+            try { command(removal.kind==='devices'?{type:'remove-devices',pageId:page.id,ids:removal.ids}:removal.kind==='device'?{type:'remove',pageId:page.id,kind:'device',id:removal.id}:{type:'remove-cables',pageId:page.id,ids:cableSelectionIds(removal)}); select(null); } catch (error) { tellError(error); }
             setRemoval(null);
           }}>{removeLabel}</button></footer>
       </div>

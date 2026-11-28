@@ -17,9 +17,16 @@ import { PhysicalPortMap, type DeckConfigIntent } from './QuickPortConfig';
 import type { RouteStatus } from '../domain/router';
 import { configurableBroadcastProfile,embedderId,embedderOutputStatus } from '../domain/broadcast-equipment';
 
-export type Selection = { kind:'device'; id:string } | { kind:'cable'; id:string; ids?:string[] } | null;
+export type Selection = { kind:'device'; id:string } | { kind:'devices'; id:string; ids:string[] } | { kind:'cable'; id:string; ids?:string[] } | null;
 export function cableSelectionIds(selection:Selection):string[] {
   return selection?.kind==='cable'?selection.ids??[selection.id]:[];
+}
+export function deviceSelectionIds(selection:Selection):string[] {
+  return selection?.kind==='devices'?selection.ids:selection?.kind==='device'?[selection.id]:[];
+}
+export function selectDevices(ids:string[]):Selection {
+  const id=ids.at(-1);
+  return id===undefined?null:ids.length===1?{kind:'device',id}:{kind:'devices',id,ids};
 }
 function signalColor(cable:Cable,style=getComputedStyle(document.documentElement)){
   if(isFiberMedium(cable.signal))return '#db982d';
@@ -296,7 +303,8 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
   }
   return <div className="inspector-panel">
     <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():
+    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
+      <div className="inspector-empty"><strong>{selection.ids.length} devices selected</strong></div>:
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
         {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}
     </div>
@@ -305,6 +313,6 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
       current={cables.every(item=>item.color===primary.color)?primary.color:undefined} fallback={signalColor(primary)}
       preview={<strong>{cable?signalName(primary.signal):cables.length+' selected cables'}</strong>}
       close={()=>setEditColor(null)} save={applyColor}/>}
-    {!actions.viewer&&selection&&(device||cables.length>0)&&<div className="inspector-bottom"><button className="button danger" onClick={()=>remove(selection)}><Trash2 size={15}/> {cables.length>1?'Delete '+cables.length+' Connections':'Remove '+selection.kind}</button></div>}
+    {!actions.viewer&&selection&&(device||selection.kind==='devices'||cables.length>0)&&<div className="inspector-bottom"><button className="button danger" onClick={()=>remove(selection)}><Trash2 size={15}/> {selection.kind==='devices'?'Remove selected devices':cables.length>1?'Delete '+cables.length+' Connections':'Remove '+selection.kind}</button></div>}
   </div>;
 }
