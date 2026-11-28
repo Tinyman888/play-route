@@ -1,6 +1,6 @@
 # Advanced Multi-Node Editing · Stage C
 
-**PASS WITH NOTES.** Review owner menunggu. Implementasi teruji di `4e62457`, berangkat dari Stage B stabil `152bdc8` dengan 172/172 UAT owner.
+**PASS WITH NOTES.** UAT Stage C 29/29 PASS, kumulatif 201/201 PASS. Masukan tambahan nihil. Implementasi teruji di `4e62457`, berangkat dari Stage B stabil `152bdc8` dengan 172/172 UAT owner.
 
 Group dibuat dari minimal dua perangkat melalui toolbar atau menu konteks. Header menampilkan nama dan jumlah anggota. Menu header membuka editor nama, anggota, dan pemilih warna. Drag header menggeser semua anggota dalam satu transaksi. Gerak dan edit node individu tetap tersedia.
 

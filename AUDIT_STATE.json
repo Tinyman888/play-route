@@ -1,6 +1,6 @@
 {
   "milestone": "Advanced Multi-Node Editing Stage C",
-  "status": "pending_owner_review",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "4e62457f3d2d8baa84c6b731e96fa815a9fb117a",
   "checkpointTag": "advanced-multi-node-stage-c-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 172,
-      "total": 172
+      "passed": 201,
+      "total": 201
     },
     "additionalFeedback": null,
     "stageA": {
@@ -106,7 +106,10 @@
       "additionalFeedback": null
     },
     "stageC": {
-      "status": "pending"
+      "status": "passed",
+      "passed": 29,
+      "total": 29,
+      "additionalFeedback": null
     }
   },
   "testResults": {
@@ -511,15 +514,11 @@
     "repository": "Tinyman888/play-route",
     "visibility": "private",
     "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/advanced-multi-node-stage-b",
-    "stableTag": "advanced-multi-node-stage-b-stable",
-    "checkpointReference": "refs/tags/advanced-multi-node-stage-b-stable^{}",
-    "status": "verified",
-    "milestone": "Stage B",
-    "mainCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5",
-    "featureCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5"
+    "featureRef": "refs/heads/feat/advanced-multi-node-stage-c",
+    "stableTag": "advanced-multi-node-stage-c-stable",
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-c-stable^{}"
   },
-  "nextTask": "Focused Stage C owner UAT. Await owner approval.",
+  "nextTask": "Read-only internal routing discovery and owner architecture review.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md",
@@ -586,7 +585,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-multi-node-stage-b-stable",
+  "stableTag": "advanced-multi-node-stage-c-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
@@ -640,5 +639,17 @@
       "failed": 0,
       "skipped": 0
     }
+  },
+  "stageBGithubSynchronization": {
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainRef": "refs/heads/main",
+    "featureRef": "refs/heads/feat/advanced-multi-node-stage-b",
+    "stableTag": "advanced-multi-node-stage-b-stable",
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-b-stable^{}",
+    "status": "verified",
+    "milestone": "Stage B",
+    "mainCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5",
+    "featureCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5"
   }
 }
