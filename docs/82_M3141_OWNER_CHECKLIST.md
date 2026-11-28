@@ -1,6 +1,6 @@
 # Checklist pemilik · M3.1.4 dan M3.1.4.1
 
-Hasil UAT sebelumnya tetap **61/61 PASS**. Status awal setiap baris di bawah adalah **Belum ditinjau pemilik**. Buka contoh baru dari halaman awal melalui **Open Arena Signal Rehearsal**.
+Pemilik telah menyatakan Delta UAT M3.1.4–M3.1.4.1 **26/26 PASS** tanpa masukan tambahan. Master UAT sebelumnya tetap **61/61 PASS**. Daftar di bawah menjadi panduan reproduksi. [Hasil resmi per kategori](../AUDIT_STATE.json)
 
 | No. | Coba di aplikasi | Yang perlu terlihat |
 |---|---|---|

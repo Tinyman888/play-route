@@ -1,0 +1,51 @@
+{
+  "milestone": "M3.1.4.1",
+  "status": "owner_accepted",
+  "engineeringVerdict": "PASS WITH NOTES",
+  "latestVerifiedCommit": "fd1d3181789eb668622abab524f92e83d47eb869",
+  "checkpointTag": "m3.1.4.1-local",
+  "branch": "feat/m3141-visual-spectrum-equipment",
+  "ownerAcceptance": {
+    "source": "Owner instruction to finalize M3.1.4.1 acceptance",
+    "m3_1": { "result": "PASS", "passed": 26, "total": 26 },
+    "m3_1_1_to_m3_1_3_masterUat": { "result": "PASS", "passed": 61, "total": 61 },
+    "m3_1_4_to_m3_1_4_1_deltaUat": {
+      "result": "PASS",
+      "passed": 26,
+      "total": 26,
+      "categories": {
+        "routing": { "passed": 4, "total": 4 },
+        "interaction": { "passed": 4, "total": 4 },
+        "nodeIntegrity": { "passed": 6, "total": 6 },
+        "spectrumMotion": { "passed": 5, "total": 5 },
+        "equipment": { "passed": 5, "total": 5 },
+        "finalUsability": { "passed": 2, "total": 2 }
+      }
+    },
+    "additionalFeedback": null
+  },
+  "testResults": {
+    "logicPassed": 79,
+    "chromePassed": 74,
+    "logicAndChromeFailed": 0,
+    "logicAndChromeSkipped": 0,
+    "migrationScenariosPassed": 7
+  },
+  "buildStatus": {
+    "typecheck": "passed",
+    "productionBuild": "passed"
+  },
+  "knownIssues": [
+    "Dense diagrams can briefly stutter during device drag.",
+    "Long labels can wrap on narrow nodes. Recorded engineering screenshots used a sample diagram.",
+    "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified."
+  ],
+  "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
+  "nextTask": "Wait for explicit owner authorization before GitHub synchronization or starting another milestone.",
+  "previewUrl": "http://127.0.0.1:4317/",
+  "evidence": {
+    "verification": "docs/81_M3141_VERIFICATION.md",
+    "ownerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
+    "ownerReport": "docs/83_M3141_OWNER_REPORT.md"
+  }
+}

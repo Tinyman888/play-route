@@ -1,6 +1,6 @@
 # Play Route M3.1.4.1 · Laporan pemilik
 
-**Verdict · PASS WITH NOTES.** Preview lokal siap dicoba. Persetujuan pemilik untuk M3.1.4 dan M3.1.4.1 masih menunggu. Hasil UAT yang sudah disetujui tetap 61/61.
+**Verdict teknis · PASS WITH NOTES.** Pemilik menyatakan Delta UAT M3.1.4–M3.1.4.1 **26/26 PASS** tanpa masukan tambahan. Hasil M3.1 **26/26 PASS** dan Master UAT M3.1.1–M3.1.3 **61/61 PASS** tetap tercatat. [Hasil resmi per kategori](../AUDIT_STATE.json)
 
 ## Membuka aplikasi
 
@@ -17,7 +17,7 @@ Kabel putus-putus sebelumnya melewati jalur tampilan yang tidak menjalankan puls
 ## Perangkat
 
 - **Blackmagic Design Mini Converter Audio to SDI 4K** memiliki 2 input SDI (utama dan alternatif), 1 output SDI, 4 input TRS balanced yang bisa beralih antara analog dan pasangan AES/EBU, 1 USB servis dan 1 masukan daya. Mendukung SD hingga 6G SDI. UHD60 berada di luar kemampuan model ini. Konfigurasi memakai jack yang sama dan meminta konfirmasi untuk kabel yang terdampak. Profil diverifikasi terhadap spesifikasi dan diagram resmi. [Spesifikasi](https://www.blackmagicdesign.com/products/miniconverters/techspecs/W-CONM-05) · [Manual](https://documents.blackmagicdesign.com/UserManuals/BlackmagicConvertersManual.pdf)
-- **Blackmagic Design Studio Camera 4K Pro G2** memiliki 13 konektor. Di antaranya SDI dan HDMI keluar, SDI Program Return masuk, dua input XLR, input 3,5 mm dengan fungsi LTC, dua headset dua arah, tiga USB-C, Ethernet 10 Gb dengan informasi daya Type 4 PoE, dan masukan daya DC. Profil mencakup HD dan UHD hingga 2160p60. Profil diverifikasi terhadap spesifikasi dan diagram resmi. [Spesifikasi](https://www.blackmagicdesign.com/products/blackmagicstudiocamera/techspecs/W-CST-12) · [Manual](https://documents.blackmagicdesign.com/UserManuals/BlackmagicStudioCameraManual4k.pdf?_v=1742540410000)
+- **Blackmagic Design Studio Camera 4K Pro G2** memiliki 13 konektor. Di antaranya SDI dan HDMI keluar, SDI Program Return masuk, dua input XLR, input 3,5 mm dengan fungsi LTC, dua headset dua arah, dua USB-C, Ethernet 10 Gb dengan informasi daya Type 4 PoE, serta dua masukan daya, locking DC dan XLR-4 DC. Edisi awal laporan keliru mencatat tiga USB-C dan satu masukan DC. Koreksi ini mengikuti profil yang diterima saat UAT dan catatan inventaris proyek. Profil mencakup HD dan UHD hingga 2160p60. [Catatan inventaris](../data/equipment/m3141-broadcast-source-register.json) · [Spesifikasi](https://www.blackmagicdesign.com/products/blackmagicstudiocamera/techspecs/W-CST-12) · [Manual](https://documents.blackmagicdesign.com/UserManuals/BlackmagicStudioCameraManual4k.pdf?_v=1742540410000)
 - **Television** adalah profil umum dengan 1–4 HDMI masuk. Merek, model, ukuran, resolusi, dan fungsi diisi berdasarkan perangkat yang Anda pakai. Sambungan SDI memerlukan converter.
 
 ## Pengujian, performa dan data
@@ -29,7 +29,7 @@ Pada 200 perangkat dan 400 kabel, waktu menghitung rute berubah dari 13,4 ke 14,
 ## Batasan
 
 - Diagram padat masih dapat tersendat sesaat, termasuk saat menggeser perangkat. Angka performa berasal dari Chrome headless pada PC pengujian.
-- Nama panjang dapat membungkus menjadi beberapa baris ketika node sempit. Tampilan diagram pribadi CG EN masih perlu ditinjau pemilik.
+- Nama panjang dapat membungkus menjadi beberapa baris ketika node sempit. Rekaman pemeriksaan teknis CG EN memakai diagram latihan.
 - Audio embedder menawarkan subset format yang sudah dikenal editor. Failover, audio, tally, daya dan remote kamera adalah informasi perencanaan. Kemampuan perangkat nyata belum diuji langsung.
 
 ## Checkpoint dan bukti
