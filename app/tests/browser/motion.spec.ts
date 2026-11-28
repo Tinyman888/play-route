@@ -24,7 +24,7 @@ test('selected path animates its actual geometry and marks both endpoints, with 
     return [first,second];
   });
   expect(offsets[0]).toBeGreaterThan(offsets[1]!);
-  await expect(page.locator('.signal-trail')).toHaveCount(8);
+  await expect(page.locator('.signal-spectrum-color')).toHaveCount(5);
   await expect(page.locator('.wire-selected .wire-endpoint-halo')).toHaveCount(2);
   await expect(page.locator('.device-related')).toHaveCount(2);
   await expect(page.locator('.endpoint-lit')).toHaveCount(2);
@@ -53,7 +53,10 @@ test('Spectrum, Original and Aurora retain the base cable color and stop in redu
   const stage=await page.locator('.canvas-stage').boundingBox();
   expect(layer?.width).toBe(stage?.width);
   expect(layer?.height).toBe(stage?.height);
-  expect(await colors()).toBeGreaterThan(4);
+  await expect(flow).toHaveAttribute('data-unresolved','true');
+  await expect(flow.locator('.signal-spectrum-color')).toHaveCount(5);
+  await expect(wire).toHaveCSS('stroke-dasharray','5px, 5px');
+  expect(await wire.evaluate(w=>getComputedStyle(w).stroke)).toBe(ownColor);
   for(const style of ['original','aurora']){
     await b('Settings').click();await b('Motion & Visual Effects').click();
     await page.getByLabel('Pulse style').selectOption(style);
@@ -69,6 +72,63 @@ test('Spectrum, Original and Aurora retain the base cable color and stop in redu
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(flow).toHaveCount(0);
   await expect(wire).toHaveCSS('stroke-dasharray','5px, 5px');
+});
+
+test('Spectrum adapts a fixed set of strokes to short and long rounded routes',async({page})=>{
+  await page.goto('/');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await button('Open Arena Signal Rehearsal').click();
+  await button('Camera, Audio & Spectrum Workshop').click();
+  const routes=await page.locator('[data-route-state=routed] path[data-wire-id]').evaluateAll(nodes=>nodes.map(node=>{
+    const path=node as SVGPathElement;
+    return {id:path.dataset.wireId!,d:path.getAttribute('d')!,length:path.getTotalLength()};
+  }).sort((a,b)=>a.length-b.length));
+  const short=routes[0]!;
+  const long=[...routes].reverse().find(route=>route.d.includes('Q')&&route.length>short.length)!;
+  expect(long).toBeDefined();
+  const hit=(id:string)=>page.locator('[data-hit-wire="'+id+'"]');
+  const overlay=page.locator('.canvas-stage [data-wire-flow-path]');
+  const chain=overlay.locator('[data-spectrum-pulse-count]');
+
+  await hit(short.id).press('Enter');
+  await expect(overlay).toHaveAttribute('data-wire-flow-path',short.d);
+  await expect(chain).toBeAttached();
+  const shortCount=Number(await chain.getAttribute('data-spectrum-pulse-count'));
+  expect(shortCount).toBeGreaterThanOrEqual(2);
+
+  await hit(long.id).press('Shift+Enter');
+  await expect(page.locator('.wire-selected .wire-line')).toHaveCount(2);
+  await expect(overlay).toHaveCount(1);
+  await expect(overlay).toHaveAttribute('data-wire-flow-path',long.d);
+  await expect(overlay).toHaveAttribute('data-unresolved','false');
+  await expect(page.locator('.wire-primary .wire-line')).toHaveCSS('stroke-dasharray','none');
+  await expect(chain).toBeAttached();
+  const longCount=Number(await chain.getAttribute('data-spectrum-pulse-count'));
+  expect(longCount).toBeGreaterThan(shortCount);
+  const metrics=await chain.locator('path').evaluateAll(nodes=>nodes.map(node=>{
+    const css=getComputedStyle(node);
+    const start=Number(css.getPropertyValue('--start'));
+    const end=Number(css.getPropertyValue('--end'));
+    return {d:node.getAttribute('d'),stroke:css.stroke,start,end,seconds:parseFloat(css.animationDuration),
+      dash:css.strokeDasharray.split(/[, ]+/).map(parseFloat),filter:css.filter};
+  }));
+  expect(metrics).toHaveLength(7);
+  const colors=metrics.slice(1,6);
+  expect(new Set(colors.map(track=>track.stroke)).size).toBe(5);
+  const spacing=long.length/longCount;
+  for(const [index,track] of colors.entries()){
+    expect(track.d).toBe(long.d);
+    expect(track.start).toBeCloseTo(-index*spacing,3);
+    expect(track.dash[0]).toBeGreaterThan(0);
+    expect(track.dash[0]).toBeLessThan(spacing);
+    expect((track.start-track.end)/track.seconds).toBeCloseTo(480,1);
+    expect(track.filter).toBe('none');
+  }
+  expect(metrics[0]!.dash.reduce((a,b)=>a+b)).toBeCloseTo(spacing,2);
+  expect(metrics[6]!.dash.reduce((a,b)=>a+b)).toBeCloseTo(spacing,2);
+
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
 });
 
 test('nearby compatible port snaps without committing extra changes', async ({ page }) => {

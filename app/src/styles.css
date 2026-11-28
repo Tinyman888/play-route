@@ -760,7 +760,7 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .wire-selected .wire-glow-inner { opacity:calc(var(--glow-level) * .32); }
 .wire-motion-layer { transform:translateZ(0); }
 .signal-flow { pointer-events:none; }
-.signal-flow :is(.signal-trail,.signal-core,.signal-halo) { fill:none; stroke:var(--pulse-color,var(--signal)); stroke-linecap:round; stroke-dashoffset:var(--start); animation:signal-sweep var(--duration) linear infinite; }
+.signal-flow :is(.signal-trail,.signal-core,.signal-halo,.signal-spectrum-color) { fill:none; stroke:var(--pulse-color,var(--signal)); stroke-linecap:round; stroke-dashoffset:var(--start); animation:signal-sweep var(--duration) linear infinite; }
 .signal-flow .signal-core { stroke:color-mix(in srgb,#fff 82%,var(--pulse-color,var(--signal))); }
 .signal-flow[data-pulse-style=original] .signal-core { filter:drop-shadow(0 0 calc(2px * var(--pulse-glow)) var(--signal)); }
 .motion-pulse-sample { width:100%; max-height:66px; --signal:var(--video); border:1px solid var(--rule); border-radius:5px; background:var(--canvas); }

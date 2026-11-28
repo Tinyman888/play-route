@@ -703,7 +703,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     const b=projectPoint(view,point);
     return Math.max(a.x,b.x)>=-12&&Math.min(a.x,b.x)<=size.width+12&&Math.max(a.y,b.y)>=-12&&Math.min(a.y,b.y)<=size.height+12;
   });
-  const dual=animated&&endpointPort(page,animated.cable.from)?.role==='bidirectional'&&endpointPort(page,animated.cable.to)?.role==='bidirectional';
+  const dual=animated&&settings.pulseStyle!=='spectrum'&&endpointPort(page,animated.cable.from)?.role==='bidirectional'&&endpointPort(page,animated.cable.to)?.role==='bidirectional';
   return <>
     <div className={'canvas-stage ' + (resizing ? 'resizing ' : dragging ? 'dragging ' : '') + ((space || mode === 'pan') ? 'panning ' : '') + (placing ? 'placement' : '') + (dropOver?' library-drop-active':'')}
       ref={stage} role="region" tabIndex={0} aria-label="Diagram canvas" data-inline-ports={view.zoom>=.55} data-mode={mode} data-camera={cameraActive ? 'moving' : 'idle'} data-route-ms={routeScene.elapsed.toFixed(2)} data-route-computed={routeScene.computed} data-zoom={view.zoom} data-view-x={view.x} data-view-y={view.y}
