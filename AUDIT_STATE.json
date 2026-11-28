@@ -1,42 +1,164 @@
 {
-  "milestone": "M3.1.4.1",
-  "status": "owner_accepted",
+  "milestone": "M3.1.5",
+  "status": "pending_owner_review",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "fd1d3181789eb668622abab524f92e83d47eb869",
-  "checkpointTag": "m3.1.4.1-local",
-  "branch": "feat/m3141-visual-spectrum-equipment",
+  "latestVerifiedCommit": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
+  "checkpointTag": "m3.1.5-local",
+  "branch": "feat/m315-performance-reliability",
+  "verifiedSourceBase": "fd1d3181789eb668622abab524f92e83d47eb869",
+  "handoffCommit": "7a619e0bfaa0da557131b2fb227a97d87105ff49",
   "ownerAcceptance": {
-    "source": "Owner instruction to finalize M3.1.4.1 acceptance",
-    "m3_1": { "result": "PASS", "passed": 26, "total": 26 },
-    "m3_1_1_to_m3_1_3_masterUat": { "result": "PASS", "passed": 61, "total": 61 },
-    "m3_1_4_to_m3_1_4_1_deltaUat": {
-      "result": "PASS",
-      "passed": 26,
-      "total": 26,
-      "categories": {
-        "routing": { "passed": 4, "total": 4 },
-        "interaction": { "passed": 4, "total": 4 },
-        "nodeIntegrity": { "passed": 6, "total": 6 },
-        "spectrumMotion": { "passed": 5, "total": 5 },
-        "equipment": { "passed": 5, "total": 5 },
-        "finalUsability": { "passed": 2, "total": 2 }
-      }
-    },
-    "additionalFeedback": null
+    "status": "pending",
+    "previouslyApprovedChecks": 113,
+    "previousMilestone": "M3.1.4.1",
+    "previousRecord": {
+      "source": "Owner instruction to finalize M3.1.4.1 acceptance",
+      "m3_1": {
+        "result": "PASS",
+        "passed": 26,
+        "total": 26
+      },
+      "m3_1_1_to_m3_1_3_masterUat": {
+        "result": "PASS",
+        "passed": 61,
+        "total": 61
+      },
+      "m3_1_4_to_m3_1_4_1_deltaUat": {
+        "result": "PASS",
+        "passed": 26,
+        "total": 26,
+        "categories": {
+          "routing": {
+            "passed": 4,
+            "total": 4
+          },
+          "interaction": {
+            "passed": 4,
+            "total": 4
+          },
+          "nodeIntegrity": {
+            "passed": 6,
+            "total": 6
+          },
+          "spectrumMotion": {
+            "passed": 5,
+            "total": 5
+          },
+          "equipment": {
+            "passed": 5,
+            "total": 5
+          },
+          "finalUsability": {
+            "passed": 2,
+            "total": 2
+          }
+        }
+      },
+      "additionalFeedback": null
+    }
   },
   "testResults": {
     "logicPassed": 79,
-    "chromePassed": 74,
+    "chromePassed": 75,
     "logicAndChromeFailed": 0,
     "logicAndChromeSkipped": 0,
-    "migrationScenariosPassed": 7
+    "migrationScenariosPassed": null,
+    "previousVerifiedMigrationScenarios": 7
   },
   "buildStatus": {
     "typecheck": "passed",
     "productionBuild": "passed"
   },
+  "performance": {
+    "primaryWorkload": {
+      "devices": 200,
+      "cables": 400
+    },
+    "pairedDrag": {
+      "runsPerBuild": 8,
+      "framesPerBuild": 160,
+      "medianOfP95Ms": [
+        27.8,
+        27.8
+      ],
+      "worstMs": [
+        90.3,
+        34.7
+      ],
+      "framesOver25Ms": [
+        18,
+        14
+      ],
+      "framesOver50Ms": [
+        8,
+        0
+      ]
+    },
+    "combinedEditor": {
+      "dragP95Ms": [
+        62.5,
+        69.5
+      ],
+      "afterGcHeapMiB": [
+        33.1,
+        33.1
+      ]
+    },
+    "portSelector": {
+      "runsPerBuild": 8,
+      "clickToFrameP95Ms": [
+        521.9,
+        387.5
+      ],
+      "playwrightOpenP95Ms": [
+        979.84,
+        803.34
+      ],
+      "playwrightSearchP95Ms": [
+        313.79,
+        340.12
+      ],
+      "playwrightCommitP95Ms": [
+        828.07,
+        758.58
+      ]
+    },
+    "routingQuality": {
+      "primaryRouted": 400,
+      "primaryRecomputedOnResize": 4,
+      "independentOverlap": 0,
+      "nodeIntersections": 0,
+      "endpointErrors": 0,
+      "intentionalBlockedRoutes": 1
+    },
+    "extendedWorkloads": [
+      {
+        "devices": 300,
+        "cables": 600,
+        "routed": 600,
+        "dragP95Ms": 145.8,
+        "dragMaxMs": 173.8,
+        "resizeP95Ms": 7,
+        "afterGcHeapMiB": 45,
+        "pickerClickToFrameP95Ms": 538.5,
+        "pickerWallP95Ms": 1345.09
+      },
+      {
+        "devices": 500,
+        "cables": 1000,
+        "routed": 1000,
+        "dragP95Ms": 195.8,
+        "dragMaxMs": 201.5,
+        "resizeP95Ms": 7.1,
+        "afterGcHeapMiB": 68.8,
+        "pickerClickToFrameP95Ms": 1293.8,
+        "pickerWallP95Ms": 2284.51
+      }
+    ]
+  },
   "knownIssues": [
-    "Dense diagrams can briefly stutter during device drag.",
+    "The 200/400 aspirational drag and port-selector p95 targets remain unmet. Isolated drag tails improved, while the one-pass mixed workload still stuttered.",
+    "Native modal style recalculation remains expensive. Port search p95 was 26.3 ms slower in the final Playwright sample.",
     "Long labels can wrap on narrow nodes. Recorded engineering screenshots used a sample diagram.",
     "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified."
   ],
@@ -47,13 +169,15 @@
     "visibility": "private",
     "mainCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
     "featureCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
-    "stableTag": "m3.1.4.1-stable"
+    "stableTag": "m3.1.4.1-stable",
+    "milestone": "M3.1.4.1"
   },
-  "nextTask": "Wait for owner direction before starting another milestone.",
+  "nextTask": "Review the focused owner UAT for M3.1.5 before any milestone transition.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
-    "verification": "docs/81_M3141_VERIFICATION.md",
-    "ownerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
-    "ownerReport": "docs/83_M3141_OWNER_REPORT.md"
+    "verification": "docs/84_M315_VERIFICATION.md",
+    "previousVerification": "docs/81_M3141_VERIFICATION.md",
+    "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
+    "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md"
   }
 }
