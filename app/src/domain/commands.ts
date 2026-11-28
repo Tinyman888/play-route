@@ -5,7 +5,8 @@ import { isVideoFormat, isVideoPort, opticalMismatch, portAcceptsFormat, signalC
 import type { VideoFormat } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, optionalText, readNodeSize, type NodeSize } from './model';
 
-import { boundedTranslation } from './model';
+import { boundedTranslation, WORLD_LIMIT } from './model';
+import type { NodePosition } from './node-layout';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
@@ -131,6 +132,7 @@ export function swappedCables(page:Page,ids:readonly [string,string],end:CableEn
 }
 
 export type Command =
+  | { type:'layout-devices'; pageId:string; positions:readonly NodePosition[] }
   | { type:'move-devices'; pageId:string; ids:readonly string[]; delta:Point }
   | { type:'remove-devices'; pageId:string; ids:readonly string[] }
   | { type: 'rename'; title: string }
@@ -217,6 +219,24 @@ export function applyCommand(project: Project, command: Command): Project {
       const all=[...project.pages.flatMap(p=>p.devices),...devices];
       if (new Set(all.map(d=>d.id)).size!==all.length||new Set(all.map(d=>folded(d.code))).size!==all.length) throw new Error('That equipment ID or code is already in use.');
       page = { ...original, devices: [...original.devices, ...devices] };
+      break;
+    }
+    case 'layout-devices': {
+      const positions=new Map(command.positions.map(({id,at})=>[id,at]));
+      if(positions.size!==command.positions.length||
+        original.devices.filter(device=>positions.has(device.id)).length!==positions.size)throw new Error('The selected equipment changed.');
+      let changed=false;
+      const devices=original.devices.map(device=>{
+        const at=positions.get(device.id);
+        if(!at)return device;
+        if(Math.abs(at.x)>WORLD_LIMIT||Math.abs(at.y)>WORLD_LIMIT)throw new Error('The position is outside the workspace.');
+        const next=worldPoint(at);
+        if(next.x===device.at.x&&next.y===device.at.y)return device;
+        changed=true;
+        return {...device,at:next};
+      });
+      if(!changed)return project;
+      page={...original,devices};
       break;
     }
     case 'move-devices': {

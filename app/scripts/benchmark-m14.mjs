@@ -303,8 +303,61 @@ async function repeatedGesture(browser,rounds,gesture){
   }finally{await Promise.all(opened.map(({context})=>context.close()));}
 }
 
+async function benchmarkNodeLayout(browser) {
+  const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+  try{
+    const page=await context.newPage();
+    const fixture=makeFixture(200,'dense');
+    const group=fixture.pages[0].devices.slice(0,10);
+    group.forEach((device,index)=>{device.at.y+=index*4;});
+    await page.goto(url);
+    await page.getByLabel('Import project file').setInputFiles({
+      name:'layout-workload.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture)),
+    });
+    await stage(page).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.canvas-stage')?.dataset.camera==='idle');
+    await page.evaluate(async ids=>{
+      for(const id of ids){
+        const head=document.querySelector('[data-device-id="'+id+'"] .device-head');
+        head.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerType:'mouse',shiftKey:true}));
+        await new Promise(requestAnimationFrame);
+      }
+    },group.map(device=>device.id));
+    await page.waitForFunction(()=>document.querySelectorAll('.device-selected').length===10);
+    const control=stage(page).getByRole('button',{name:'Align Top',exact:true});
+    const main=page.locator('main[data-revision]');
+    const cableIds=()=>stage(page).locator('[data-wire-id]').evaluateAll(nodes=>nodes.map(node=>node.dataset.wireId));
+    const before=await cableIds();
+    const observations=[];
+    for(let round=0;round<=8;round++){
+      const revision=await main.getAttribute('data-revision');
+      const started=performance.now();
+      await control.click();
+      await page.waitForFunction(revision=>Number(document.querySelector('main[data-revision]').dataset.revision)===Number(revision)+1,revision);
+      const elapsed=copy(performance.now()-started);
+      const routing=await routeReadout(page);
+      if(routing.routed!==400||routing.recomputed>=400||JSON.stringify(await cableIds())!==JSON.stringify(before)){
+        throw new Error('Layout did not preserve all routes and cable identities.');
+      }
+      if(round>0)observations.push({elapsedMs:elapsed,...routing});
+      await exact(page,'Undo').click();
+      await page.waitForFunction(()=>document.querySelector('[data-device-id="bench-1"]').dataset.worldY==='4');
+    }
+    const times=observations.map(item=>item.elapsedMs).sort((a,b)=>a-b);
+    return {browser:browser.version(),size:200,cables:400,selected:group.length,operation:'Align Top',
+      method:'One warmup and eight Chrome click-to-revision samples on the same fixture with Undo between runs.',
+      medianMs:copy((times[3]+times[4])/2),p95Ms:times[7],observations};
+  }finally{await context.close();}
+}
+
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
+  if(process.env.PLAY_ROUTE_BENCH_NODE_LAYOUT==='1'){
+    const result=await benchmarkNodeLayout(browser);
+    await mkdir(resolve(destination,'..'),{recursive:true});
+    await writeFile(destination,JSON.stringify(result,null,2));
+    console.log(JSON.stringify(result));
+  }else{
   const repeatDrag=Number(process.env.PLAY_ROUTE_BENCH_REPEAT_DRAG);
   const repeatSelection=Number(process.env.PLAY_ROUTE_BENCH_REPEAT_SELECTION);
   if(repeatDrag>0||repeatSelection>0){
@@ -322,6 +375,7 @@ try {
   const result={date:new Date().toISOString(),release,layout:lanes?'separated rack lanes':'legacy compact grid',browser:browser.version(),environment:'Windows 11 Pro 10.0.26300, AMD Ryzen 7 5700X, 16 GiB, Chrome headless 1440×900',method:'Fresh context per workload. Identical fixture geometry and browser across builds. Input timings include Playwright overhead. Adjacent rAF intervals record 20 controlled gestures from the same pointer origin. Multi-selection issues up to 50 keyboard actions, one per frame. Heap is Chromium estimated JS heap with a separate CDP post-GC reading. Long tasks cover the full workload from navigation, including import and resize where available. Full-mode workload uses an identical equipment fixture; M1.4 renders additional real ports.',results,hardware:await extras(browser)};
   await mkdir(resolve(destination,'..'),{recursive:true});
   await writeFile(destination,JSON.stringify(result,null,2));
+  }
   }
 } finally {await browser.close();}
 

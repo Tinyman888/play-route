@@ -1,4 +1,4 @@
-import { cloneElement, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
+import { cloneElement, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointer, type MouseEvent as ReactMouse } from 'react';
 import { Box, Focus, Link2, Maximize, Maximize2, Minus, MoveHorizontal, Plus, Route, X } from 'lucide-react';
 import { deviceDomain, type Template } from '../domain/catalog';
 import { boundedView, deviceBounds, deviceSize, normals, fitView, getRouteScene, labelPosition, moveWires, portAnchor, previewConnection, previewPath, projectPoint, unprojectPoint, zoomAt, type RouteScene, type Wire } from '../domain/geometry';
@@ -30,6 +30,7 @@ type Gesture = { kind: 'pan'; pointer: number; start: Point; base: View; moved: 
   { kind: 'resize'; pointer: number; device: Device; start: Point; base: View; size: Size; axis: ResizeAxis; moved: boolean } |
   { kind: 'pinch'; anchor: Point; distance: number; base: View };
 type Props = PortAnnotationActions&{
+  layoutControls?:ReactNode;
   placementGhost?:Size&{valid:(point:Point)=>boolean};
   page: Page; laneSpacing?:number; invalidPort?: Endpoint | null; locatedPort?: Endpoint | null; initialView?: View; writeView: (view: View) => void;
   viewer: boolean; mode: Mode; space: boolean; selection: Selection; source: Endpoint | null; placing: Pick<Template,'id'|'name'> | null;
@@ -147,7 +148,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 });
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
-  page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost,
+  page, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost, layoutControls,
   onSelection, onPort, onMove, onMoveGroup, onDuplicateGroup, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
@@ -865,6 +866,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
         left:Math.min(marquee.start.x,marquee.end.x),top:Math.min(marquee.start.y,marquee.end.y),
         width:Math.abs(marquee.end.x-marquee.start.x),height:Math.abs(marquee.end.y-marquee.start.y),
       }}/>}
+      {layoutControls&&!dragging&&!marquee&&!resizing&&<div className="node-layout-bar" role="group" aria-label="Arrange selected devices"
+        onPointerDown={event=>event.stopPropagation()} onContextMenu={event=>event.stopPropagation()}>{layoutControls}</div>}
       {editableWire&&onReconnectStart&&(['from','to'] as const).map(end=>{
         const endpoint=editableWire.cable[end],port=endpointPort(page,endpoint);
         if(!port)return null;

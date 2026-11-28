@@ -16,9 +16,9 @@ const device=(id:string,x:number,y:number):Device=>({
   ],
 });
 const wire=(from:string,to:string)=>({id:from+'-'+to,from:{deviceId:from,portId:from+'-out'},to:{deviceId:to,portId:to+'-in'},signal:'hdmi'});
-async function open(page:Page){
+async function open(page:Page,devices=[device('A',0,0),device('B',550,0),device('C',0,520),device('D',550,520)]){
   const fixture={schemaVersion:4,id:'stage-a-fixture',title:'Stage A fixture',revision:0,pages:[{id:'page',title:'Control',
-    devices:[device('A',0,0),device('B',550,0),device('C',0,520),device('D',550,520)],
+    devices,
     cables:[wire('A','B'),wire('B','C'),wire('C','D')]}]};
   await page.goto('/');
   await page.getByLabel('Import project file').setInputFiles({name:'stage-a.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
@@ -220,3 +220,60 @@ for(const theme of ['dark','light','graphite','olive']){
     await expect(selected(page)).toHaveCount(2);
   });
 }
+
+
+test('layout controls use rendered node bounds at any zoom, keep selection and commit one connected edit',async({page})=>{
+  const layoutDevices=[
+    {...device('A',10.125,17.25),nodeSize:{width:335,height:210}},
+    {...device('B',485.875,245.625),nodeSize:{width:425,height:260}},
+    {...device('C',1120.25,720.875),nodeSize:{width:370,height:295}},
+    device('D',1650,1060),
+  ];
+  await open(page,layoutDevices);
+  const toolbar=stage(page).getByRole('group',{name:'Arrange selected devices'});
+  await node(page,'A').press('Enter');
+  await expect(toolbar).toHaveCount(0);
+  await node(page,'B').press('Shift+Enter');
+  const distribute=toolbar.getByRole('button',{name:'Distribute Horizontally',exact:true});
+  await expect(distribute).toBeDisabled();
+  await expect(distribute).toHaveAttribute('title',/at least three/);
+  await node(page,'C').press('Shift+Enter');
+  await expect(selected(page)).toHaveCount(3);
+  const base=await exported(page);
+  const bounds=await page.locator('.device-card[data-device-id]').evaluateAll(nodes=>nodes.map(node=>{
+    const {width,height}=getComputedStyle(node);
+    return {width:parseFloat(width),height:parseFloat(height)};
+  }));
+  expect(new Set(bounds.slice(0,3).map(box=>box.width)).size).toBe(3);
+  expect(new Set(bounds.slice(0,3).map(box=>box.height)).size).toBe(3);
+  await button(page,'Zoom in').click();
+  await toolbar.getByRole('button',{name:'Align Right',exact:true}).click();
+  await expect(selected(page)).toHaveCount(3);
+  const aligned=await exported(page);
+  const right=Math.max(...base.pages[0]!.devices.slice(0,3).map((device,index)=>device.at.x+bounds[index]!.width));
+  for(const [index,device] of aligned.pages[0]!.devices.slice(0,3).entries()){
+    expect(device.at.x+bounds[index]!.width).toBeCloseTo(right,4);
+    expect(device.at.y).toBe(base.pages[0]!.devices[index]!.at.y);
+  }
+  expect(aligned.revision).toBe(base.revision+1);
+  expect(aligned.pages[0]!.cables).toEqual(base.pages[0]!.cables);
+  await button(page,'Undo').click();
+  expect((await exported(page)).pages).toEqual(base.pages);
+  await expect(selected(page)).toHaveCount(3);
+  await button(page,'Redo').click();
+  expect((await exported(page)).pages).toEqual(aligned.pages);
+  await button(page,'Undo').click();
+  await button(page,'Fit diagram').click();
+  await expect(stage(page)).toHaveAttribute('data-camera','idle');
+  await node(page,'A').press('Shift+F10');
+  const menu=page.getByRole('group',{name:'Context actions'});
+  await menu.getByRole('button',{name:'Distribute Vertically',exact:true}).click();
+  const spaced=(await exported(page)).pages[0]!;
+  const [a,b,c]=spaced.devices;
+  expect(a!.at.y).toBe(base.pages[0]!.devices[0]!.at.y);
+  expect(c!.at.y).toBe(base.pages[0]!.devices[2]!.at.y);
+  expect(b!.at.y-a!.at.y-bounds[0]!.height).toBeCloseTo(c!.at.y-b!.at.y-bounds[1]!.height,4);
+  expect(spaced.devices.map(node=>node.at.x)).toEqual(base.pages[0]!.devices.map(node=>node.at.x));
+  expect(spaced.cables).toEqual(base.pages[0]!.cables);
+  await expect(selected(page)).toHaveCount(3);
+});

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent as ReactMouse } from 'react';
+import { AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignHorizontalSpaceBetween, AlignVerticalSpaceBetween } from 'lucide-react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Scan, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
 import productConfig from './product-config.json';
 import { catalog, newDevice, type Template } from './domain/catalog';
 import { patchLayout } from './domain/patch-layout';
 import type { RouteStatus } from './domain/router';
 import { deviceBounds, deviceSize } from './domain/geometry';
+import { layoutActions, planNodeLayout, type LayoutAction } from './domain/node-layout';
 import { laneSpacings } from './domain/lane-routing';
 import { connectionTargets, orderConnection } from './domain/connection-targets';
 import { assessConversion, assessFiber, canPlanFiber, convertibleConnectors, placementPreview, planChain, type Assist, type ChainOption } from './domain/conversion';
@@ -151,6 +153,11 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
 
 type EditorMenu={kind:'canvas'|'device'|'cable'|'page';id?:string;x:number;y:number;focus:Element};
 type ReconnectIntent={id:string;original:Cable;end:CableEnd;pageId:string;kind:'picker'|'drag'};
+const layoutIcons:Record<LayoutAction['id'],typeof AlignHorizontalJustifyStart>={
+  left:AlignHorizontalJustifyStart, 'horizontal-center':AlignHorizontalJustifyCenter, right:AlignHorizontalJustifyEnd,
+  top:AlignVerticalJustifyStart, 'vertical-middle':AlignVerticalJustifyCenter, bottom:AlignVerticalJustifyEnd,
+  'distribute-horizontal':AlignHorizontalSpaceBetween, 'distribute-vertical':AlignVerticalSpaceBetween,
+};
 let copiedDevices:{nodes:ClipboardNode[];cables:Cable[]}|undefined;
 
 type LinkChoice = { from: Endpoint; to: Endpoint; loop: boolean; choices: string[]; cycle: boolean; provisional: boolean };
@@ -216,6 +223,19 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
     return {...device,projection:projectPorts(device,display,mapping,located??source??portDrag,scale,targetState.reveal.get(device.id))};
   })}),[page,layouts,mapping,located,source,portDrag,scale,targetState.reveal]);
+  const layoutPlans=useMemo(()=>{
+    if(viewer||selection?.kind!=='devices'||source||portDrag||reconnect||placing||chainPlacement)return undefined;
+    const boxes=visuals.devices.map(device=>({id:device.id,...device.at,...deviceSize(device)}));
+    const ids=new Set(selection.ids);
+    return new Map(layoutActions.map(action=>[action.id,planNodeLayout(boxes,ids,action)]));
+  },[viewer,selection,source,portDrag,reconnect,placing,chainPlacement,visuals.devices]);
+  function applyLayout(action:LayoutAction) {
+    const plan=layoutPlans?.get(action.id);
+    if(!plan?.positions)return;
+    canvasApi.current?.cancelDrag();
+    try{command({type:'layout-devices',pageId:page.id,positions:plan.positions});}
+    catch(error){tellError(error);}
+  }
   const chainGhost=useMemo(()=>chainPlacement?placementPreview(chainPlacement.option,chainPlacement.positions,visuals.devices,scale):undefined,
     [chainPlacement,visuals.devices,scale]);
   const [drawer, setDrawer] = useState<'library' | 'inspector' | null>(null);
@@ -752,7 +772,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             </Popover></div>
           </div>
         </div>
-        <Canvas key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
+        <Canvas layoutControls={layoutPlans&&layoutActions.map(action=>{
+          const Icon=layoutIcons[action.id],reason=layoutPlans.get(action.id)?.reason;
+          return <button key={action.id} type="button" className="icon-button" aria-label={action.label}
+            aria-disabled={!!reason} aria-description={reason} title={reason?action.label+' · '+reason:action.label}
+            onClick={()=>applyLayout(action)}><Icon size={17}/></button>;
+        })} key={viewKey} ref={canvasApi} page={visuals} laneSpacing={laneSpacings[preferences.laneSpacing]} initialView={workspace.views[viewKey]} writeView={view => storeView(viewKey, view)}
           viewer={viewer} invalidPort={invalidPort} locatedPort={located} mapping={mapping} onLocate={locate} mode={mode} space={space} selection={selection} source={source} portDrag={portDrag} onPortDrag={setPortDrag} onPortDrop={finishPortDrag} placing={chainPlacement?{id:'conversion-placement',name:chainPlacement.option.hops[chainPlacement.positions.length]?.profile.name??'Conversion equipment'}:placing} shownDomains={vis} placementGhost={chainGhost}
           cableLabels={showCableLabels} adaptations={adaptations} onCableLabels={value=>{void present(project.id,{cableLabels:value}).catch(tellError);}}
           onLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}} onNotes={setNote} onDirection={quickDirection} onDeckConfig={openDeckConfig}
@@ -794,6 +819,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         <button className="menu-row" onClick={()=>{dismissMenu();canvasApi.current?.fit();}}>Fit Diagram</button>
       </>}
       {batchMenu&&<>
+        {layoutPlans&&<div className="node-layout-menu" role="group" aria-label="Arrange selected devices">
+          {layoutActions.map(action=>{
+            const reason=layoutPlans.get(action.id)?.reason;
+            return <button key={action.id} className="menu-row" disabled={!!reason} aria-description={reason}
+              title={reason} onClick={()=>{dismissMenu();applyLayout(action);}}>{action.label}</button>;
+          })}
+        </div>}
         <button className="menu-row" onClick={()=>{dismissMenu();copyDevices(batchMenu.ids);}}>Copy Selected Devices <kbd>Ctrl+C</kbd></button>
         <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevices(batchMenu.ids);}}>Duplicate with Attributes <kbd>Ctrl+D</kbd></button>
         <button className="menu-row" onClick={()=>{dismissMenu();duplicateDevices(batchMenu.ids,undefined,false);}}>Duplicate Node Only</button>
