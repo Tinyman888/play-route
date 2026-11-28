@@ -1,12 +1,12 @@
 {
-  "milestone": "M3.1.5.1",
-  "status": "owner_accepted",
-  "engineeringVerdict": "PASS",
-  "latestVerifiedCommit": "c97998e637b511bce9cb6fe21c5e95f0604afe4b",
-  "checkpointTag": "m3.1.5.1-local",
-  "branch": "feat/m3151-spectrum-pulse-chain",
-  "verifiedSourceBase": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
-  "handoffCommit": "61c6297",
+  "milestone": "Advanced Multi-Node Editing Stage A",
+  "status": "pending_owner_review",
+  "engineeringVerdict": "PASS WITH NOTES",
+  "latestVerifiedCommit": "23d84d40411cabd331037bf85e8ce701f65e412f",
+  "checkpointTag": "advanced-multi-node-stage-a-local",
+  "branch": "feat/advanced-multi-node-stage-a",
+  "verifiedSourceBase": "6eac90357612d958244e6f1fcb03593f8fa3baac",
+  "handoffCommit": "6eac90357612d958244e6f1fcb03593f8fa3baac",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -82,13 +82,17 @@
       "passed": 128,
       "total": 128
     },
-    "additionalFeedback": null
+    "additionalFeedback": null,
+    "stageA": {
+      "status": "pending"
+    }
   },
   "testResults": {
-    "scope": "Chrome motion, routing, and cable color suites",
-    "chromePassed": 9,
+    "logicPassed": 80,
+    "chromePassed": 78,
     "failed": 0,
-    "skipped": 0
+    "skipped": 0,
+    "migrationSuite": "not repeated"
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -234,13 +238,48 @@
           }
         }
       ]
+    },
+    "stageA": {
+      "browser": "158.0.8127.88",
+      "devices": 200,
+      "cables": 400,
+      "roundsPerCase": 8,
+      "framesPerRound": 20,
+      "measurements": [
+        {
+          "version": "M3.1.5.1",
+          "medianOfP95Ms": 20.9,
+          "maxMs": 62.7,
+          "framesOver50Ms": 2
+        },
+        {
+          "version": "Stage A",
+          "medianOfP95Ms": 20.8,
+          "maxMs": 48.6,
+          "framesOver50Ms": 0
+        },
+        {
+          "version": "Stage A collective",
+          "medianOfP95Ms": 27.8,
+          "maxMs": 104.2,
+          "framesOver50Ms": 8
+        }
+      ],
+      "collectiveCommit": {
+        "devices": 10,
+        "computeMs": 6.9,
+        "recomputed": 20,
+        "routed": 400,
+        "blocked": 0
+      }
     }
   },
   "knownIssues": [
     "The 200/400 aspirational drag and port-selector p95 targets remain unmet. Isolated drag tails improved, while the one-pass mixed workload still stuttered.",
     "Native modal style recalculation remains expensive. Port search p95 was 26.3 ms slower in the final Playwright sample.",
     "Long labels can wrap on narrow nodes. Recorded engineering screenshots used a sample diagram.",
-    "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified."
+    "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified.",
+    "On the 200/400 fixture, dragging 10 selected nodes measured 27.8 ms median p95 with a 104.2 ms longest frame. Unattached cables remain on their committed geometry during collective preview and affected routing is resolved on drop."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
@@ -252,10 +291,10 @@
     "stableTag": "m3.1.4.1-stable",
     "milestone": "M3.1.4.1"
   },
-  "nextTask": "Await owner direction for the next milestone.",
+  "nextTask": "Focused owner UAT for Advanced Multi-Node Editing Stage A.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
-    "verification": "docs/85_M3151_SPECTRUM_PULSE_CHAIN.md",
+    "verification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -265,7 +304,8 @@
       "durationSeconds": 9.24,
       "width": 1600,
       "height": 960
-    }
+    },
+    "stageAScreenshot": "Play-Route-Stage-A-Collective-Drag.png"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -283,5 +323,18 @@
     "engineeringVerdict": "PASS WITH NOTES",
     "evidence": "docs/84_M315_VERIFICATION.md"
   },
-  "stableTag": "m3.1.5.1-stable"
+  "acceptedBaseline": {
+    "milestone": "M3.1.5.1",
+    "commit": "6eac90357612d958244e6f1fcb03593f8fa3baac",
+    "verifiedImplementation": "c97998e637b511bce9cb6fe21c5e95f0604afe4b",
+    "tag": "m3.1.5.1-stable",
+    "verification": "docs/85_M3151_SPECTRUM_PULSE_CHAIN.md",
+    "scopedTests": {
+      "scope": "Chrome motion, routing, and cable color suites",
+      "chromePassed": 9,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "historicalStableTag": "m3.1.5.1-stable"
 }
