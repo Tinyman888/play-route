@@ -1,14 +1,14 @@
 {
-  "milestone": "M3.1.5",
-  "status": "pending_owner_review",
-  "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
-  "checkpointTag": "m3.1.5-local",
-  "branch": "feat/m315-performance-reliability",
-  "verifiedSourceBase": "fd1d3181789eb668622abab524f92e83d47eb869",
-  "handoffCommit": "7a619e0bfaa0da557131b2fb227a97d87105ff49",
+  "milestone": "M3.1.5.1",
+  "status": "pending_spectrum_owner_review",
+  "engineeringVerdict": "PASS",
+  "latestVerifiedCommit": "c97998e637b511bce9cb6fe21c5e95f0604afe4b",
+  "checkpointTag": "m3.1.5.1-local",
+  "branch": "feat/m3151-spectrum-pulse-chain",
+  "verifiedSourceBase": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
+  "handoffCommit": "61c6297",
   "ownerAcceptance": {
-    "status": "pending",
+    "status": "pending_spectrum_owner_review",
     "previouslyApprovedChecks": 113,
     "previousMilestone": "M3.1.4.1",
     "previousRecord": {
@@ -55,15 +55,34 @@
         }
       },
       "additionalFeedback": null
+    },
+    "m315DeltaUat": {
+      "source": "Owner-reported M3.1.5 Delta UAT",
+      "result": "14/15 PASS",
+      "passed": 14,
+      "total": 15,
+      "categories": {
+        "performance": {
+          "passed": 5,
+          "total": 5
+        },
+        "functionalRegression": {
+          "passed": 5,
+          "total": 5
+        },
+        "visualAndDataIntegrity": {
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "spectrumCablePulseAppearance": "pending_owner_review"
     }
   },
   "testResults": {
-    "logicPassed": 79,
-    "chromePassed": 75,
-    "logicAndChromeFailed": 0,
-    "logicAndChromeSkipped": 0,
-    "migrationScenariosPassed": null,
-    "previousVerifiedMigrationScenarios": 7
+    "scope": "Chrome motion, routing, and cable color suites",
+    "chromePassed": 9,
+    "failed": 0,
+    "skipped": 0
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -154,7 +173,62 @@
         "pickerClickToFrameP95Ms": 1293.8,
         "pickerWallP95Ms": 2284.51
       }
-    ]
+    ],
+    "milestone": "M3.1.5",
+    "spectrumAnimation": {
+      "scope": "M3.1.5 to M3.1.5.1, one primary selected Spectrum cable",
+      "browser": "158.0.8127.88",
+      "frameIntervals": [
+        {
+          "version": "M3.1.5",
+          "route": "routed",
+          "style": "spectrum",
+          "active": 1,
+          "frames": {
+            "samples": 144,
+            "p50": 6.9,
+            "p95": 7,
+            "worst": 7.1
+          }
+        },
+        {
+          "version": "M3.1.5",
+          "route": "blocked",
+          "style": "spectrum",
+          "active": 1,
+          "frames": {
+            "samples": 144,
+            "p50": 6.9,
+            "p95": 7,
+            "worst": 7.1
+          }
+        },
+        {
+          "version": "M3.1.5.1",
+          "route": "routed",
+          "style": "spectrum",
+          "active": 1,
+          "frames": {
+            "samples": 144,
+            "p50": 6.9,
+            "p95": 7,
+            "worst": 7.1
+          }
+        },
+        {
+          "version": "M3.1.5.1",
+          "route": "blocked",
+          "style": "spectrum",
+          "active": 1,
+          "frames": {
+            "samples": 144,
+            "p50": 6.9,
+            "p95": 7.1,
+            "worst": 7.1
+          }
+        }
+      ]
+    }
   },
   "knownIssues": [
     "The 200/400 aspirational drag and port-selector p95 targets remain unmet. Isolated drag tails improved, while the one-pass mixed workload still stuttered.",
@@ -172,12 +246,35 @@
     "stableTag": "m3.1.4.1-stable",
     "milestone": "M3.1.4.1"
   },
-  "nextTask": "Review the focused owner UAT for M3.1.5 before any milestone transition.",
+  "nextTask": "Owner review of Spectrum cable pulse appearance. The other 14 M3.1.5 Delta UAT criteria are accepted.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
-    "verification": "docs/84_M315_VERIFICATION.md",
+    "verification": "docs/85_M3151_SPECTRUM_PULSE_CHAIN.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
-    "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md"
+    "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
+    "m315Verification": "docs/84_M315_VERIFICATION.md",
+    "interactionRecording": {
+      "filename": "Play-Route-M3.1.5.1-Spectrum-Pulse-Chain.mp4",
+      "durationSeconds": 9.24,
+      "width": 1600,
+      "height": 960
+    }
+  },
+  "previousCheckpoint": {
+    "milestone": "M3.1.5",
+    "latestVerifiedCommit": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
+    "checkpointTag": "m3.1.5-local",
+    "branch": "feat/m315-performance-reliability",
+    "testResults": {
+      "logicPassed": 79,
+      "chromePassed": 75,
+      "logicAndChromeFailed": 0,
+      "logicAndChromeSkipped": 0,
+      "migrationScenariosPassed": null,
+      "previousVerifiedMigrationScenarios": 7
+    },
+    "engineeringVerdict": "PASS WITH NOTES",
+    "evidence": "docs/84_M315_VERIFICATION.md"
   }
 }
