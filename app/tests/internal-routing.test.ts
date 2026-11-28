@@ -20,6 +20,10 @@ const row = (output:number,input:number):Crosspoint => ({outputKey:'sdi-output-'
 const setRoutes = (project:Project,device:Device,...changes:CrosspointChange[]) =>
   applyCommand(project,{type:'set-crosspoints',pageId:project.pages[0]!.id,deviceId:device.id,changes});
 const currentDevice = (project:Project,device:Device) => project.pages[0]!.devices.find(item=>item.id===device.id)!;
+const assignments = (project:Project,device:Device) => {
+  const routing = currentDevice(project,device).internalRouting;
+  return routing?.kind === 'crosspoints' ? routing.assignments : undefined;
+};
 const newIndex = createSignalIndexCache();
 
 function fixture() {
@@ -47,12 +51,12 @@ it('assigns Videohub fan-out and independent sources, preserving cables and atom
   const configured=setRoutes(project,hub,row(1,1),row(2,1),row(4,1),row(3,2));
   const reassigned=setRoutes(configured,hub,row(3,3));
   const rows=[row(1,1),row(2,1),row(3,2),row(4,1)];
-  expect(currentDevice(configured,hub).internalRouting?.assignments).toEqual(rows);
+  expect(assignments(configured,hub)).toEqual(rows);
   expect(setRoutes(configured,hub,...rows.toReversed())).toBe(configured);
-  expect(currentDevice(reassigned,hub).internalRouting?.assignments).toEqual([row(1,1),row(2,1),row(3,3),row(4,1)]);
+  expect(assignments(reassigned,hub)).toEqual([row(1,1),row(2,1),row(3,3),row(4,1)]);
   expect(reassigned.schemaVersion).toBe(5);
   const cleared=setRoutes(reassigned,hub,{outputKey:'sdi-output-3',inputKey:null});
-  expect(currentDevice(cleared,hub).internalRouting?.assignments).toEqual([row(1,1),row(2,1),row(4,1)]);
+  expect(assignments(cleared,hub)).toEqual([row(1,1),row(2,1),row(4,1)]);
   expect(reassigned.revision).toBe(project.revision+2);
   const undone=nextRevision(reassigned,project);
   expect(undone.schemaVersion).toBe(5);
@@ -127,8 +131,8 @@ it('copies crosspoints only with attributes, and reconciles stable keys during h
   const installed=applyCommand(project,{type:'install-chain',pageId:page.id,devices:[copy],cables:[]});
   expect(installed.schemaVersion).toBe(5);
   const edited=setRoutes(installed,copy,row(1,2),{outputKey:'sdi-output-2',inputKey:null});
-  expect(currentDevice(source,hub).internalRouting?.assignments).toEqual([row(1,1),row(2,2)]);
-  expect(currentDevice(edited,copy).internalRouting?.assignments).toEqual([row(1,2)]);
+  expect(assignments(source,hub)).toEqual([row(1,1),row(2,2)]);
+  expect(assignments(edited,copy)).toEqual([row(1,2)]);
   const hardware=hub.hardware!.profile;
   const updated=reviseDevice(device,hardware);
   const stillSupported=applyCommand(source,{type:'edit-device',pageId:page.id,device:updated});
@@ -196,7 +200,7 @@ it('migrates legacy projects read-only, persists v5 on IndexedDB reopen, and rou
   const persisted=decodeProject((await third.list())[0]);
   third.close();
   expect(persisted.schemaVersion).toBe(5);
-  expect(currentDevice(persisted,hub).internalRouting?.assignments).toEqual([row(1,2),row(2,2)]);
+  expect(assignments(persisted,hub)).toEqual([row(1,2),row(2,2)]);
   const imported=await fromFile(new File([JSON.stringify(persisted)],'portable.json'));
   expect(imported.schemaVersion).toBe(5);
   expect(imported.id).not.toBe(project.id);
@@ -208,7 +212,7 @@ it('rejects malformed or future project data without overwriting an unsupported 
   const {project,page,hub}=fixture();
   const assigned=setRoutes(project,hub,row(1,1));
   expect(()=>decodeProject({...assigned,schemaVersion:4})).toThrow(/requires project version 5/);
-  expect(()=>decodeProject({...assigned,schemaVersion:6})).toThrow(/Unsupported project version/);
+  expect(()=>decodeProject({...assigned,schemaVersion:7})).toThrow(/Unsupported project version/);
   const bad=(kind:string,assignments:Crosspoint[])=>({...assigned,pages:[{...page,devices:page.devices.map(device=>device===hub?{
     ...device,internalRouting:{kind,assignments},
   }:device)}]});
@@ -216,7 +220,7 @@ it('rejects malformed or future project data without overwriting an unsupported 
   expect(()=>decodeProject(bad('crosspoints',[row(1,1),row(1,2)]))).toThrow(/only one input/);
   expect(()=>decodeProject(bad('future',[row(1,1)]))).toThrow(/Unsupported internal routing/);
   const factory=new IDBFactory(), repository=await LocalProjects.open(factory);
-  const future={...assigned,schemaVersion:6};
+  const future={...assigned,schemaVersion:7};
   const open=factory.open(databaseName);
   await new Promise<void>((resolve,reject)=>{
     open.onerror=()=>reject(open.error);

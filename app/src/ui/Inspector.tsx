@@ -4,7 +4,7 @@ import { type Cable, type Device, type Endpoint, type Page, type Port, endpointP
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
 import { reachable, type CableEnd } from '../domain/commands';
 import { endpointKey, mappingFor, type Mapping } from '../domain/mapping';
-import { videohubPorts } from '../domain/internal-routing';
+import { atemPorts, videohubPorts } from '../domain/internal-routing';
 import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
@@ -62,6 +62,7 @@ type DeviceActions={
 };
 
 function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,configureRouting,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+  const routingDevice = videohubPorts(device) ? 'Videohub' : atemPorts(device) ? 'ATEM' : undefined;
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
@@ -112,10 +113,11 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
       <h4>Optical module</h4><p>{device.hardware?.profile.opticalModule?'Optical SDI · LC single-mode':'Empty slot · configuration required'}</p>
       {!viewer&&<button className="button secondary" onClick={()=>configureOptical(device)}>Configure Optical Module</button>}
     </section>}
-    {videohubPorts(device)&&<section className="inspect-section">
+    {routingDevice&&<section className="inspect-section">
       <h4>Internal routing</h4>
-      <p className="inspect-annotation">{device.internalRouting?.assignments.length??0} outputs assigned · Planned</p>
-      {!viewer&&<button className="button secondary" onClick={()=>configureRouting(device)}>Edit Videohub Routing</button>}
+      <p className="inspect-annotation">{device.internalRouting?.kind==='atem' ? device.internalRouting.outputs.length :
+        device.internalRouting?.assignments.length??0} outputs assigned · Planned</p>
+      {!viewer&&<button className="button secondary" onClick={()=>configureRouting(device)}>Edit {routingDevice} Routing</button>}
     </section>}
     <section className="inspect-section">
       <h4>Ports <span>{device.ports.length}</span></h4>

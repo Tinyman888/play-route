@@ -46,6 +46,8 @@ import { Settings } from './ui/Settings';
 import { EditorMenu as ContextMenu } from './ui/EditorMenu';
 import { ReconnectPicker } from './ui/ReconnectPicker';
 import { VideohubRoutingDialog } from './ui/VideohubRoutingDialog';
+import { AtemRoutingDialog } from './ui/AtemRoutingDialog';
+import { atemPorts } from './domain/internal-routing';
 import { connectionAdaptations } from './domain/passive-adapters';
 import { fontScale, usePreferences } from './preferences';
 
@@ -305,6 +307,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   function command(action: Command) {
     if (viewer) return project;
     return commit(project.id, action);
+  }
+  function saveRouting(action: Command) {
+    try {
+      command(action);
+      setRoutingDeviceId(undefined);
+    } catch(error){tellError(error);}
   }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
@@ -967,12 +975,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     {opticalDevice&&opticalDevice.hardware&&<OpticalModuleDialog device={opticalDevice} close={()=>setOpticalDevice(null)} save={module=>{
       changeHardware(opticalDevice,configureOptical(opticalDevice.hardware!.profile,module));setOpticalDevice(null);
     }}/>}
-    {!viewer&&routingDevice&&<VideohubRoutingDialog key={routingDevice.id} device={routingDevice} close={()=>setRoutingDeviceId(undefined)} save={changes=>{
-      try {
-        command({type:'set-crosspoints',pageId:page.id,deviceId:routingDevice.id,changes});
-        setRoutingDeviceId(undefined);
-      } catch(error){tellError(error);}
-    }}/>}
+    {!viewer&&routingDevice&&(atemPorts(routingDevice)
+      ? <AtemRoutingDialog key={routingDevice.id} device={routingDevice} close={()=>setRoutingDeviceId(undefined)}
+          save={routing=>saveRouting({type:'set-atem-routing',pageId:page.id,deviceId:routingDevice.id,routing})}/>
+      : <VideohubRoutingDialog key={routingDevice.id} device={routingDevice} close={()=>setRoutingDeviceId(undefined)}
+          save={changes=>saveRouting({type:'set-crosspoints',pageId:page.id,deviceId:routingDevice.id,changes})}/>)}
     {activeCable&&reconnect?.kind==='picker'&&<ReconnectPicker page={page} cable={activeCable} end={reconnect.end}
       close={()=>setReconnect(null)} choose={reconnectTo} swap={withId=>proposeSwap([activeCable.id,withId],reconnect.end)}/>}
     {swap&&<Modal title={'Swap '+endLabel(swap.end)+'s?'} close={()=>setSwap(null)}>

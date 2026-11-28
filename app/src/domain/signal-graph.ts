@@ -1,16 +1,24 @@
 import { physicalPort } from './hardware';
-import { videohubPorts } from './internal-routing';
+import { atemPorts, videohubPorts } from './internal-routing';
 import type { Device, Endpoint, Page, Port } from './model';
 
+type BusEndpoint = {deviceId:string;busKey:string};
+export type SignalAddress = Endpoint | BusEndpoint;
 export type SignalEdge = { kind:'cable'; cableId:string; from:Endpoint; to:Endpoint; signal:string } |
-  { kind:'fixed'|'crosspoint'; from:Endpoint; to:Endpoint };
+  { kind:'fixed'|'crosspoint'; from:Endpoint; to:Endpoint } |
+  { kind:'bus-selection'; from:Endpoint; to:BusEndpoint } |
+  { kind:'aux-assignment'; from:SignalAddress; to:Endpoint };
 export type TraceDirection = 'upstream'|'downstream';
-const signalEndpointKey = ({deviceId,portId}: Endpoint) => deviceId.length+':'+deviceId+portId;
+function signalEndpointKey(address: SignalAddress) {
+  const prefix = address.deviceId.length+':'+address.deviceId;
+  return 'portId' in address ? prefix+'p'+address.portId : prefix+'b'+address.busKey;
+}
 type SignalPort = {role:Port['role']; configurable:boolean};
 type SignalIndex = {
   incoming: Map<string, SignalEdge[]>;
   outgoing: Map<string, SignalEdge[]>;
   ports: Map<string, SignalPort>;
+  buses: Set<string>;
 };
 
 function fixedLinks(device: Device) {
@@ -18,17 +26,21 @@ function fixedLinks(device: Device) {
 }
 
 function buildSignalIndex(page: Page): SignalIndex {
-  const index: SignalIndex = {incoming:new Map(), outgoing:new Map(), ports:new Map()};
+  const index: SignalIndex = {incoming:new Map(), outgoing:new Map(), ports:new Map(), buses:new Set()};
+  const known = (key:string) => index.ports.has(key) || index.buses.has(key);
   function add(edge: SignalEdge) {
     const from = signalEndpointKey(edge.from), to = signalEndpointKey(edge.to);
-    if (!index.ports.has(from) || !index.ports.has(to)) return;
+    if (!known(from) || !known(to)) return;
     const out = index.outgoing.get(from), into = index.incoming.get(to);
     if (out) out.push(edge); else index.outgoing.set(from, [edge]);
     if (into) into.push(edge); else index.incoming.set(to, [edge]);
   }
   for (const device of page.devices) {
-    const videohub = videohubPorts(device);
-    const configurable = new Set([...(videohub?.inputs ?? []), ...(videohub?.outputs ?? [])].map(port => port.id));
+    const videohub = videohubPorts(device), atem = atemPorts(device);
+    const numbered = videohub ?? atem;
+    const configurable = new Set([...(numbered?.inputs ?? []), ...(numbered?.outputs ?? [])].map(port => port.id));
+    const bus = (busKey:string):BusEndpoint => ({deviceId:device.id,busKey});
+    for (const {key} of atem?.buses ?? []) index.buses.add(signalEndpointKey(bus(key)));
     const ports = new Map<string, Port>();
     const endpoint = (port: Port) => ({deviceId:device.id, portId:port.id});
     for (const port of device.ports) {
@@ -41,12 +53,24 @@ function buildSignalIndex(page: Page): SignalIndex {
       if (from && to && from.role !== 'output' && to.role !== 'input')
         add({kind:'fixed', from:endpoint(from), to:endpoint(to)});
     }
-    if (videohub && device.internalRouting) {
+    if (videohub && device.internalRouting?.kind === 'crosspoints') {
       const inputs = new Map(videohub.inputs.map(port => [port.key, port]));
       const outputs = new Map(videohub.outputs.map(port => [port.key, port]));
       for (const {inputKey, outputKey} of device.internalRouting.assignments) {
         const from = inputs.get(inputKey), to = outputs.get(outputKey);
         if (from && to) add({kind:'crosspoint', from:endpoint(from), to:endpoint(to)});
+      }
+    }
+    if (atem && device.internalRouting?.kind === 'atem') {
+      for (const {inputKey,busKey} of device.internalRouting.buses) {
+        const from = ports.get(inputKey);
+        if (from) add({kind:'bus-selection',from:endpoint(from),to:bus(busKey)});
+      }
+      for (const {outputKey,source} of device.internalRouting.outputs) {
+        const to = ports.get(outputKey);
+        const input = source.kind === 'input' ? ports.get(source.inputKey) : undefined;
+        const from = source.kind === 'bus' ? bus(source.busKey) : input && endpoint(input);
+        if (from && to) add({kind:'aux-assignment',from,to:endpoint(to)});
       }
     }
   }
@@ -88,18 +112,21 @@ export function createSignalIndexCache() {
   };
 }
 
-export function traceSignal(index: SignalIndex, start: Endpoint, direction: TraceDirection) {
+export function traceSignal(index: SignalIndex, start: SignalAddress, direction: TraceDirection) {
   const edges: SignalEdge[] = [], cycles: SignalEdge[] = [];
-  const unresolved: {endpoint:Endpoint; reason:'missing'|'unknown'|'unconfigured'}[] = [];
+  const unresolved: {endpoint:SignalAddress; reason:'missing'|'unknown'|'unconfigured'|'composition-unknown'}[] = [];
   const visited = new Set<string>(), active = new Set<string>();
   const forward = direction === 'downstream';
   const links = forward ? index.outgoing : index.incoming;
   const stack: {key:string; edges:SignalEdge[]; offset:number}[] = [];
 
-  function enter(endpoint: Endpoint, key: string) {
+  function enter(endpoint: SignalAddress, key: string) {
     visited.add(key);
     const port = index.ports.get(key), adjacent = links.get(key) ?? [];
-    if (!port) unresolved.push({endpoint, reason:'missing'});
+    if (index.buses.has(key)) {
+      unresolved.push({endpoint, reason:'composition-unknown'});
+      if (!index.incoming.has(key)) unresolved.push({endpoint, reason:'unconfigured'});
+    } else if (!port) unresolved.push({endpoint, reason:'missing'});
     else if ((forward ? port.role !== 'output' : port.role !== 'input') && !adjacent.some(edge => edge.kind !== 'cable'))
       unresolved.push({endpoint, reason:port.configurable ? 'unconfigured' : 'unknown'});
     active.add(key);

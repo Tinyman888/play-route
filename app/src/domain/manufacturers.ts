@@ -115,11 +115,13 @@ const hyperdeck=macro('hyperdeck-studio-hd-mini','HyperDeck Studio HD Mini','Rec
   power('dc','DC 12V','Locking 5.5mm DC'),...many(2,'sd','SD CARD','input','SD card',[],'Removable media',{informational:true,side:'bottom'}),
 ],source('hyperdeckstudio','HyperDeck Studio HD Mini','hyperdeck-studio-hd-mini'));
 
+export const atemRoutingProfiles = ([2,4] as const).flatMap(meCount => (['HD','4K'] as const)
+  .map(format => ({profile:atem(meCount,format),meCount})));
 export const videohubProfiles=[videohub(20),videohub(40)];
 
 export const manufacturerProfiles:HardwareProfile[]=[
   ...converterProfiles,audioEmbedder,studioCamera,
-  atem(2,'HD'),atem(2,'4K'),atem(4,'HD'),atem(4,'4K'),...videohubProfiles,
+  ...atemRoutingProfiles.map(({profile})=>profile),...videohubProfiles,
   deck('decklink-duo-2','DeckLink Duo 2',4,'BNC','PCIe Gen 2 x4'),
   deck('decklink-duo-2-mini','DeckLink Duo 2 Mini',4,'Mini-DIN SDI','PCIe Gen 2 x4'),
   deck('decklink-quad-2','DeckLink Quad 2',8,'Mini-DIN SDI','PCIe Gen 2 x8'),

@@ -84,7 +84,7 @@ test('Videohub editor applies and undoes a batch, preserves cables, and survives
 test('unsupported imports and saved versions are rejected without changing the stored project',async({page})=>{
   await page.goto('/');
   await expect(button(page,'New project')).toBeVisible();
-  const future={...newProject(),schemaVersion:6,futureMetadata:{preserve:true}};
+  const future={...newProject(),schemaVersion:7,futureMetadata:{preserve:true}};
   await importFile(page,future);
   await expect(page.getByText('Unsupported project version.',{exact:false})).toBeVisible();
   await page.evaluate(async record=>{

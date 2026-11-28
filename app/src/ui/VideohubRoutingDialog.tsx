@@ -7,8 +7,9 @@ import { Modal } from './primitives';
 export function VideohubRoutingDialog({device,close,save}: {
   device:Device; close:()=>void; save:(changes:CrosspointChange[])=>void;
 }) {
-  const [draft,setDraft] = useState(() => new Map(device.internalRouting?.assignments.map(row => [row.outputKey,row.inputKey])));
-  const assigned = new Map(device.internalRouting?.assignments.map(row => [row.outputKey,row.inputKey]));
+  const assignments = device.internalRouting?.kind === 'crosspoints' ? device.internalRouting.assignments : undefined;
+  const [draft,setDraft] = useState(() => new Map(assignments?.map(row => [row.outputKey,row.inputKey])));
+  const assigned = new Map(assignments?.map(row => [row.outputKey,row.inputKey]));
   const ports = videohubPorts(device);
   if (!ports) return null;
   const changes = ports.outputs.flatMap(({key}) => {
@@ -16,14 +17,14 @@ export function VideohubRoutingDialog({device,close,save}: {
     return inputKey === assigned.get(key) ? [] : [{outputKey:key,inputKey:inputKey ?? null}];
   });
   return <Modal title="Videohub Routing" close={close}>
-    <form className="modal-content videohub-routing" onSubmit={event => {
+    <form className="modal-content signal-routing" onSubmit={event => {
       event.preventDefault();
       if (changes.length) save(changes);
     }}>
       <p><strong>{device.name}</strong> · {device.code}<br/>Planned routing · Live hardware state unknown</p>
-      <div className="videohub-columns" aria-hidden="true"><span>Output</span><span>Source input</span></div>
-      <div className="videohub-outputs">
-        {ports.outputs.map(output => <label className="field videohub-columns" key={output.key}>
+      <div className="routing-columns" aria-hidden="true"><span>Output</span><span>Source input</span></div>
+      <div className="routing-outputs">
+        {ports.outputs.map(output => <label className="field routing-columns" key={output.key}>
           <span>{portText(output)}</span>
           <select value={draft.get(output.key) ?? ''} onChange={event => {
             const inputKey = event.target.value;

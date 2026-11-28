@@ -10,8 +10,8 @@ import { deckBreakoutAllowed, deckBreakoutProfile } from './decklink-breakout';
 import { canPairDeck, operatingDeckSockets } from './decklink-mode';
 import type { Domain } from './model';
 import fixture from './multicamera.fixture.json';
-import { assertProjectSchema, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA } from './model';
-import { validateCrosspoints } from './internal-routing';
+import { assertProjectSchema, ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, type AtemSource } from './model';
+import { validateAtemRouting, validateCrosspoints } from './internal-routing';
 
 export const FILE_LIMIT = 20 * 1024 * 1024;
 const object = (value: unknown): Record<string, unknown> => {
@@ -188,7 +188,8 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
   }
   return profile;
 }
-function decodeDevice(value: unknown, legacy: boolean, allowInternalRouting:boolean): Device {
+function decodeDevice(value: unknown, schema:1|Project['schemaVersion']): Device {
+  const legacy=schema===1;
   const d = object(value);
   const at = object(legacy ? d.position : d.at);
   if (typeof at.x !== 'number' || typeof at.y !== 'number' ||
@@ -231,15 +232,29 @@ function decodeDevice(value: unknown, legacy: boolean, allowInternalRouting:bool
     headerColor:typeof d.headerColor==='string'&&/^#[a-f\d]{6}$/i.test(d.headerColor)?headerHex(d.headerColor):undefined,
   };
   if(d.internalRouting!==undefined){
-    if(!allowInternalRouting) throw new Error('Internal routing requires project version 5.');
+    if(schema<INTERNAL_ROUTING_SCHEMA) throw new Error('Internal routing requires project version 5.');
     const routing=object(d.internalRouting);
-    if(routing.kind!=='crosspoints') throw new Error('Unsupported internal routing configuration.');
-    const assignments=list(routing.assignments,40,'crosspoint').map(value=>{
-      const row=object(value);
-      return {outputKey:identifier(row.outputKey),inputKey:identifier(row.inputKey)};
-    });
-    const internalRouting=validateCrosspoints(device,assignments);
-    if(internalRouting) device.internalRouting=internalRouting;
+    if(routing.kind==='crosspoints'){
+      const assignments=list(routing.assignments,40,'crosspoint').map(value=>{
+        const row=object(value);
+        return {outputKey:identifier(row.outputKey),inputKey:identifier(row.inputKey)};
+      });
+      device.internalRouting=validateCrosspoints(device,assignments);
+    }else if(routing.kind==='atem'){
+      if(schema<ATEM_ROUTING_SCHEMA) throw new Error('ATEM routing requires project version 6.');
+      const buses=list(routing.buses,8,'ATEM M/E bus').map(value=>{
+        const row=object(value);
+        return {busKey:identifier(row.busKey),inputKey:identifier(row.inputKey)};
+      });
+      const outputs=list(routing.outputs,24,'ATEM AUX output').map(value=>{
+        const row=object(value), rawSource=object(row.source);
+        const kind=enumValue<AtemSource['kind']>(rawSource.kind,['input','bus'],'ATEM source');
+        const source:AtemSource=kind==='input'
+          ? {kind,inputKey:identifier(rawSource.inputKey)} : {kind,busKey:identifier(rawSource.busKey)};
+        return {outputKey:identifier(row.outputKey),source};
+      });
+      device.internalRouting=validateAtemRouting(device,{kind:'atem',buses,outputs});
+    }else throw new Error('Unsupported internal routing configuration.');
   }
   return device;
 }
@@ -250,9 +265,9 @@ function decodeEndpoint(value: unknown): Endpoint {
 export function decodeProject(input: unknown): Project {
   const envelope = object(input);
   const raw = object(envelope.project ?? envelope);
-  assertProjectSchema(raw.schemaVersion);
-  const legacy = raw.schemaVersion === 1;
-  const allowInternalRouting=raw.schemaVersion===INTERNAL_ROUTING_SCHEMA;
+  const schema=raw.schemaVersion;
+  assertProjectSchema(schema);
+  const legacy = schema === 1;
   const pageIds = new Set<string>(), pageNames = new Set<string>(), deviceIds = new Set<string>(), codes = new Set<string>(), cableIds = new Set<string>(), groupIds = new Set<string>();
   function unique(value: string, set: Set<string>, field: string) {
     if (set.has(value)) throw new Error('Duplicate ' + field + ' in project.');
@@ -262,7 +277,7 @@ export function decodeProject(input: unknown): Project {
     const p = object(value);
     const page: Page = {
       id: identifier(p.id), title: text(legacy ? p.name : p.title, 80, 'Page title'), cables: [],
-      devices: list(legacy ? p.equipment : p.devices, 1000, 'device').map(device => decodeDevice(device, legacy, allowInternalRouting)),
+      devices: list(legacy ? p.equipment : p.devices, 1000, 'device').map(device => decodeDevice(device, schema)),
     };
     unique(page.id, pageIds, 'page ID');
     unique(folded(page.title), pageNames, 'page name');
@@ -313,7 +328,7 @@ export function decodeProject(input: unknown): Project {
   });
   if (!pages.length || deviceIds.size > 5000 || cableIds.size > 10000) throw new Error('The project exceeds the supported document limits.');
   return {
-    schemaVersion: allowInternalRouting?INTERNAL_ROUTING_SCHEMA:LEGACY_COMPATIBLE_SCHEMA, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
+    schemaVersion: schema===INTERNAL_ROUTING_SCHEMA||schema===ATEM_ROUTING_SCHEMA?schema:LEGACY_COMPATIBLE_SCHEMA, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
     updatedAt: typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : new Date().toISOString(),
     revision: integer(raw.revision, 0, Number.MAX_SAFE_INTEGER - 1, 'revision'), pages,
     presentation:readPresentation(raw.presentation,deviceIds),

@@ -3,7 +3,7 @@ import { instantiate, type DisplayMode, type HardwareProfile } from './hardware'
 import { manufacturerProfiles } from './manufacturers';
 import { boundedTranslation, folded, id, type Cable, type Device, type Endpoint, type Page, type Point } from './model';
 import { validateCable } from './commands';
-import { retainCrosspoints } from './internal-routing';
+import { retainInternalRouting } from './internal-routing';
 import { defaultDisplayMode } from './port-view';
 import { createWorkstation, workstationProfile } from './workstation';
 
@@ -67,7 +67,7 @@ export function independentCopy(source:Device,at:Point,existing:Device[],nameRoo
   }
   const copy={...device,id:id(),name,code,at,ports:device.ports.map(({signalLabel,notes,...port})=>({...port,id:id(),
     ...(port.key?{key:remap(port.key)}:{}),...(port.exclusive?{exclusive:remap(port.exclusive)}:{})}))};
-  return retainCrosspoints(device,copy);
+  return retainInternalRouting(device,copy);
 }
 
 export function copyGraph(nodes:readonly { source:Device; identity:Device }[],cables:readonly Cable[],delta:Point,existing:Device[]){

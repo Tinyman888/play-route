@@ -266,11 +266,12 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .field { display:flex; flex-direction:column; gap:6px; color:var(--soft); font-size:12px; font-weight:650; }
 .field input { min-height:42px; border:1px solid var(--rule-strong); border-radius:5px; padding:7px 9px; background:var(--field); color:var(--text); min-width:0; font-size:14px; }
 .form-error { color:var(--danger) !important; margin:9px 0 0 !important; font-size:12px; }
-.videohub-columns { display:grid; grid-template-columns:minmax(95px, 1fr) minmax(125px, 1.45fr); align-items:center; gap:8px; }
-.videohub-routing > .videohub-columns { padding:5px 5px 5px 0; color:var(--soft); font-size:12px; }
-.videohub-outputs { max-block-size:min(48dvh,410px); overflow:auto; scrollbar-gutter:stable; padding-inline-end:5px; }
-.videohub-outputs .field { padding:5px 0; border-top:1px solid var(--rule); }
-.videohub-outputs select { width:100%; }
+.routing-columns { display:grid; grid-template-columns:minmax(95px, 1fr) minmax(125px, 1.45fr); align-items:center; gap:8px; }
+.signal-routing > .routing-columns { padding:5px 5px 5px 0; color:var(--soft); font-size:12px; }
+.routing-outputs { max-block-size:min(48dvh,410px); overflow:auto; scrollbar-gutter:stable; padding-inline-end:5px; }
+.routing-outputs .field { padding:5px 0; border-top:1px solid var(--rule); }
+.routing-outputs select { width:100%; }
+.signal-routing .atem-routing-note { margin:8px 0; font-size:12px; }
 .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
 .picker-row { display:flex; width:100%; text-align:left; align-items:center; justify-content:space-between; gap:8px; padding:8px 9px; border:1px solid var(--rule); border-radius:5px; margin-bottom:6px; min-height:45px; }
 .picker-row:hover:not(:disabled) { background:var(--card-head); }

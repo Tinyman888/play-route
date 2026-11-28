@@ -7,8 +7,8 @@ import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, opt
 
 import { boundedTranslation, WORLD_LIMIT, type EquipmentGroup } from './model';
 import type { NodePosition } from './node-layout';
-import { INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA } from './model';
-import { retainCrosspoints, updateCrosspoints, validateCrosspoints, type CrosspointChange } from './internal-routing';
+import { ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, routingSchema, type AtemRouting } from './model';
+import { retainInternalRouting, updateCrosspoints, validateAtemRouting, validateInternalRouting, type CrosspointChange } from './internal-routing';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
@@ -134,6 +134,7 @@ export function swappedCables(page:Page,ids:readonly [string,string],end:CableEn
 }
 
 export type Command =
+  | { type:'set-atem-routing'; pageId:string; deviceId:string; routing:AtemRouting }
   | { type:'set-crosspoints'; pageId:string; deviceId:string; changes:readonly CrosspointChange[] }
   | {type:'save-group';pageId:string;group:EquipmentGroup}
   | {type:'remove-group';pageId:string;groupId:string}
@@ -173,8 +174,9 @@ function validatedGroup(page:Page,group:EquipmentGroup):EquipmentGroup {
 }
 
 export function nextRevision(project: Project, content: Project): Project {
-  const schemaVersion = project.schemaVersion === INTERNAL_ROUTING_SCHEMA || content.schemaVersion === INTERNAL_ROUTING_SCHEMA
-    ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
+  const newest = Math.max(project.schemaVersion,content.schemaVersion);
+  const schemaVersion = newest === ATEM_ROUTING_SCHEMA ? ATEM_ROUTING_SCHEMA :
+    newest === INTERNAL_ROUTING_SCHEMA ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
   return { ...content, schemaVersion, revision: project.revision + 1, updatedAt: new Date().toISOString() };
 }
 
@@ -188,7 +190,7 @@ function portSnapshot(port:Device['ports'][number]){
 export function planDeviceChange(page:Page,device:Device,remap:Record<string,string>={}) {
   const old=page.devices.find(entry=>entry.id===device.id);
   if(!old) throw new Error('This device is no longer available.');
-  device=retainCrosspoints(old,device);
+  device=retainInternalRouting(old,device);
   const incident=(c:Cable)=>c.from.deviceId===device.id||c.to.deviceId===device.id;
   const valid:Page={...page,devices:page.devices.map(item=>item.id===device.id?device:item),cables:page.cables.filter(c=>!incident(c))};
   const invalid:{cable:Cable; reason:string}[]=[];
@@ -225,9 +227,13 @@ export function applyCommand(project: Project, command: Command): Project {
   const original = project.pages.find(page => page.id === command.pageId);
   if (!original) throw new Error('This page is no longer available.');
   let page = original, schemaVersion = project.schemaVersion;
+  function requireRoutingSchema(routing?: Device['internalRouting']) {
+    const minimum = routingSchema(routing);
+    if (schemaVersion < minimum) schemaVersion = minimum;
+  }
   function prepareDevice(device: Device):Device {
-    const internalRouting=device.internalRouting && validateCrosspoints(device,device.internalRouting.assignments);
-    if(internalRouting) schemaVersion=INTERNAL_ROUTING_SCHEMA;
+    const internalRouting=device.internalRouting && validateInternalRouting(device,device.internalRouting);
+    requireRoutingSchema(internalRouting);
     return {...device,at:worldPoint(device.at),...(device.internalRouting ? {internalRouting} : {})};
   }
   switch (command.type) {
@@ -238,12 +244,14 @@ export function applyCommand(project: Project, command: Command): Project {
       page = {...original,title};
       break;
     }
-    case 'set-crosspoints': {
+    case 'set-crosspoints':
+    case 'set-atem-routing': {
       const device=original.devices.find(item=>item.id===command.deviceId);
       if(!device) throw new Error('This device is no longer available.');
-      const internalRouting=updateCrosspoints(device,command.changes);
+      const internalRouting=command.type==='set-crosspoints'
+        ? updateCrosspoints(device,command.changes) : validateAtemRouting(device,command.routing);
       if(internalRouting===device.internalRouting) return project;
-      if(internalRouting) schemaVersion=INTERNAL_ROUTING_SCHEMA;
+      requireRoutingSchema(internalRouting);
       page={...original,devices:original.devices.map(item=>item===device?{...device,internalRouting}:item)};
       break;
     }

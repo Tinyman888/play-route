@@ -17,7 +17,13 @@ export type Port = { id: string; label: string; role: Role; side: Side; order: n
   key?: string; group?: string; alias?: string; function?: string; component?: string; source?: string; modes?: Role[]; exclusive?: string; informational?: boolean; logical?: boolean; technical?: string; compatibility?: string;
   signalLabel?:string; notes?:string; format?:VideoFormat; videoFormats?:VideoFormat[]; optical?:OpticalInterface };
 export type Crosspoint = { outputKey: string; inputKey: string };
-export type InternalRouting = { kind: 'crosspoints'; assignments: readonly Crosspoint[] };
+export type AtemSource = { kind:'input'; inputKey:string } | { kind:'bus'; busKey:string };
+export type AtemRouting = {
+  kind:'atem';
+  buses:readonly {busKey:string;inputKey:string}[];
+  outputs:readonly {outputKey:string;source:AtemSource}[];
+};
+export type InternalRouting = { kind:'crosspoints'; assignments:readonly Crosspoint[] } | AtemRouting;
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
   headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection; internalRouting?:InternalRouting };
@@ -28,14 +34,18 @@ export type Page = { id: string; title: string; devices: Device[]; cables: Cable
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
 export const LEGACY_COMPATIBLE_SCHEMA = 4;
 export const INTERNAL_ROUTING_SCHEMA = 5;
+export const ATEM_ROUTING_SCHEMA = 6;
+export function routingSchema(routing?: InternalRouting) {
+  return routing?.kind === 'atem' ? ATEM_ROUTING_SCHEMA : routing ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
+}
 export class UnsupportedProjectSchema extends Error {
-  constructor() { super('Unsupported project version. Play Route can read versions 1 to 5.'); }
+  constructor() { super('Unsupported project version. Play Route can read versions 1 to 6.'); }
 }
-export function assertProjectSchema(version: unknown): asserts version is 1 | 2 | 3 | 4 | 5 {
+export function assertProjectSchema(version: unknown): asserts version is 1 | Project['schemaVersion'] {
   if (version !== 1 && version !== 2 && version !== 3 && version !== LEGACY_COMPATIBLE_SCHEMA &&
-      version !== INTERNAL_ROUTING_SCHEMA) throw new UnsupportedProjectSchema();
+      version !== INTERNAL_ROUTING_SCHEMA && version !== ATEM_ROUTING_SCHEMA) throw new UnsupportedProjectSchema();
 }
-export type Project = { schemaVersion: 2 | 3 | 4 | 5; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
+export type Project = { schemaVersion: 2 | 3 | 4 | 5 | 6; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark' | 'graphite' | 'olive';
 export type View = { x: number; y: number; zoom: number };
 export type Workspace = { pages: Record<string, string>; views: Record<string, View>; presentation?:Record<string,ProjectPresentation> };
