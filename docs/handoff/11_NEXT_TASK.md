@@ -1,7 +1,7 @@
 # Session handoff
 
-Resume in `D:\Main Repo Folder\Play Route`. Read [AGENTS.md](../../AGENTS.md), [project status](../../PROJECT_STATUS.md), and [AUDIT_STATE.json](../../AUDIT_STATE.json). Verify local refs and the working tree.
+Resume in `D:\Main Repo Folder\Play Route`. Read [AGENTS.md](../../AGENTS.md), [project status](../../PROJECT_STATUS.md), and [AUDIT_STATE.json](../../AUDIT_STATE.json). Verify local refs and working tree.
 
-Advanced Multi-Node Editing Stage A is verified at `23d84d4` (`advanced-multi-node-stage-a-local`) on `feat/advanced-multi-node-stage-a`. Stage A UAT passed 28/28, cumulative 156/156. Stage A.1 marquee transparency is verified at `22a35b2`. Owner approved marquee transparency with no additional feedback. Use the [focused UAT](../86_STAGE_A_MULTI_NODE_EDITING.md).
+Stage B is verified at `98669c4` (`advanced-multi-node-stage-b-local`) on `feat/advanced-multi-node-stage-b`. Use the [focused owner UAT](../87_STAGE_B_ALIGNMENT_DISTRIBUTION.md). Owner review is pending.
 
-The accepted stable baseline is `advanced-multi-node-stage-a-stable`, with 156/156 cumulative owner UAT. Use this checkpoint for Stage B.
+Stage A.1 is stable at `5bec9d0` (`advanced-multi-node-stage-a-stable`) on GitHub main and the Stage A feature branch. The accepted cumulative UAT is 156/156. Await owner approval before Stage C.

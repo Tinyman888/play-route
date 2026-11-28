@@ -1,12 +1,12 @@
 {
-  "milestone": "Stage A.1 Marquee Transparency",
-  "status": "owner_accepted",
-  "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "22a35b26c93bcb792d5e2562de39fa8343ef7fc6",
-  "checkpointTag": "stage-a1-marquee-local",
-  "branch": "feat/advanced-multi-node-stage-a",
-  "verifiedSourceBase": "6eac90357612d958244e6f1fcb03593f8fa3baac",
-  "handoffCommit": "6eac90357612d958244e6f1fcb03593f8fa3baac",
+  "milestone": "Advanced Multi-Node Editing Stage B",
+  "status": "pending_owner_review",
+  "engineeringVerdict": "PASS",
+  "latestVerifiedCommit": "98669c4d6f85accd8a854e23c5abf3cb9dfdd514",
+  "checkpointTag": "advanced-multi-node-stage-b-local",
+  "branch": "feat/advanced-multi-node-stage-b",
+  "verifiedSourceBase": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
+  "handoffCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -95,19 +95,16 @@
       "cumulativeTotal": 156,
       "marqueeTransparency": "approved",
       "additionalFeedback": null
+    },
+    "stageB": {
+      "status": "pending"
     }
   },
   "testResults": {
-    "scope": "Marquee only",
-    "chromePassed": 5,
+    "logicPassed": 90,
+    "chromePassed": 83,
     "failed": 0,
-    "skipped": 0,
-    "themes": [
-      "dark",
-      "light",
-      "graphite",
-      "olive"
-    ]
+    "skipped": 0
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -287,6 +284,74 @@
         "routed": 400,
         "blocked": 0
       }
+    },
+    "stageB": {
+      "browser": "158.0.8127.88",
+      "size": 200,
+      "cables": 400,
+      "selected": 10,
+      "operation": "Align Top",
+      "method": "One warmup and eight Chrome click-to-revision samples on the same fixture with Undo between runs.",
+      "medianMs": 296.4,
+      "p95Ms": 381.9,
+      "observations": [
+        {
+          "elapsedMs": 300.6,
+          "computeMs": 2.7,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 381.9,
+          "computeMs": 2.7,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 307.6,
+          "computeMs": 1.8,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 288.8,
+          "computeMs": 1.2,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 292.1,
+          "computeMs": 2.1,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 285.4,
+          "computeMs": 1.5,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 300.7,
+          "computeMs": 1.1,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        },
+        {
+          "elapsedMs": 287.7,
+          "computeMs": 1.2,
+          "recomputed": 20,
+          "routed": 400,
+          "blocked": 0
+        }
+      ]
     }
   },
   "knownIssues": [
@@ -303,12 +368,16 @@
     "mainRef": "refs/heads/main",
     "featureRef": "refs/heads/feat/advanced-multi-node-stage-a",
     "stableTag": "advanced-multi-node-stage-a-stable",
-    "checkpointReference": "refs/tags/advanced-multi-node-stage-a-stable^{}"
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-a-stable^{}",
+    "status": "verified",
+    "milestone": "Stage A.1 Marquee Transparency",
+    "mainCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
+    "featureCommit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34"
   },
-  "nextTask": "Stage B alignment and distribution from the synchronized stable tag.",
+  "nextTask": "Focused Stage B owner UAT. Await owner approval before Stage C.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
-    "verification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
+    "verification": "docs/87_STAGE_B_ALIGNMENT_DISTRIBUTION.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -325,7 +394,8 @@
       "fillOpacity": 0.11,
       "borderOpacity": 1,
       "pointerEvents": "none"
-    }
+    },
+    "stageAVerification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -378,5 +448,27 @@
     "featureCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
     "stableTag": "m3.1.4.1-stable",
     "milestone": "M3.1.4.1"
+  },
+  "acceptedStageA1": {
+    "milestone": "Stage A.1 Marquee Transparency",
+    "commit": "5bec9d000e5b8e2d1121c653f597f40d8c998b34",
+    "tag": "advanced-multi-node-stage-a-stable",
+    "verifiedImplementation": "22a35b26c93bcb792d5e2562de39fa8343ef7fc6",
+    "testResults": {
+      "scope": "Marquee only",
+      "chromePassed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "themes": [
+        "dark",
+        "light",
+        "graphite",
+        "olive"
+      ]
+    },
+    "buildStatus": {
+      "typecheck": "passed",
+      "productionBuild": "passed"
+    }
   }
 }
