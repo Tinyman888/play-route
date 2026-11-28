@@ -408,7 +408,7 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .device-card.device-selected { box-shadow:inset 0 0 0 2px var(--accent-text),0 4px 12px var(--shadow); }
 .node-group-bounds,.node-marquee { position:absolute; pointer-events:none; }
 .node-group-bounds { z-index:3; outline:1px dashed var(--accent-text); outline-offset:4px; }
-.node-marquee { z-index:5; border:1px solid var(--accent-text); background:var(--accent-wash); }
+.node-marquee { z-index:5; border:1px solid var(--accent-text); background:color-mix(in srgb,var(--accent-text) 11%,transparent); }
 .node-selection-count { color:var(--accent-text); font-weight:600; }
 .batch-removal-list { max-height:36vh; overflow:auto; padding-inline-start:22px; }
 .batch-removal-list li+li { margin-top:6px; }

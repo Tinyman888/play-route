@@ -176,3 +176,47 @@ test('batch clipboard modes, duplicate and Alt-drag make independent internal li
   await page.reload();
   expect((await exported(page)).pages[0]).toEqual(removed);
 });
+
+for(const theme of ['dark','light','graphite','olive']){
+  test('active Shift marquee keeps the canvas visible in '+theme,async({page})=>{
+    await page.addInitScript(theme=>localStorage.setItem('play-route.theme',theme),theme);
+    await open(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+    const a=(await page.locator('[data-device-id=A]').boundingBox())!;
+    const b=(await page.locator('[data-device-id=B]').boundingBox())!;
+    await page.keyboard.down('Shift');
+    await page.mouse.move(a.x-6,a.y-6);
+    await page.mouse.down();
+    await page.mouse.move(b.x+b.width+6,b.y+b.height+6,{steps:7});
+    const overlay=page.locator('.node-marquee');
+    await expect(overlay).toBeVisible();
+    const render=await overlay.evaluate(element=>{
+      const css=getComputedStyle(element);
+      const ctx=document.createElement('canvas').getContext('2d')!;
+      const rgba=(color:string)=>{
+        ctx.clearRect(0,0,1,1);
+        ctx.fillStyle=color;
+        ctx.fillRect(0,0,1,1);
+        return Array.from(ctx.getImageData(0,0,1,1).data);
+      };
+      const header=document.querySelector('[data-device-id=A] .device-head')!;
+      const rect=header.getBoundingClientRect();
+      const hit=document.elementFromPoint(rect.x+20,rect.y+15);
+      return {fillAlpha:rgba(css.backgroundColor)[3]!,border:rgba(css.borderTopColor),
+        accent:rgba(css.getPropertyValue('--accent-text').trim()),opacity:css.opacity,
+        pointerEvents:css.pointerEvents,underlying:header.contains(hit)};
+    });
+    expect(render.fillAlpha/255).toBeCloseTo(.11,2);
+    expect(render.border).toEqual(render.accent);
+    expect(render.border[3]).toBe(255);
+    expect(render.opacity).toBe('1');
+    expect(render.pointerEvents).toBe('none');
+    expect(render.underlying).toBe(true);
+    const capture=process.env.PLAY_ROUTE_MARQUEE_CAPTURE;
+    if(capture&&theme==='dark')await page.screenshot({path:capture});
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await expect(overlay).toHaveCount(0);
+    await expect(selected(page)).toHaveCount(2);
+  });
+}
