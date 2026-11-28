@@ -1,12 +1,12 @@
 {
-  "milestone": "Stage D.1 Internal Routing Foundation & Videohub",
-  "status": "owner_accepted",
+  "milestone": "Stage D.2 ATEM Internal Routing",
+  "status": "owner_review_pending",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "685c5757cdeec3cb2b7dd95506ca822030db8016",
-  "checkpointTag": "advanced-internal-routing-stage-d1-local",
-  "branch": "feat/stage-d1-internal-routing",
-  "verifiedSourceBase": "4761248ae52245cfb6478144d58213273b844b6d",
-  "handoffCommit": "4761248ae52245cfb6478144d58213273b844b6d",
+  "latestVerifiedCommit": "4a9c00123f8a2f6d6ac59fc72a65b9a0e2c585a7",
+  "checkpointTag": "advanced-internal-routing-stage-d2-local",
+  "branch": "feat/stage-d2-atem-routing",
+  "verifiedSourceBase": "5b3aa549260decb0294f5c012df9600f9de3ac56",
+  "handoffCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -117,20 +117,27 @@
       "total": 18,
       "source": "Explicit owner acceptance override",
       "submittedChecklist": "Unmarked at submission. The owner explicitly confirmed all 18 criteria passed; individual boxes were not independently marked."
+    },
+    "stageD2": {
+      "status": "pending",
+      "previousCumulativePassed": 219,
+      "previousCumulativeTotal": 219
     }
   },
   "testResults": {
-    "logicPassed": 101,
-    "chromePassed": 86,
+    "logicPassed": 109,
+    "chromePassed": 87,
     "failed": 0,
     "skipped": 0,
     "legacyProjectVersions": [
       1,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "projectSchema5RoundTrip": "passed",
+    "projectSchema5VideohubCompatibility": "passed",
+    "projectSchema6RoundTrip": "passed",
     "indexedDbReopen": "passed",
     "unsupportedVersionPreservation": "passed",
     "signalLabelFourHopPolicy": "passed"
@@ -513,6 +520,11 @@
       "crosspointChangePhysicalRoutesRecomputed": 0,
       "geometryOnlySignalIndexRebuild": false,
       "verification": "Targeted regression tests. No new timing benchmark."
+    },
+    "stageD2": {
+      "atemAssignmentPhysicalRoutesRecomputed": 0,
+      "geometryOnlySignalIndexRebuild": false,
+      "verification": "Targeted regression tests. No new timing benchmark."
     }
   },
   "knownIssues": [
@@ -523,21 +535,20 @@
     "On the 200/400 fixture, dragging 10 selected nodes measured 27.8 ms median p95 with a 104.2 ms longest frame. Unattached cables remain on their committed geometry during collective preview and affected routing is resolved on drop.",
     "On the 200/400 fixture, ten-device group-header drag measured 69.40 ms median p95 and 90.3 ms maximum frame interval.",
     "Editors before Stage D.1 cannot read schema v5. The first routing assignment promotes the project to v5 and later edits do not downgrade it.",
-    "Videohub configuration represents planned routing. Live hardware, ATEM buses and interactive tracing are outside Stage D.1."
+    "Videohub configuration represents planned routing. Live hardware, ATEM buses and interactive tracing are outside Stage D.1.",
+    "Editors through Stage D.1 cannot read schema v6. The first ATEM routing assignment promotes the project to v6 and later edits do not downgrade it.",
+    "ATEM Program and Preview traces show the selected SDI input as a partial dependency and explicitly mark composition unknown. Downconversion, internal generators, M/E cascading, transitions, keyers and DVE are unmodeled."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
-    "repository": "Tinyman888/play-route",
-    "visibility": "private",
-    "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/stage-d1-internal-routing",
-    "stableTag": "advanced-internal-routing-stage-d1-stable",
-    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d1-stable^{}"
+    "status": "local_only",
+    "stableBaselineCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
+    "stableBaselineTag": "advanced-internal-routing-stage-d1-stable"
   },
-  "nextTask": "Stage D.2 ATEM internal routing with planned logical buses and persistence gates.",
-  "previewUrl": "http://127.0.0.1:4326/",
+  "nextTask": "Stage D.2 owner UAT and review.",
+  "previewUrl": "http://127.0.0.1:4327/",
   "evidence": {
-    "verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
+    "verification": "docs/90_STAGE_D2_ATEM_ROUTING.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -558,7 +569,8 @@
     "stageAVerification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
     "stageBVerification": "docs/87_STAGE_B_ALIGNMENT_DISTRIBUTION.md",
     "stageCScreenshot": "Play-Route-Stage-C-Equipment-Group.png",
-    "stageCVerification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md"
+    "stageCVerification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md",
+    "stageD1Verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -697,6 +709,39 @@
       "checkpointReference": "refs/tags/advanced-multi-node-stage-c-stable^{}",
       "mainCommit": "4761248ae52245cfb6478144d58213273b844b6d",
       "featureCommit": "4761248ae52245cfb6478144d58213273b844b6d"
+    }
+  },
+  "acceptedStageD1": {
+    "tag": "advanced-internal-routing-stage-d1-stable",
+    "commit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
+    "implementation": "685c5757cdeec3cb2b7dd95506ca822030db8016",
+    "testResults": {
+      "logicPassed": 101,
+      "chromePassed": 86,
+      "failed": 0,
+      "skipped": 0,
+      "legacyProjectVersions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "projectSchema5RoundTrip": "passed",
+      "indexedDbReopen": "passed",
+      "unsupportedVersionPreservation": "passed",
+      "signalLabelFourHopPolicy": "passed"
+    },
+    "verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
+    "githubSynchronization": {
+      "repository": "Tinyman888/play-route",
+      "visibility": "private",
+      "mainRef": "refs/heads/main",
+      "featureRef": "refs/heads/feat/stage-d1-internal-routing",
+      "stableTag": "advanced-internal-routing-stage-d1-stable",
+      "checkpointReference": "refs/tags/advanced-internal-routing-stage-d1-stable^{}",
+      "status": "verified",
+      "mainCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
+      "featureCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56"
     }
   }
 }
