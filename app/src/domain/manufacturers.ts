@@ -46,7 +46,7 @@ function videohub(count:20|40) {
   return macro(tag,name,'Video Routers','video','VH',[
     ...recording([...s12,'asi'],count,'input'),...recording([...s12,'asi'],count,'output'),
     reference(),reference('output'),net(),usb('usb','USB-C SERVICE'),...ac(count===40?2:1),
-  ],source('blackmagicvideohub',name,tag),{variant:'12G',designNotes:'Uses a reference terminating loop output. Crosspoint assignments remain unmodeled.'});
+  ],source('blackmagicvideohub',name,tag),{variant:'12G',designNotes:'Uses a reference terminating loop output. Each numbered SDI output can select an input independently.'});
 }
 function deck(id:string,name:string,count:number,connector:string,host:string) {
   return macro(id,name,'Capture and Playback','video','DL',[
@@ -115,9 +115,11 @@ const hyperdeck=macro('hyperdeck-studio-hd-mini','HyperDeck Studio HD Mini','Rec
   power('dc','DC 12V','Locking 5.5mm DC'),...many(2,'sd','SD CARD','input','SD card',[],'Removable media',{informational:true,side:'bottom'}),
 ],source('hyperdeckstudio','HyperDeck Studio HD Mini','hyperdeck-studio-hd-mini'));
 
+export const videohubProfiles=[videohub(20),videohub(40)];
+
 export const manufacturerProfiles:HardwareProfile[]=[
   ...converterProfiles,audioEmbedder,studioCamera,
-  atem(2,'HD'),atem(2,'4K'),atem(4,'HD'),atem(4,'4K'),videohub(20),videohub(40),
+  atem(2,'HD'),atem(2,'4K'),atem(4,'HD'),atem(4,'4K'),...videohubProfiles,
   deck('decklink-duo-2','DeckLink Duo 2',4,'BNC','PCIe Gen 2 x4'),
   deck('decklink-duo-2-mini','DeckLink Duo 2 Mini',4,'Mini-DIN SDI','PCIe Gen 2 x4'),
   deck('decklink-quad-2','DeckLink Quad 2',8,'Mini-DIN SDI','PCIe Gen 2 x8'),

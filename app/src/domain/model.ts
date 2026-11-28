@@ -16,15 +16,26 @@ export type Domain = 'video' | 'audio' | 'network' | 'control' | 'sync' | 'power
 export type Port = { id: string; label: string; role: Role; side: Side; order: number; connector: string; capabilities: string[]; capacity: number;
   key?: string; group?: string; alias?: string; function?: string; component?: string; source?: string; modes?: Role[]; exclusive?: string; informational?: boolean; logical?: boolean; technical?: string; compatibility?: string;
   signalLabel?:string; notes?:string; format?:VideoFormat; videoFormats?:VideoFormat[]; optical?:OpticalInterface };
+export type Crosspoint = { outputKey: string; inputKey: string };
+export type InternalRouting = { kind: 'crosspoints'; assignments: readonly Crosspoint[] };
 export type Device = { id: string; templateId: string; name: string; code: string; category: string; at: Point; ports: Port[];
   hardware?: Pick<HardwareProfile,'version'|'manufacturer'|'model'|'kind'|'provenance'|'components'|'workstation'> & { profileId:string; profile:HardwareProfile };
-  headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection };
+  headerColor?:string; nodeSize?:NodeSize; defaultMode?:DisplayMode; projection?: Projection; internalRouting?:InternalRouting };
 export type Endpoint = { deviceId: string; portId: string };
 export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string; lengthMeters?:number };
 export type EquipmentGroup = { id:string; name:string; deviceIds:string[]; color?:string };
 export type Page = { id: string; title: string; devices: Device[]; cables: Cable[]; equipmentGroups?:EquipmentGroup[] };
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
-export type Project = { schemaVersion: 2 | 3 | 4; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
+export const LEGACY_COMPATIBLE_SCHEMA = 4;
+export const INTERNAL_ROUTING_SCHEMA = 5;
+export class UnsupportedProjectSchema extends Error {
+  constructor() { super('Unsupported project version. Play Route can read versions 1 to 5.'); }
+}
+export function assertProjectSchema(version: unknown): asserts version is 1 | 2 | 3 | 4 | 5 {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== LEGACY_COMPATIBLE_SCHEMA &&
+      version !== INTERNAL_ROUTING_SCHEMA) throw new UnsupportedProjectSchema();
+}
+export type Project = { schemaVersion: 2 | 3 | 4 | 5; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark' | 'graphite' | 'olive';
 export type View = { x: number; y: number; zoom: number };
 export type Workspace = { pages: Record<string, string>; views: Record<string, View>; presentation?:Record<string,ProjectPresentation> };
@@ -87,7 +98,7 @@ export const WORLD_LIMIT = 1_000_000;
 export const defaultView: View = { x: 0, y: 0, zoom: 1 };
 export const newPage = (title = 'Page 1'): Page => ({ id: id(), title, devices: [], cables: [] });
 export const newProject = (): Project => ({
-  schemaVersion: 4, id: id(), title: 'Untitled project', revision: 0,
+  schemaVersion: LEGACY_COMPATIBLE_SCHEMA, id: id(), title: 'Untitled project', revision: 0,
   updatedAt: new Date().toISOString(), pages: [newPage()],
 });
 export const sameEndpoint = (a: Endpoint, b: Endpoint) => a.deviceId === b.deviceId && a.portId === b.portId;

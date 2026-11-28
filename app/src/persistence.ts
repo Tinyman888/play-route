@@ -1,5 +1,5 @@
 import type { Project, ProjectPresentation, Workspace } from './domain/model';
-import { folded } from './domain/model';
+import { assertProjectSchema, folded } from './domain/model';
 import type { HardwareProfile } from './domain/hardware';
 
 export const databaseName = 'play-route.local.v1';
@@ -98,6 +98,7 @@ export class LocalProjects {
   }
 
   async save(project: Project, expected: number | null) {
+    assertProjectSchema(project.schemaVersion);
     const tx = this.database.transaction('projects', 'readwrite');
     const settled = completed(tx);
     const store = tx.objectStore('projects');
@@ -105,13 +106,19 @@ export class LocalProjects {
     const request = store.get(project.id);
     let writeError: unknown;
     request.onsuccess = () => {
-      const found = (request.result as Project | undefined)?.revision ?? null;
-      if (found !== expected) {
+      const current = request.result as Project | undefined;
+      if ((current?.revision ?? null) !== expected) {
         conflict = true;
         tx.abort();
         return;
       }
-      try { store.put(project); } catch (error) { writeError = error; tx.abort(); }
+      try {
+        if (current) {
+          assertProjectSchema(current.schemaVersion);
+          if (current.schemaVersion > project.schemaVersion) throw new Error('This project cannot be saved in an older format.');
+        }
+        store.put(project);
+      } catch (error) { writeError = error; tx.abort(); }
     };
     try { await settled; } catch (error) {
       if (conflict) throw new Error('Another tab saved this project. Download this copy to keep your changes.');

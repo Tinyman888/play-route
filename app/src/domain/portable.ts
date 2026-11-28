@@ -10,6 +10,8 @@ import { deckBreakoutAllowed, deckBreakoutProfile } from './decklink-breakout';
 import { canPairDeck, operatingDeckSockets } from './decklink-mode';
 import type { Domain } from './model';
 import fixture from './multicamera.fixture.json';
+import { assertProjectSchema, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA } from './model';
+import { validateCrosspoints } from './internal-routing';
 
 export const FILE_LIMIT = 20 * 1024 * 1024;
 const object = (value: unknown): Record<string, unknown> => {
@@ -186,7 +188,7 @@ export function decodeHardwareProfile(value:unknown):HardwareProfile {
   }
   return profile;
 }
-function decodeDevice(value: unknown, legacy: boolean): Device {
+function decodeDevice(value: unknown, legacy: boolean, allowInternalRouting:boolean): Device {
   const d = object(value);
   const at = object(legacy ? d.position : d.at);
   if (typeof at.x !== 'number' || typeof at.y !== 'number' ||
@@ -218,7 +220,7 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
       return canonical;
     });
   }
-  return {
+  const device:Device = {
     hardware:profile?{profileId:profile.id,version:profile.version,manufacturer:profile.manufacturer,model:profile.model,kind:profile.kind,
       provenance:profile.provenance,components:profile.components,workstation:profile.workstation,profile}:undefined,
     id: identifier(d.id), templateId: identifier(legacy ? object(d.template ?? { id: 'custom' }).id : d.templateId),
@@ -228,6 +230,18 @@ function decodeDevice(value: unknown, legacy: boolean): Device {
     nodeSize:readNodeSize(d.nodeSize),
     headerColor:typeof d.headerColor==='string'&&/^#[a-f\d]{6}$/i.test(d.headerColor)?headerHex(d.headerColor):undefined,
   };
+  if(d.internalRouting!==undefined){
+    if(!allowInternalRouting) throw new Error('Internal routing requires project version 5.');
+    const routing=object(d.internalRouting);
+    if(routing.kind!=='crosspoints') throw new Error('Unsupported internal routing configuration.');
+    const assignments=list(routing.assignments,40,'crosspoint').map(value=>{
+      const row=object(value);
+      return {outputKey:identifier(row.outputKey),inputKey:identifier(row.inputKey)};
+    });
+    const internalRouting=validateCrosspoints(device,assignments);
+    if(internalRouting) device.internalRouting=internalRouting;
+  }
+  return device;
 }
 function decodeEndpoint(value: unknown): Endpoint {
   const endpoint = object(value);
@@ -236,8 +250,9 @@ function decodeEndpoint(value: unknown): Endpoint {
 export function decodeProject(input: unknown): Project {
   const envelope = object(input);
   const raw = object(envelope.project ?? envelope);
-  if (![1,2,3,4].includes(raw.schemaVersion as number)) throw new Error('Unsupported project version. Play Route can read versions 1 to 4.');
+  assertProjectSchema(raw.schemaVersion);
   const legacy = raw.schemaVersion === 1;
+  const allowInternalRouting=raw.schemaVersion===INTERNAL_ROUTING_SCHEMA;
   const pageIds = new Set<string>(), pageNames = new Set<string>(), deviceIds = new Set<string>(), codes = new Set<string>(), cableIds = new Set<string>(), groupIds = new Set<string>();
   function unique(value: string, set: Set<string>, field: string) {
     if (set.has(value)) throw new Error('Duplicate ' + field + ' in project.');
@@ -247,7 +262,7 @@ export function decodeProject(input: unknown): Project {
     const p = object(value);
     const page: Page = {
       id: identifier(p.id), title: text(legacy ? p.name : p.title, 80, 'Page title'), cables: [],
-      devices: list(legacy ? p.equipment : p.devices, 1000, 'device').map(device => decodeDevice(device, legacy)),
+      devices: list(legacy ? p.equipment : p.devices, 1000, 'device').map(device => decodeDevice(device, legacy, allowInternalRouting)),
     };
     unique(page.id, pageIds, 'page ID');
     unique(folded(page.title), pageNames, 'page name');
@@ -298,7 +313,7 @@ export function decodeProject(input: unknown): Project {
   });
   if (!pages.length || deviceIds.size > 5000 || cableIds.size > 10000) throw new Error('The project exceeds the supported document limits.');
   return {
-    schemaVersion: 4, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
+    schemaVersion: allowInternalRouting?INTERNAL_ROUTING_SCHEMA:LEGACY_COMPATIBLE_SCHEMA, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
     updatedAt: typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : new Date().toISOString(),
     revision: integer(raw.revision, 0, Number.MAX_SAFE_INTEGER - 1, 'revision'), pages,
     presentation:readPresentation(raw.presentation,deviceIds),

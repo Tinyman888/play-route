@@ -7,6 +7,8 @@ import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, opt
 
 import { boundedTranslation, WORLD_LIMIT, type EquipmentGroup } from './model';
 import type { NodePosition } from './node-layout';
+import { INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA } from './model';
+import { retainCrosspoints, updateCrosspoints, validateCrosspoints, type CrosspointChange } from './internal-routing';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
 export type LinkResult = { ok: false; code: LinkError; message: string } |
@@ -132,6 +134,7 @@ export function swappedCables(page:Page,ids:readonly [string,string],end:CableEn
 }
 
 export type Command =
+  | { type:'set-crosspoints'; pageId:string; deviceId:string; changes:readonly CrosspointChange[] }
   | {type:'save-group';pageId:string;group:EquipmentGroup}
   | {type:'remove-group';pageId:string;groupId:string}
   | { type:'layout-devices'; pageId:string; positions:readonly NodePosition[] }
@@ -170,7 +173,9 @@ function validatedGroup(page:Page,group:EquipmentGroup):EquipmentGroup {
 }
 
 export function nextRevision(project: Project, content: Project): Project {
-  return { ...content, schemaVersion:4, revision: project.revision + 1, updatedAt: new Date().toISOString() };
+  const schemaVersion = project.schemaVersion === INTERNAL_ROUTING_SCHEMA || content.schemaVersion === INTERNAL_ROUTING_SCHEMA
+    ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
+  return { ...content, schemaVersion, revision: project.revision + 1, updatedAt: new Date().toISOString() };
 }
 
 function portSnapshot(port:Device['ports'][number]){
@@ -183,6 +188,7 @@ function portSnapshot(port:Device['ports'][number]){
 export function planDeviceChange(page:Page,device:Device,remap:Record<string,string>={}) {
   const old=page.devices.find(entry=>entry.id===device.id);
   if(!old) throw new Error('This device is no longer available.');
+  device=retainCrosspoints(old,device);
   const incident=(c:Cable)=>c.from.deviceId===device.id||c.to.deviceId===device.id;
   const valid:Page={...page,devices:page.devices.map(item=>item.id===device.id?device:item),cables:page.cables.filter(c=>!incident(c))};
   const invalid:{cable:Cable; reason:string}[]=[];
@@ -218,7 +224,12 @@ export function applyCommand(project: Project, command: Command): Project {
   }
   const original = project.pages.find(page => page.id === command.pageId);
   if (!original) throw new Error('This page is no longer available.');
-  let page = original;
+  let page = original, schemaVersion = project.schemaVersion;
+  function prepareDevice(device: Device):Device {
+    const internalRouting=device.internalRouting && validateCrosspoints(device,device.internalRouting.assignments);
+    if(internalRouting) schemaVersion=INTERNAL_ROUTING_SCHEMA;
+    return {...device,at:worldPoint(device.at),...(device.internalRouting ? {internalRouting} : {})};
+  }
   switch (command.type) {
     case 'rename-page': {
       const title = boundedText(command.title, 80, 'Page title');
@@ -227,8 +238,17 @@ export function applyCommand(project: Project, command: Command): Project {
       page = {...original,title};
       break;
     }
+    case 'set-crosspoints': {
+      const device=original.devices.find(item=>item.id===command.deviceId);
+      if(!device) throw new Error('This device is no longer available.');
+      const internalRouting=updateCrosspoints(device,command.changes);
+      if(internalRouting===device.internalRouting) return project;
+      if(internalRouting) schemaVersion=INTERNAL_ROUTING_SCHEMA;
+      page={...original,devices:original.devices.map(item=>item===device?{...device,internalRouting}:item)};
+      break;
+    }
     case 'add-device': {
-      const devices=[command.device,...(command.companion?[command.companion]:[])].map(device=>({...device,at:worldPoint(device.at)}));
+      const devices=[command.device,...(command.companion?[command.companion]:[])].map(prepareDevice);
       if (original.devices.length+devices.length > 1000 || project.pages.reduce((n, p) => n + p.devices.length, 0)+devices.length > 5000) throw new Error('This diagram has reached its device limit.');
       const all=[...project.pages.flatMap(p=>p.devices),...devices];
       if (new Set(all.map(d=>d.id)).size!==all.length||new Set(all.map(d=>folded(d.code))).size!==all.length) throw new Error('That equipment ID or code is already in use.');
@@ -342,7 +362,7 @@ export function applyCommand(project: Project, command: Command): Project {
     case 'install-chain': {
       if(command.remove&&!original.cables.includes(command.remove))throw new Error('The original connection changed. Open the conversion again.');
       const kept=command.remove?withoutCables(original,[command.remove.id]):original;
-      const devices=command.devices.map(device=>({...device,at:worldPoint(device.at)}));
+      const devices=command.devices.map(prepareDevice);
       const allDevices=[...project.pages.flatMap(p=>p.devices),...devices];
       if(kept.devices.length+devices.length>1000||allDevices.length>5000)throw new Error('This diagram has reached its device limit.');
       if(new Set(allDevices.map(device=>device.id)).size!==allDevices.length||new Set(allDevices.map(device=>folded(device.code))).size!==allDevices.length)throw new Error('That equipment ID or code is already in use.');
@@ -453,5 +473,5 @@ export function applyCommand(project: Project, command: Command): Project {
     });
     page={...page,equipmentGroups:groups.length?groups:undefined};
   }
-  return nextRevision(project, { ...project, pages: project.pages.map(candidate => candidate === original ? page : candidate) });
+  return nextRevision(project, { ...project, schemaVersion, pages: project.pages.map(candidate => candidate === original ? page : candidate) });
 }

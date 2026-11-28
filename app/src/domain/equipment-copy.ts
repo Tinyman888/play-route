@@ -3,6 +3,7 @@ import { instantiate, type DisplayMode, type HardwareProfile } from './hardware'
 import { manufacturerProfiles } from './manufacturers';
 import { boundedTranslation, folded, id, type Cable, type Device, type Endpoint, type Page, type Point } from './model';
 import { validateCable } from './commands';
+import { retainCrosspoints } from './internal-routing';
 import { defaultDisplayMode } from './port-view';
 import { createWorkstation, workstationProfile } from './workstation';
 
@@ -25,7 +26,7 @@ export function nodeClipboard(device:Device,mode:DisplayMode,saved:HardwareProfi
   }else if(template){
     base=newDevice(template,device.at,[]);
   }else{
-    const {headerColor:_,nodeSize:__,defaultMode:___,...legacy}=device;
+    const {headerColor:_,nodeSize:__,defaultMode:___,internalRouting:____,...legacy}=device;
     base={...legacy,ports:legacy.ports.map(({alias,format,...port})=>port)};
     policy='This legacy device uses its existing physical port definitions.';
   }
@@ -64,8 +65,9 @@ export function independentCopy(source:Device,at:Point,existing:Device[],nameRoo
     const prefix=componentIds.get(key.slice(0,separator));
     return prefix?prefix+key.slice(separator):key;
   }
-  return {...device,id:id(),name,code,at,ports:device.ports.map(({signalLabel,notes,...port})=>({...port,id:id(),
+  const copy={...device,id:id(),name,code,at,ports:device.ports.map(({signalLabel,notes,...port})=>({...port,id:id(),
     ...(port.key?{key:remap(port.key)}:{}),...(port.exclusive?{exclusive:remap(port.exclusive)}:{})}))};
+  return retainCrosspoints(device,copy);
 }
 
 export function copyGraph(nodes:readonly { source:Device; identity:Device }[],cables:readonly Cable[],delta:Point,existing:Device[]){

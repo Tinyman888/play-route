@@ -45,6 +45,7 @@ import { useMotion } from './motion';
 import { Settings } from './ui/Settings';
 import { EditorMenu as ContextMenu } from './ui/EditorMenu';
 import { ReconnectPicker } from './ui/ReconnectPicker';
+import { VideohubRoutingDialog } from './ui/VideohubRoutingDialog';
 import { connectionAdaptations } from './domain/passive-adapters';
 import { fontScale, usePreferences } from './preferences';
 
@@ -233,6 +234,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [assist,setAssist]=useState<{pageId:string;value:Assist}|null>(null);
   const [chainPlacement,setChainPlacement]=useState<{value:Assist;option:ChainOption;length?:number;positions:Point[]}|null>(null);
   const [opticalDevice,setOpticalDevice]=useState<Device|null>(null);
+  const [routingDeviceId,setRoutingDeviceId]=useState<string>();
+  const routingDevice=routingDeviceId ? page.devices.find(device=>device.id===routingDeviceId) : undefined;
   const [swap,setSwap]=useState<{ids:[string,string];end:CableEnd;pageId:string}|null>(null);
   const [preset,setPreset]=useState<{profile:HardwareProfile;intent:'save'|'import'|'manage'|'replace';expected?:number}|null>(null);
   const [editPreset,setEditPreset]=useState<HardwareProfile|null>(null);
@@ -305,7 +308,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
-    setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);setAssist(null);setChainPlacement(null);setOpticalDevice(null);
+    setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);setAssist(null);setChainPlacement(null);setOpticalDevice(null);setRoutingDeviceId(undefined);
     canvasApi.current?.cancelDrag();
     setSource(null);
     setPlacing(null);
@@ -887,7 +890,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
           resetSize={deviceId=>{command({type:'resize',pageId:page.id,deviceId});}}
           saveCableColor={(cableIds,color)=>{try{command({type:'color-cables',pageId:page.id,cableIds,color});}catch(error){tellError(error);}}}
-          convertFiber={startFiber} configureOptical={setOpticalDevice}
+          convertFiber={startFiber} configureOptical={setOpticalDevice} configureRouting={device=>setRoutingDeviceId(device.id)}
           saveFormat={(endpoint,format)=>{command({type:'declare-format',pageId:page.id,endpoint,format});}}
           saveFiberLength={(cableId,lengthMeters)=>{command({type:'set-fiber-length',pageId:page.id,cableId,lengthMeters});}}
           saveCableLabel={(cableId,label)=>{command({type:'annotate-cable',pageId:page.id,cableId,label});}}
@@ -963,6 +966,12 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     {assist?.pageId===page.id&&<ConversionDialog page={page} assist={assist.value} close={()=>setAssist(null)} confirm={confirmChain}/>}
     {opticalDevice&&opticalDevice.hardware&&<OpticalModuleDialog device={opticalDevice} close={()=>setOpticalDevice(null)} save={module=>{
       changeHardware(opticalDevice,configureOptical(opticalDevice.hardware!.profile,module));setOpticalDevice(null);
+    }}/>}
+    {!viewer&&routingDevice&&<VideohubRoutingDialog key={routingDevice.id} device={routingDevice} close={()=>setRoutingDeviceId(undefined)} save={changes=>{
+      try {
+        command({type:'set-crosspoints',pageId:page.id,deviceId:routingDevice.id,changes});
+        setRoutingDeviceId(undefined);
+      } catch(error){tellError(error);}
     }}/>}
     {activeCable&&reconnect?.kind==='picker'&&<ReconnectPicker page={page} cable={activeCable} end={reconnect.end}
       close={()=>setReconnect(null)} choose={reconnectTo} swap={withId=>proposeSwap([activeCable.id,withId],reconnect.end)}/>}

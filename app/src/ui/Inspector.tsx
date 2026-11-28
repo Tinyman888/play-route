@@ -4,6 +4,7 @@ import { type Cable, type Device, type Endpoint, type Page, type Port, endpointP
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
 import { reachable, type CableEnd } from '../domain/commands';
 import { endpointKey, mappingFor, type Mapping } from '../domain/mapping';
+import { videohubPorts } from '../domain/internal-routing';
 import { defaultDisplayMode } from '../domain/port-view';
 import { EquipmentIcon, Modal } from './primitives';
 import { HeaderColorEditor, TextAnnotation } from './AnnotationDialogs';
@@ -55,12 +56,12 @@ type DeviceActions={
   saveCableLabel:(id:string,label:string)=>void; saveCableColor:(ids:string[],color?:string)=>void; resetSize:(deviceId:string)=>void;
   savePreset?:(device:Device)=>void;
   deckConfig?:(intent:DeckConfigIntent)=>void; highlightPort?:(end:Endpoint)=>void;
-  convertFiber:(cable:Cable)=>void; configureOptical:(device:Device)=>void;
+  convertFiber:(cable:Cable)=>void; configureOptical:(device:Device)=>void; configureRouting:(device:Device)=>void;
   saveFormat:(endpoint:Endpoint,format?:VideoFormat)=>void; saveFiberLength:(id:string,length?:number)=>void;
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,configureRouting,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [openGroups,setOpenGroups]=useState<Set<string>>(()=>new Set());
@@ -110,6 +111,11 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
     {supportsOpticalModules(device.hardware?.profile)&&<section className="inspect-section">
       <h4>Optical module</h4><p>{device.hardware?.profile.opticalModule?'Optical SDI · LC single-mode':'Empty slot · configuration required'}</p>
       {!viewer&&<button className="button secondary" onClick={()=>configureOptical(device)}>Configure Optical Module</button>}
+    </section>}
+    {videohubPorts(device)&&<section className="inspect-section">
+      <h4>Internal routing</h4>
+      <p className="inspect-annotation">{device.internalRouting?.assignments.length??0} outputs assigned · Planned</p>
+      {!viewer&&<button className="button secondary" onClick={()=>configureRouting(device)}>Edit Videohub Routing</button>}
     </section>}
     <section className="inspect-section">
       <h4>Ports <span>{device.ports.length}</span></h4>

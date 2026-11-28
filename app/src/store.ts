@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { applyCommand, nextRevision, type Command } from './domain/commands';
-import { newProject, type Project, type ProjectPresentation, type Theme, type View, type Workspace } from './domain/model';
+import { newProject, UnsupportedProjectSchema, type Project, type ProjectPresentation, type Theme, type View, type Workspace } from './domain/model';
 import { boundedView } from './domain/geometry';
 import { decodeHardwareProfile, decodeProject } from './domain/portable';
 import type { HardwareProfile } from './domain/hardware';
@@ -66,13 +66,20 @@ export const usePlayRoute = create<State>((set, get) => ({
         repository = await LocalProjects.open();
         const [records, workspace, savedEquipment] = await Promise.all([repository.list(), repository.workspace(),repository.profiles()]);
         const projects: Project[] = [];
-        let invalid = 0;
+        let invalid = false, unsupported = false;
         for (const raw of records) {
-          try { projects.push(decodeProject(raw)); } catch { invalid++; }
+          try { projects.push(decodeProject(raw)); }
+          catch(error) {
+            if(error instanceof UnsupportedProjectSchema) unsupported=true;
+            else invalid=true;
+          }
         }
         const equipment=savedEquipment.flatMap(raw=>{try {return [decodeHardwareProfile(raw)];} catch {return [];}});
         set({ ready: true, workspace, projects, equipment, badges: Object.fromEntries(projects.map(project => [project.id, 'saved'])),
-          storageProblem: invalid ? 'A saved project could not be read. Other local projects remain available.' : '' });
+          storageProblem: [
+            unsupported?'A saved project uses an unsupported version. Its data was kept. Open it with a compatible editor.':'',
+            invalid?'A saved project could not be read. Other local projects remain available.':'',
+          ].filter(Boolean).join(' ') });
       } catch {
         repository?.close();
         repository = undefined;
