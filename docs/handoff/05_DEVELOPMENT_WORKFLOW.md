@@ -1,5 +1,7 @@
 # Development and startup
 
+For a GitHub checkout on Linux or a transfer between local and cloud workspaces, use the [portable development guide](14_PORTABLE_DEVELOPMENT.md).
+
 Tested runtime on Windows 11 is Node v26.8.1, npm 11.19.0 and desktop Chrome. Current Vite/Vitest dependencies also define engine restrictions in the committed lockfile. Use Node 26 for a like-for-like run. The current package manager is npm. Preserve `app/package-lock.json`.
 
 From the repository root in PowerShell:

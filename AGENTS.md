@@ -1,10 +1,17 @@
 # Play Route agent instructions
 
-Play Route by PlayMedia is a Professional & Technical broadcast engineering application. The UI stays English and owner-facing reports use simple Indonesian. The source workspace is `D:\Main Repo Folder\Play Route`. Resume from [project status](PROJECT_STATUS.md), the [verified checkpoint](AUDIT_STATE.json) and the [session handoff](docs/handoff/11_NEXT_TASK.md). Open [START HERE](docs/handoff/00_START_HERE.md) when historical context is needed.
+Play Route by PlayMedia is a Professional & Technical broadcast engineering application. The UI stays English and owner-facing reports use simple Indonesian. The Windows workspace is `D:\Main Repo Folder\Play Route`. Resume from [project status](PROJECT_STATUS.md), the [verified checkpoint](AUDIT_STATE.json) and the [session handoff](docs/handoff/11_NEXT_TASK.md). Open [START HERE](docs/handoff/00_START_HERE.md) when historical context is needed.
 
 Keep local-first editing, permanent guest use, offline operation where implemented, and user ownership of projects. Preserve the browser origin and storage schema compatibility. Keep stable identifiers, audited hardware profiles and explicit cable change review. Model only documented physical interfaces and accurately describe preview cables as planned connections. Follow the M1.4 invariants in [owner decisions](docs/handoff/10_OWNER_DECISIONS.md). Preserve the existing architecture and working interfaces. Historical reference extraction is closed. Work from the independent requirements, synthetic fixtures and permitted official manufacturer documentation.
 
 Use Task → Inspect → Risk Gate → Execute → Test → Self-Audit → Fix → Retest → Report → Commit. Favor small root-cause changes and existing code. Avoid unnecessary dependencies and refactoring. Keep documentation, verification and Git checkpoints current. Keep the source, local data and rollback recoverable. Verify behavior at normal entry points. Use engineering verdicts PASS, PASS WITH NOTES, or FIX FIRST.
+
+## Portable Development Handoff
+
+- Authorized agents may start from the private GitHub checkout. Read the project status, audit, and compact handoff. Verify the remote, stable tag, full base SHA, and working tree before editing.
+- Use an assigned feature branch with scoped, reviewable commits or a draft PR. Record the exact tested revision, checks, blockers, and next authorized action. Obtain explicit owner approval before merging.
+- Keep credentials, personal projects, browser profiles, and recovery artifacts outside GitHub. Check outgoing changes before an authorized push and stop on divergence, conflicts, or security risks.
+- Follow the [portable development guide](docs/handoff/14_PORTABLE_DEVELOPMENT.md) for Linux setup, verification, isolated previews, and local/cloud transfers.
 
 ## Development efficiency
 

@@ -1,6 +1,6 @@
 {
   "milestone": "Stage D.2 ATEM Internal Routing",
-  "status": "owner_review_pending",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "4a9c00123f8a2f6d6ac59fc72a65b9a0e2c585a7",
   "checkpointTag": "advanced-internal-routing-stage-d2-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 219,
-      "total": 219
+      "passed": 239,
+      "total": 239
     },
     "additionalFeedback": null,
     "stageA": {
@@ -119,9 +119,10 @@
       "submittedChecklist": "Unmarked at submission. The owner explicitly confirmed all 18 criteria passed; individual boxes were not independently marked."
     },
     "stageD2": {
-      "status": "pending",
-      "previousCumulativePassed": 219,
-      "previousCumulativeTotal": 219
+      "status": "passed",
+      "passed": 20,
+      "total": 20,
+      "source": "Explicit owner acceptance"
     }
   },
   "testResults": {
@@ -541,11 +542,16 @@
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
-    "status": "local_only",
-    "stableBaselineCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
-    "stableBaselineTag": "advanced-internal-routing-stage-d1-stable"
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainRef": "refs/heads/main",
+    "featureRef": "refs/heads/feat/stage-d2-atem-routing",
+    "stableTag": "advanced-internal-routing-stage-d2-stable",
+    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d2-stable^{}",
+    "previousStableTag": "advanced-internal-routing-stage-d1-stable",
+    "previousStableCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56"
   },
-  "nextTask": "Stage D.2 owner UAT and review.",
+  "nextTask": "Await an owner-assigned development task. D.3 has not started.",
   "previewUrl": "http://127.0.0.1:4327/",
   "evidence": {
     "verification": "docs/90_STAGE_D2_ATEM_ROUTING.md",
@@ -614,7 +620,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-internal-routing-stage-d1-stable",
+  "stableTag": "advanced-internal-routing-stage-d2-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
@@ -743,5 +749,19 @@
       "mainCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56",
       "featureCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56"
     }
+  },
+  "portableDevelopment": {
+    "guide": "docs/handoff/14_PORTABLE_DEVELOPMENT.md",
+    "applicationRoot": "app",
+    "ref": "refs/tags/advanced-internal-routing-stage-d2-stable^{}",
+    "linuxEnvironment": {
+      "distribution": "Ubuntu 24.04 LTS",
+      "architecture": "x86-64 (glibc)",
+      "node": "26.8.1",
+      "npm": "11.19.0",
+      "browserChannel": "chrome",
+      "verification": "Repository and toolchain requirements inspected. Linux install, test and build not exercised at this checkpoint."
+    },
+    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage."
   }
 }

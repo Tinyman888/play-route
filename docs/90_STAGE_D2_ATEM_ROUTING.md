@@ -1,6 +1,6 @@
 # Stage D.2 · ATEM Internal Routing
 
-Stage D.2 menunggu owner UAT pada `feat/stage-d2-atem-routing`. Baseline D.1 `5b3aa54` stabil dengan UAT kumulatif 219/219.
+Stage D.2 diterima owner dengan 20/20 PASS dan UAT kumulatif 239/239. Commit teruji `4a9c001`. Tag stabil `advanced-internal-routing-stage-d2-stable` mencakup handoff portabel.
 
 ## Profil dan konfigurasi
 
