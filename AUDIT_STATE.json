@@ -1,12 +1,12 @@
 {
-  "milestone": "Advanced Multi-Node Editing Stage C",
-  "status": "owner_accepted",
+  "milestone": "Stage D.1 Internal Routing Foundation & Videohub",
+  "status": "owner_review_pending",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "4e62457f3d2d8baa84c6b731e96fa815a9fb117a",
-  "checkpointTag": "advanced-multi-node-stage-c-local",
-  "branch": "feat/advanced-multi-node-stage-c",
-  "verifiedSourceBase": "152bdc862183246817ff54d7ba443f0fdc9c7ff5",
-  "handoffCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5",
+  "latestVerifiedCommit": "685c5757cdeec3cb2b7dd95506ca822030db8016",
+  "checkpointTag": "advanced-internal-routing-stage-d1-local",
+  "branch": "feat/stage-d1-internal-routing",
+  "verifiedSourceBase": "4761248ae52245cfb6478144d58213273b844b6d",
+  "handoffCommit": "4761248ae52245cfb6478144d58213273b844b6d",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -110,11 +110,16 @@
       "passed": 29,
       "total": 29,
       "additionalFeedback": null
+    },
+    "stageD1": {
+      "status": "pending",
+      "previousCumulativePassed": 201,
+      "previousCumulativeTotal": 201
     }
   },
   "testResults": {
-    "logicPassed": 93,
-    "chromePassed": 84,
+    "logicPassed": 101,
+    "chromePassed": 86,
     "failed": 0,
     "skipped": 0,
     "legacyProjectVersions": [
@@ -123,8 +128,10 @@
       3,
       4
     ],
-    "groupImportExportRoundTrip": "passed",
-    "legacyIndexedDbReopen": "passed"
+    "projectSchema5RoundTrip": "passed",
+    "indexedDbReopen": "passed",
+    "unsupportedVersionPreservation": "passed",
+    "signalLabelFourHopPolicy": "passed"
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -499,6 +506,11 @@
       "medianDragP95Ms": 69.4,
       "worstDragFrameMs": 90.3,
       "sourceNote": "Measured before the metadata key was renamed for legacy compatibility."
+    },
+    "stageD1": {
+      "crosspointChangePhysicalRoutesRecomputed": 0,
+      "geometryOnlySignalIndexRebuild": false,
+      "verification": "Targeted regression tests. No new timing benchmark."
     }
   },
   "knownIssues": [
@@ -507,21 +519,20 @@
     "Long labels can wrap on narrow nodes. Recorded engineering screenshots used a sample diagram.",
     "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified.",
     "On the 200/400 fixture, dragging 10 selected nodes measured 27.8 ms median p95 with a 104.2 ms longest frame. Unattached cables remain on their committed geometry during collective preview and affected routing is resolved on drop.",
-    "On the 200/400 fixture, ten-device group-header drag measured 69.40 ms median p95 and 90.3 ms maximum frame interval."
+    "On the 200/400 fixture, ten-device group-header drag measured 69.40 ms median p95 and 90.3 ms maximum frame interval.",
+    "Editors before Stage D.1 cannot read schema v5. The first routing assignment promotes the project to v5 and later edits do not downgrade it.",
+    "Videohub configuration represents planned routing. Live hardware, ATEM buses and interactive tracing are outside Stage D.1."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
-    "repository": "Tinyman888/play-route",
-    "visibility": "private",
-    "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/advanced-multi-node-stage-c",
-    "stableTag": "advanced-multi-node-stage-c-stable",
-    "checkpointReference": "refs/tags/advanced-multi-node-stage-c-stable^{}"
+    "status": "local_only",
+    "stableBaselineCommit": "4761248ae52245cfb6478144d58213273b844b6d",
+    "stableBaselineTag": "advanced-multi-node-stage-c-stable"
   },
-  "nextTask": "Read-only internal routing discovery and owner architecture review.",
-  "previewUrl": "http://127.0.0.1:4317/",
+  "nextTask": "Stage D.1 owner UAT and review.",
+  "previewUrl": "http://127.0.0.1:4326/",
   "evidence": {
-    "verification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md",
+    "verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -541,7 +552,8 @@
     },
     "stageAVerification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
     "stageBVerification": "docs/87_STAGE_B_ALIGNMENT_DISTRIBUTION.md",
-    "stageCScreenshot": "Play-Route-Stage-C-Equipment-Group.png"
+    "stageCScreenshot": "Play-Route-Stage-C-Equipment-Group.png",
+    "stageCVerification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -651,5 +663,35 @@
     "milestone": "Stage B",
     "mainCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5",
     "featureCommit": "152bdc862183246817ff54d7ba443f0fdc9c7ff5"
+  },
+  "acceptedStageC": {
+    "tag": "advanced-multi-node-stage-c-stable",
+    "commit": "4761248ae52245cfb6478144d58213273b844b6d",
+    "implementation": "4e62457f3d2d8baa84c6b731e96fa815a9fb117a",
+    "testResults": {
+      "logicPassed": 93,
+      "chromePassed": 84,
+      "failed": 0,
+      "skipped": 0,
+      "legacyProjectVersions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "groupImportExportRoundTrip": "passed",
+      "legacyIndexedDbReopen": "passed"
+    },
+    "verification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md",
+    "githubSynchronization": {
+      "repository": "Tinyman888/play-route",
+      "visibility": "private",
+      "mainRef": "refs/heads/main",
+      "featureRef": "refs/heads/feat/advanced-multi-node-stage-c",
+      "stableTag": "advanced-multi-node-stage-c-stable",
+      "checkpointReference": "refs/tags/advanced-multi-node-stage-c-stable^{}",
+      "mainCommit": "4761248ae52245cfb6478144d58213273b844b6d",
+      "featureCommit": "4761248ae52245cfb6478144d58213273b844b6d"
+    }
   }
 }
