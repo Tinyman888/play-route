@@ -1,9 +1,9 @@
 {
-  "milestone": "Advanced Multi-Node Editing Stage A",
-  "status": "pending_owner_review",
+  "milestone": "Stage A.1 Marquee Transparency",
+  "status": "pending_marquee_visual_approval",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "23d84d40411cabd331037bf85e8ce701f65e412f",
-  "checkpointTag": "advanced-multi-node-stage-a-local",
+  "latestVerifiedCommit": "22a35b26c93bcb792d5e2562de39fa8343ef7fc6",
+  "checkpointTag": "stage-a1-marquee-local",
   "branch": "feat/advanced-multi-node-stage-a",
   "verifiedSourceBase": "6eac90357612d958244e6f1fcb03593f8fa3baac",
   "handoffCommit": "6eac90357612d958244e6f1fcb03593f8fa3baac",
@@ -84,15 +84,28 @@
     },
     "additionalFeedback": null,
     "stageA": {
-      "status": "pending"
+      "status": "passed",
+      "passed": 28,
+      "total": 28,
+      "source": "Owner-reported Stage A UAT"
+    },
+    "stageA1": {
+      "status": "pending_marquee_visual_approval",
+      "cumulativePassed": 156,
+      "cumulativeTotal": 156
     }
   },
   "testResults": {
-    "logicPassed": 80,
-    "chromePassed": 78,
+    "scope": "Marquee only",
+    "chromePassed": 5,
     "failed": 0,
     "skipped": 0,
-    "migrationSuite": "not repeated"
+    "themes": [
+      "dark",
+      "light",
+      "graphite",
+      "olive"
+    ]
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -291,7 +304,7 @@
     "stableTag": "m3.1.4.1-stable",
     "milestone": "M3.1.4.1"
   },
-  "nextTask": "Focused owner UAT for Advanced Multi-Node Editing Stage A.",
+  "nextTask": "Owner visual approval for the active marquee.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
@@ -305,7 +318,13 @@
       "width": 1600,
       "height": 960
     },
-    "stageAScreenshot": "Play-Route-Stage-A-Collective-Drag.png"
+    "stageAScreenshot": "Play-Route-Stage-A-Collective-Drag.png",
+    "stageA1Screenshot": "Play-Route-Stage-A1-Marquee.png",
+    "stageA1SourceEffects": {
+      "fillOpacity": 0.11,
+      "borderOpacity": 1,
+      "pointerEvents": "none"
+    }
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -336,5 +355,17 @@
       "skipped": 0
     }
   },
-  "historicalStableTag": "m3.1.5.1-stable"
+  "historicalStableTag": "m3.1.5.1-stable",
+  "stageACheckpoint": {
+    "milestone": "Advanced Multi-Node Editing Stage A",
+    "latestVerifiedCommit": "23d84d40411cabd331037bf85e8ce701f65e412f",
+    "checkpointTag": "advanced-multi-node-stage-a-local",
+    "testResults": {
+      "logicPassed": 80,
+      "chromePassed": 78,
+      "failed": 0,
+      "skipped": 0,
+      "migrationSuite": "not repeated"
+    }
+  }
 }
