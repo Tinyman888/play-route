@@ -208,8 +208,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     [preferences.showAdapters,page.devices,page.cables]);
   const mapping=useMemo(()=>deriveMapping(page),[page]);
   const activeCable=reconnect?.pageId===page.id?page.cables.find(item=>item.id===reconnect.id):undefined;
-  const targetState=useMemo(()=>connectionTargets(page,source,activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined,portDrag),
-    [page,source,portDrag,activeCable,reconnect?.kind,reconnect?.end]);
+  const dragReconnect=useMemo(()=>activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined,
+    [activeCable,reconnect?.kind,reconnect?.end]);
+  const targetState=useMemo(()=>connectionTargets(page,source,dragReconnect,portDrag),[page,source,dragReconnect,portDrag]);
   const visuals=useMemo(()=>({...page,devices:page.devices.map(device=>{
     const preferred=layouts[device.id];
     const display=['compact','connected','full'].includes(preferred??'')?preferred!:defaultDisplayMode(device);
@@ -260,7 +261,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   function saveFile() { try { downloadProject({...project,presentation:{modes:layouts,cableLabels:showCableLabels}}); } catch (error) { tellError(error); } }
   function selectItem(value: Selection) {
     setLocated(null);
-    select(value);
+    select(current=>value?.kind==='device'&&current?.kind==='device'&&current.id===value.id?current:value);
     if (value && small() && !source) setDrawer('inspector');
   }
   function cancelAction() {
@@ -420,7 +421,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     if(viewer||!original)return;
     if(kind==='picker')cancelAction();
     setLocated(null);setSource(null);setPlacing(null);setReconnect({id,original,end,pageId:page.id,kind});
-    select({kind:'cable',id});
+    select(current=>current?.kind==='cable'&&current.id===id&&!current.ids?current:{kind:'cable',id});
   }
   function proposeSwap(ids:[string,string],end:CableEnd){
     if(viewer)return false;
@@ -721,7 +722,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onSelection={selectItem} onPort={connect} onMove={(deviceId, at) => { try { command({ type: 'move', pageId: page.id, deviceId, at }); } catch (error) { tellError(error); } }}
           onResize={(deviceId,size)=>{try{command({type:'resize',pageId:page.id,deviceId,size});}catch(error){tellError(error);}}}
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
-          targetFeedback={source||portDrag||reconnect?.kind==='drag'?targetState.feedback:undefined} reconnect={activeCable&&reconnect?.kind==='drag'?{cable:activeCable,end:reconnect.end}:undefined}
+          targetFeedback={source||portDrag||dragReconnect?targetState.feedback:undefined} reconnect={dragReconnect}
           onReconnectStart={(id,end)=>startReconnect(id,end,'drag')} onReconnectPicker={startReconnect} onReconnectDrop={reconnectTo} onNodeMenu={(event,deviceId)=>openMenu(event,deviceId?'device':'canvas',deviceId)} onCableMenu={viewer?undefined:(event,cableId)=>openMenu(event,'cable',cableId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openLibrary={() => {
             if (small()) setDrawer('library');

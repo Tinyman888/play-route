@@ -11,7 +11,10 @@ const destination=resolve(process.env.PLAY_ROUTE_BENCH_OUT||'test-results/upgrad
 const copy=(n)=>Math.round(n*10)/10;
 const workloads=[[10,'sparse'],[50,'dense'],[100,'dense'],[200,'dense']];
 if(process.env.PLAY_ROUTE_BENCH_EXTENDED==='1')workloads.push([300,'dense'],[500,'dense']);
-const master=['M3.1','M3.1.1','M3.1.2','M3.1.3','M3.1.4','M3.1.4.1'].includes(release);
+const requestedSizes=process.env.PLAY_ROUTE_BENCH_SIZE?.split(',').map(Number);
+if(requestedSizes?.some(size=>!workloads.some(([supported])=>size===supported)))throw new Error('Choose supported workload sizes. Extended sizes require PLAY_ROUTE_BENCH_EXTENDED=1.');
+const selectedWorkloads=requestedSizes?workloads.filter(([size])=>requestedSizes.includes(size)):workloads;
+const master=['M3.1','M3.1.1','M3.1.2','M3.1.3','M3.1.4','M3.1.4.1','M3.1.5'].includes(release);
 const lanes=process.env.PLAY_ROUTE_BENCH_LAYOUT==='lanes';
 const routeReadout=page=>stage(page).evaluate(canvas=>({
   computeMs:Number(canvas.dataset.routeMs),recomputed:Number(canvas.dataset.routeComputed),
@@ -58,7 +61,8 @@ async function onPaint(page,action) {
     }
     if(action==='pan'||action==='drag'||action==='resize') c.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,pointerType:'mouse',bubbles:true}));
     result.sort((a,b)=>a-b);
-    return {medianMs:Math.round(result[10]*10)/10,p95Ms:Math.round(result[18]*10)/10,longestMs:Math.round(result.at(-1)*10)/10};
+    return {medianMs:Math.round(result[10]*10)/10,p95Ms:Math.round(result[18]*10)/10,longestMs:Math.round(result.at(-1)*10)/10,
+      over25Ms:result.filter(ms=>ms>25).length,over50Ms:result.filter(ms=>ms>50).length};
   },{action});
 }
 async function one(browser,url,version,size,density) {
@@ -278,7 +282,7 @@ try {
     console.log(JSON.stringify(result));
   }else{
   const results=[];
-  for(const [size,density] of workloads) {
+  for(const [size,density] of selectedWorkloads) {
     const row=await one(browser,url,release,size,density);
     results.push(row);
     console.log(JSON.stringify(row));

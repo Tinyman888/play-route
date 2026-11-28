@@ -16,7 +16,7 @@ function availableSwap(page:Page,cableId:string,other:Cable|undefined,end:CableE
 export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;cable:Cable;end:CableEnd;close:()=>void;choose:(target:Endpoint)=>void;swap:(withId:string)=>void}){
   const [query,setQuery]=useState('');
   const [limit,setLimit]=useState(rowsPerPage);
-  const candidates=useMemo(()=>{
+  const {eligible,index,fixed,linkedByPort}=useMemo(()=>{
     const eligible=withoutCables(page,[cable.id]);
     const index=indexLinks(eligible);
     const fixed=endpointPort(page,cable[end==='from'?'to':'from']);
@@ -25,17 +25,12 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
       const key=endpointKey(link[end]);
       if(!linkedByPort.has(key))linkedByPort.set(key,link);
     }
-    return page.devices.map(device=>({device,ports:device.ports.flatMap(port=>{
-      if(port.informational||port.logical)return [];
-      const target={deviceId:device.id,portId:port.id};
-      const current=sameEndpoint(cable[end],target);
-      const verdict=inspectReconnect(eligible,cable,end,target,index);
-      const occupied=!verdict.ok&&['capacity','duplicate'].includes(verdict.code);
-      const other=occupied?linkedByPort.get(endpointKey(target)):undefined;
-      const convertible=!verdict.ok&&['connector','format','profile'].includes(verdict.code)&&convertibleConnectors(fixed,port);
-      return [{port,target,current,verdict,occupied,other,convertible,search:folded([device.name,device.code,port.label,port.alias,port.signalLabel,port.connector].filter(Boolean).join(' '))}];
-    })}));
+    return {eligible,index,fixed,linkedByPort};
   },[page,cable,end]);
+  const candidates=useMemo(()=>page.devices.map(device=>({device,ports:device.ports
+    .filter(port=>!port.informational&&!port.logical)
+    .map(port=>({port,search:folded([device.name,device.code,port.label,port.alias,port.signalLabel,port.connector].filter(Boolean).join(' '))})),
+  })),[page.devices]);
   const match=folded(query);
   const filtered=candidates.map(group=>({...group,ports:group.ports.filter(port=>!match||port.search.includes(match))})).filter(group=>group.ports.length);
   const total=filtered.reduce((sum,group)=>sum+group.ports.length,0);
@@ -50,7 +45,13 @@ export function ReconnectPicker({page,cable,end,close,choose,swap}:{page:Page;ca
           remaining-=visible.length;
           if(!visible.length)return null;
           return <section key={device.id} aria-label={device.name}><h3>{device.name} <small>{device.code}</small></h3>
-            {visible.map(({port,target,current,verdict,occupied,other,convertible})=>{
+            {visible.map(({port})=>{
+              const target={deviceId:device.id,portId:port.id};
+              const current=sameEndpoint(cable[end],target);
+              const verdict=inspectReconnect(eligible,cable,end,target,index);
+              const occupied=!verdict.ok&&['capacity','duplicate'].includes(verdict.code);
+              const other=occupied?linkedByPort.get(endpointKey(target)):undefined;
+              const convertible=!verdict.ok&&['connector','format','profile'].includes(verdict.code)&&convertibleConnectors(fixed,port);
               const swapId=availableSwap(page,cable.id,other,end);
               return <div className="reconnect-option" key={port.id}>
               <button type="button" className="picker-row" disabled={current||!verdict.ok&&!convertible} onClick={()=>choose(target)}>

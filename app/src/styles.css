@@ -167,7 +167,7 @@ button.header-title:hover { background:var(--card-head); }
 .signal-filter[aria-pressed=false] i { background:transparent; border:1px solid var(--muted); }
 .canvas-stage { background-color: var(--canvas); background-image:radial-gradient(circle,var(--grid) .85px,transparent .99px); background-size:var(--grid-size,24px) var(--grid-size,24px); background-position:var(--grid-x,0px) var(--grid-y,0px); flex:1; position:relative; overflow:hidden; min-height:0; min-width:0; touch-action:none; user-select:none; cursor:default; }
 .canvas-stage:focus-visible { outline-offset:-3px; }
-.canvas-stage.placement { cursor:crosshair; } .canvas-stage.panning { cursor:grab; } .canvas-stage.dragging { cursor:grabbing; }
+.canvas-stage.placement { cursor:crosshair; } .canvas-stage.panning { cursor:grab; }
 .wire-layer { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; pointer-events:none; z-index:1; }
 .wire-line { fill:none; stroke:var(--signal,var(--video)); stroke-width:2; stroke-linejoin:round; stroke-dasharray:8 3; opacity:.89; }
 .wire-hit { fill:none; stroke:transparent; stroke-width:16; pointer-events:stroke; cursor:pointer; outline:none; }
@@ -666,7 +666,6 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .patch-node .device-head-copy small { opacity:1; }
 @media(min-width:1051px) { .canvas-banner { left:14px; transform:none; } }
 .patch-node { contain:layout style; }
-.patch-node.device-lifted { will-change:translate; }
 .flow-dot,.flow-trail { position:absolute; border-radius:50%; pointer-events:none; will-change:transform,opacity; opacity:0; }
 .flow-dot { left:-3px; top:-3px; width:6px; height:6px; z-index:1;
   background:color-mix(in srgb,var(--signal) 22%,white); box-shadow:0 0 0 1px var(--signal),0 0 6px 2px var(--signal); }
@@ -685,7 +684,8 @@ button.inspect-port:hover, .inspect-cable-row:hover, .endpoint-card:hover { back
 .node-resize-corner { right:-7px; bottom:-7px; cursor:nwse-resize; }
 .device-related:not(.device-selected) .node-resize { opacity:.65; }
 .device-related:not(.device-selected) .node-resize:is(:hover,:focus-visible) { opacity:1; }
-.canvas-stage.resizing { cursor:nwse-resize; }
+.canvas-stage:is(.dragging,.resizing)::after { content:""; position:absolute; inset:0; z-index:6; cursor:grabbing; }
+.canvas-stage.resizing::after { cursor:nwse-resize; }
 @media (pointer:coarse) {
   .node-resize { width:30px; height:30px; }
   .node-resize-width { right:-15px; top:calc(var(--patch-head-top) + var(--patch-head-height) / 2 - 15px); }

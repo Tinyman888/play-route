@@ -89,3 +89,27 @@ test('nearby compatible port snaps without committing extra changes', async ({ p
   await expect(page.locator('.canvas-count')).toContainText('1 cable');
   await expect(page.locator('[data-revision]')).toHaveAttribute('data-revision','3');
 });
+
+test('finished and reduced device motion release their transient canvas elements',async({page})=>{
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  await button('New project').click();
+  await page.addStyleTag({content:'.device-enter,.device-exit { animation-duration: 30s !important; }'});
+  await page.locator('.legacy-equipment summary').click();
+  await button('Add HDMI Source at center').click();
+
+  const card=page.locator('.device-card[data-device-id]');
+  await expect(card).toHaveClass(/device-enter/);
+  await card.evaluate(node=>node.getAnimations().find(animation=>animation instanceof CSSAnimation&&animation.animationName==='device-in')!.finish());
+  await expect(card).not.toHaveClass(/device-enter/);
+
+  await button('Undo').click();
+  const exit=page.locator('.device-exit');
+  await expect(exit).toHaveCount(1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(exit).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect(exit).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+});
