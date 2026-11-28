@@ -41,7 +41,15 @@
     "The audio embedder exposes a limited format subset. Physical hardware behavior remains unverified."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
-  "nextTask": "Wait for explicit owner authorization before GitHub synchronization or starting another milestone.",
+  "githubSynchronization": {
+    "status": "verified",
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
+    "featureCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
+    "stableTag": "m3.1.4.1-stable"
+  },
+  "nextTask": "Wait for owner direction before starting another milestone.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/81_M3141_VERIFICATION.md",
