@@ -1,6 +1,6 @@
 {
   "milestone": "M3.1.5.1",
-  "status": "pending_spectrum_owner_review",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS",
   "latestVerifiedCommit": "c97998e637b511bce9cb6fe21c5e95f0604afe4b",
   "checkpointTag": "m3.1.5.1-local",
@@ -8,7 +8,7 @@
   "verifiedSourceBase": "6a2ab027dff5e38a18f7f8b7b395136e120366fc",
   "handoffCommit": "61c6297",
   "ownerAcceptance": {
-    "status": "pending_spectrum_owner_review",
+    "status": "accepted",
     "previouslyApprovedChecks": 113,
     "previousMilestone": "M3.1.4.1",
     "previousRecord": {
@@ -57,9 +57,9 @@
       "additionalFeedback": null
     },
     "m315DeltaUat": {
-      "source": "Owner-reported M3.1.5 Delta UAT",
-      "result": "14/15 PASS",
-      "passed": 14,
+      "source": "Owner-reported M3.1.5–M3.1.5.1 Delta UAT",
+      "result": "15/15 PASS",
+      "passed": 15,
       "total": 15,
       "categories": {
         "performance": {
@@ -71,12 +71,18 @@
           "total": 5
         },
         "visualAndDataIntegrity": {
-          "passed": 4,
+          "passed": 5,
           "total": 5
         }
       },
-      "spectrumCablePulseAppearance": "pending_owner_review"
-    }
+      "spectrumCablePulseAppearance": "approved"
+    },
+    "cumulative": {
+      "result": "PASS",
+      "passed": 128,
+      "total": 128
+    },
+    "additionalFeedback": null
   },
   "testResults": {
     "scope": "Chrome motion, routing, and cable color suites",
@@ -246,7 +252,7 @@
     "stableTag": "m3.1.4.1-stable",
     "milestone": "M3.1.4.1"
   },
-  "nextTask": "Owner review of Spectrum cable pulse appearance. The other 14 M3.1.5 Delta UAT criteria are accepted.",
+  "nextTask": "Await owner direction for the next milestone.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/85_M3151_SPECTRUM_PULSE_CHAIN.md",
@@ -276,5 +282,6 @@
     },
     "engineeringVerdict": "PASS WITH NOTES",
     "evidence": "docs/84_M315_VERIFICATION.md"
-  }
+  },
+  "stableTag": "m3.1.5.1-stable"
 }
