@@ -1,6 +1,6 @@
 {
   "milestone": "Stage A.1 Marquee Transparency",
-  "status": "pending_marquee_visual_approval",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "22a35b26c93bcb792d5e2562de39fa8343ef7fc6",
   "checkpointTag": "stage-a1-marquee-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 128,
-      "total": 128
+      "passed": 156,
+      "total": 156
     },
     "additionalFeedback": null,
     "stageA": {
@@ -90,9 +90,11 @@
       "source": "Owner-reported Stage A UAT"
     },
     "stageA1": {
-      "status": "pending_marquee_visual_approval",
+      "status": "passed",
       "cumulativePassed": 156,
-      "cumulativeTotal": 156
+      "cumulativeTotal": 156,
+      "marqueeTransparency": "approved",
+      "additionalFeedback": null
     }
   },
   "testResults": {
@@ -296,15 +298,14 @@
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
-    "status": "verified",
     "repository": "Tinyman888/play-route",
     "visibility": "private",
-    "mainCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
-    "featureCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
-    "stableTag": "m3.1.4.1-stable",
-    "milestone": "M3.1.4.1"
+    "mainRef": "refs/heads/main",
+    "featureRef": "refs/heads/feat/advanced-multi-node-stage-a",
+    "stableTag": "advanced-multi-node-stage-a-stable",
+    "checkpointReference": "refs/tags/advanced-multi-node-stage-a-stable^{}"
   },
-  "nextTask": "Owner visual approval for the active marquee.",
+  "nextTask": "Stage B alignment and distribution from the synchronized stable tag.",
   "previewUrl": "http://127.0.0.1:4317/",
   "evidence": {
     "verification": "docs/86_STAGE_A_MULTI_NODE_EDITING.md",
@@ -367,5 +368,15 @@
       "skipped": 0,
       "migrationSuite": "not repeated"
     }
+  },
+  "stableTag": "advanced-multi-node-stage-a-stable",
+  "historicalGithubSynchronization": {
+    "status": "verified",
+    "repository": "Tinyman888/play-route",
+    "visibility": "private",
+    "mainCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
+    "featureCommit": "02c2d3f406d79f74ae1cf4f6092395c2a19bec4e",
+    "stableTag": "m3.1.4.1-stable",
+    "milestone": "M3.1.4.1"
   }
 }

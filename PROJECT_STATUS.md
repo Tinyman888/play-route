@@ -1,6 +1,6 @@
 # Play Route by PlayMedia · Project status
 
-- **Stage A.1 Marquee Transparency.** Hotfix teruji pada `22a35b2`. Isi 11%, border aksen solid. Lima uji Chrome terarah di empat tema, TypeScript, dan build produksi lulus. Persetujuan visual marquee menunggu owner.
+- **Stage A.1 Marquee Transparency.** Hotfix teruji pada `22a35b2`. Isi 11%, border aksen solid. Lima uji Chrome terarah di empat tema, TypeScript, dan build produksi lulus. Owner menyetujui transparansi marquee tanpa masukan tambahan. Tag stabil `advanced-multi-node-stage-a-stable`.
 - **UAT owner:** Stage A **28/28 PASS**, kumulatif **156/156 PASS**.
 
 - **Advanced Multi-Node Editing Stage A** · **PASS WITH NOTES**, UAT Stage A selesai. Kode teruji pada `23d84d4`, tag `advanced-multi-node-stage-a-local`, branch `feat/advanced-multi-node-stage-a`. [Verifikasi](docs/86_STAGE_A_MULTI_NODE_EDITING.md) · [Audit](AUDIT_STATE.json)

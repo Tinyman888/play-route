@@ -1,6 +1,6 @@
 # Advanced Multi-Node Editing · Stage A
 
-**PASS WITH NOTES**, menunggu review owner. Commit teruji `23d84d4` berasal dari baseline `6eac903` dengan 128/128 persetujuan sebelumnya.
+**PASS WITH NOTES**, UAT owner 28/28 PASS. Commit teruji `23d84d4` berasal dari baseline `6eac903` dengan 128/128 persetujuan sebelumnya.
 
 Shift-click atau Shift+Enter pada node mengubah keanggotaan. Marquee (`B`) dimulai di area kosong. Tahan Shift untuk menambah, atau gunakan Shift-drag dari Select. Space-drag, tombol tengah, Pan, dan zoom tetap tersedia. Canvas menampilkan outline, batas kolektif, dan jumlah perangkat. Drag memakai satu offset dengan node yang ditarik sebagai jangkar kisi 24 unit.
 
