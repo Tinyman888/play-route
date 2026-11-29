@@ -102,7 +102,13 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
       {device.hardware?.workstation&&savePreset&&<button className="button secondary" onClick={()=>savePreset(device)}>Save as preset</button>}
       {(device.hardware?.workstation||configurableBroadcastProfile(profile)||device.ports.some(port=>port.modes?.length))&&<button className="button secondary" onClick={()=>configure(device)}>Configure hardware</button>}
       {upgrade&&<button className="button secondary" onClick={()=>upgrade(device)}>Update to profile v{nextVersion}</button>}</div>}
-    {profile?.id===embedderId&&<p className="inspect-annotation">Audio mode · {profile.variant}</p>}
+    {profile?.id===embedderId&&<section className="inspect-section">
+      <h4>Signal processing</h4>
+      <p className="inspect-annotation">Audio mode: {profile.variant ?? 'Unknown'}</p>
+      <p>{profile.variant==='AES/EBU Digital' ? 'Up to 8 AES/EBU input channels (two per jack).' :
+        profile.variant==='Balanced Analog' ? 'Up to 4 analog input channels (one per jack).' : 'Audio input channels unknown.'}</p>
+      <p>Planned: primary SDI is preferred. Alternate SDI is backup only. Live source and SDI audio slots are unknown.</p>
+    </section>}
     {profile?.television&&<p className="inspect-annotation">{[profile.television.screenSize,profile.television.resolution,profile.television.intendedUse].filter(Boolean).join(' · ')||'Display details unspecified'}</p>}
     {!!device.hardware?.components?.length&&<details className="inspect-components"><summary>Installed components</summary>{device.hardware.components.map(component=><p key={component.id}><strong>{component.label}</strong> · {component.model}</p>)}</details>}
     {device.hardware?.provenance&&<div className="inspect-source"><a className="source-link" target="_blank" rel="noreferrer" href={device.hardware.provenance.url}>{device.hardware.kind==='manufacturer'?'Manufacturer documentation':'Profile reference'}</a></div>}

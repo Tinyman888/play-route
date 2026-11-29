@@ -42,6 +42,9 @@ test('Audio to SDI 4K modes review cable impact, preserve jack identities and un
   await page.getByLabel('Import project file').setInputFiles({name:'embedder.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   const node=page.locator('[data-device-id="'+clip.id+'"]');
   await node.locator('.device-head').press('Enter');
+  const inspector=page.getByRole('complementary',{name:'Inspector panel'});
+  await expect(inspector).toContainText('Up to 4 analog input channels');
+  await expect(inspector).toContainText('Alternate SDI is backup only');
   await b('Configure hardware').click();await page.getByLabel('Audio operating mode').selectOption('AES/EBU Digital');
   await expect(page.getByRole('dialog')).toContainText('AES/EBU channels 7 and 8');
   await b('Review changes').click();
@@ -52,7 +55,11 @@ test('Audio to SDI 4K modes review cable impact, preserve jack identities and un
   await b('Apply hardware changes').click();
   await expect(current).toHaveCount(0);
   await expect(node.locator('[data-port-id="'+clip.ports[0]!.id+'"]')).toHaveCount(1);
+  await expect(inspector).toContainText('Up to 8 AES/EBU input channels');
   await b('Undo').click();await expect(current).toHaveCount(1);
+  await expect(inspector).toContainText('Up to 4 analog input channels');
+  await b('Redo').click();await expect(current).toHaveCount(0);
+  await expect(inspector).toContainText('Up to 8 AES/EBU input channels');
 });
 
 test('workshop opens offline with independent camera feed, return and a controlled blocked route',async({page,context})=>{
