@@ -35,3 +35,7 @@ If the preview stops, run npm exec -- vite preview --host 127.0.0.1 --port 4330 
 Tested implementation 1dab7908b328e9a90edd442b13eff43c6ee850b6 passed 27 targeted Vitest checks and one targeted Chrome check. Final regression passed 122 Vitest and 91 Chrome tests, TypeScript and the production build. Build retained its bundle size and dependency directive warnings.
 
 The 200-device, 400-cable synthetic fixture intentionally included mismatched pass-through rates and connected unassigned outputs. It reported 32 errors · 41 warnings · 0 info. First open, including the signal index and findings, took 58.5 ms. Across 24 warm reopens, median was 11.2 ms, p95 14.9 ms and max 20.8 ms. Headless Chrome 158.0.8127.88 with Reduced Motion. The measurement covers action to committed counts DOM and excludes import and paint. Run node scripts/benchmark-signal-trace.mjs --diagnostics in app while the isolated production preview is running.
+
+## Owner acceptance
+
+D.5 passed 17/17 with no additional feedback. Cumulative owner UAT reached 282/282. The focused Stage D integration gate passed against the verified D.5 production build. [Integration evidence](94_ADVANCED_INTERNAL_ROUTING_ACCEPTANCE.md)

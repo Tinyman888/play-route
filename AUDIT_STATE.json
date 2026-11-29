@@ -1,6 +1,6 @@
 {
   "milestone": "Stage D.5 Signal Diagnostics",
-  "status": "owner_review_pending",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
   "checkpointTag": "advanced-internal-routing-stage-d5-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 265,
-      "total": 265
+      "passed": 282,
+      "total": 282
     },
     "additionalFeedback": null,
     "stageA": {
@@ -143,7 +143,11 @@
       }
     },
     "stageD5": {
-      "status": "pending"
+      "status": "passed",
+      "passed": 17,
+      "total": 17,
+      "source": "Explicit owner acceptance",
+      "additionalFeedback": null
     }
   },
   "testResults": {
@@ -603,16 +607,17 @@
     "repository": "Tinyman888/play-route",
     "visibility": "private",
     "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/stage-d4-interactive-signal-trace",
-    "stableTag": "advanced-internal-routing-stage-d4-stable",
-    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d4-stable^{}",
-    "previousStableTag": "advanced-internal-routing-stage-d3-stable",
-    "previousStableCommit": "a4b68986e818783588ec42cd67252ecff153e626"
+    "featureRef": "refs/heads/feat/stage-d5-signal-diagnostics",
+    "stableTag": "advanced-internal-routing-stage-d5-stable",
+    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d5-stable^{}",
+    "completionReference": "refs/tags/advanced-internal-routing-complete^{}",
+    "previousStableTag": "advanced-internal-routing-stage-d4-stable",
+    "previousStableCommit": "90978f44571f446f96e808ae80cf208f3faf6fcb"
   },
-  "nextTask": "Await focused Stage D.5 owner UAT. Stage D.4 remains the synchronized stable checkpoint.",
+  "nextTask": "Await owner assignment for M4. Advanced Internal Routing Stage D integration is complete.",
   "previewUrl": "http://127.0.0.1:4330/",
   "evidence": {
-    "verification": "docs/93_STAGE_D5_SIGNAL_DIAGNOSTICS.md",
+    "verification": "docs/94_ADVANCED_INTERNAL_ROUTING_ACCEPTANCE.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -638,7 +643,8 @@
     "stageD3Verification": "docs/91_STAGE_D3_SIGNAL_PROCESSING.md",
     "stageD2Verification": "docs/90_STAGE_D2_ATEM_ROUTING.md",
     "stageD4Verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md",
-    "stageD5Verification": "docs/93_STAGE_D5_SIGNAL_DIAGNOSTICS.md"
+    "stageD5Verification": "docs/93_STAGE_D5_SIGNAL_DIAGNOSTICS.md",
+    "stageDIntegration": "docs/94_ADVANCED_INTERNAL_ROUTING_ACCEPTANCE.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -682,7 +688,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-internal-routing-stage-d4-stable",
+  "stableTag": "advanced-internal-routing-stage-d5-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
@@ -815,7 +821,7 @@
   "portableDevelopment": {
     "guide": "docs/handoff/14_PORTABLE_DEVELOPMENT.md",
     "applicationRoot": "app",
-    "ref": "refs/tags/advanced-internal-routing-stage-d4-stable^{}",
+    "ref": "refs/tags/advanced-internal-routing-stage-d5-stable^{}",
     "linuxEnvironment": {
       "distribution": "Ubuntu 24.04 LTS",
       "architecture": "x86-64 (glibc)",
@@ -824,13 +830,7 @@
       "browserChannel": "chrome",
       "verification": "Repository and toolchain requirements inspected. Linux install, test and build not exercised at this checkpoint."
     },
-    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage.",
-    "localReview": {
-      "branch": "feat/stage-d5-signal-diagnostics",
-      "implementation": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
-      "tag": "advanced-internal-routing-stage-d5-local",
-      "status": "owner_review_pending"
-    }
+    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage."
   },
   "acceptedStageD2": {
     "milestone": "Stage D.2 ATEM Internal Routing",
@@ -991,5 +991,96 @@
       "geometryOnlySignalIndexRebuild": false
     },
     "stableCommit": "90978f44571f446f96e808ae80cf208f3faf6fcb"
+  },
+  "acceptedStageD5": {
+    "milestone": "Stage D.5 Signal Diagnostics",
+    "latestVerifiedCommit": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
+    "checkpointTag": "advanced-internal-routing-stage-d5-local",
+    "branch": "feat/stage-d5-signal-diagnostics",
+    "testResults": {
+      "logicPassed": 122,
+      "chromePassed": 91,
+      "failed": 0,
+      "skipped": 0,
+      "targetedLogicPassed": 27,
+      "targetedChromePassed": 1,
+      "schemaMigrationRequired": false,
+      "diagnosticsAndTraceSessionOnly": "passed",
+      "diagnosticNavigationAndFilters": "passed",
+      "diagnosticsAfterAssignmentRemovalUndoRedo": "passed"
+    },
+    "buildStatus": {
+      "typecheck": "passed",
+      "productionBuild": "passed"
+    },
+    "stableTag": "advanced-internal-routing-stage-d5-stable",
+    "githubSynchronization": {
+      "repository": "Tinyman888/play-route",
+      "visibility": "private",
+      "mainRef": "refs/heads/main",
+      "featureRef": "refs/heads/feat/stage-d5-signal-diagnostics",
+      "stableTag": "advanced-internal-routing-stage-d5-stable",
+      "checkpointReference": "refs/tags/advanced-internal-routing-stage-d5-stable^{}",
+      "completionReference": "refs/tags/advanced-internal-routing-complete^{}",
+      "previousStableTag": "advanced-internal-routing-stage-d4-stable",
+      "previousStableCommit": "90978f44571f446f96e808ae80cf208f3faf6fcb"
+    },
+    "tokenTelemetry": "unavailable",
+    "performance": {
+      "fixture": {
+        "devices": 200,
+        "cables": 400
+      },
+      "chrome": "158.0.8127.88",
+      "counts": "32 errors · 41 warnings · 0 info",
+      "coldOpenToDomMs": 58.5,
+      "warmOpenToDomMs": {
+        "samples": 24,
+        "median": 11.2,
+        "p95": 14.9,
+        "max": 20.8
+      },
+      "method": "Headless Chrome, Reduced Motion. Diagnostics action to committed counts DOM. Excludes import and paint.",
+      "geometryOnlySignalIndexRebuild": false,
+      "geometryOnlyDiagnosticsRebuild": false
+    }
+  },
+  "stageDIntegration": {
+    "status": "passed",
+    "verdict": "PASS WITH NOTES",
+    "testedImplementation": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
+    "completionTag": "advanced-internal-routing-complete",
+    "scope": "D.1 through D.5",
+    "test": "app/tests/browser/stage-d-integration.spec.ts",
+    "evidence": "docs/94_ADVANCED_INTERNAL_ROUTING_ACCEPTANCE.md",
+    "focusedBrowserTestsPassed": 1,
+    "platform": "Windows Chrome, D.5 production build at isolated loopback port 4330",
+    "existingRegression": {
+      "vitestPassed": 122,
+      "chromePassed": 91,
+      "totalPassed": 213,
+      "rerun": false
+    },
+    "fixture": {
+      "devices": 13,
+      "cables": 14,
+      "routedCables": 14,
+      "schemaVersion": 6,
+      "synthetic": true
+    },
+    "verified": [
+      "physical connectivity",
+      "Videohub fan-out",
+      "ATEM Program, Preview and AUX",
+      "active conversion and distribution",
+      "audio embedding and redundant candidates",
+      "upstream/downstream provenance",
+      "diagnostics and unmapped behavior",
+      "routing changes and Undo/Redo",
+      "canvas zoom, Fit and multi-selection",
+      "IndexedDB and exported project unchanged by trace and diagnostics",
+      "save/reload and portable export/import"
+    ],
+    "nextMilestone": "M4 awaits separate owner assignment"
   }
 }
