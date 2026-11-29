@@ -1,12 +1,12 @@
 {
-  "milestone": "Stage D.3 Signal Processing Integration",
-  "status": "owner_accepted",
+  "milestone": "Stage D.4 Interactive Signal Tracing",
+  "status": "owner_review_pending",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "bde93df63a3b884cce0edbe0d1a641a0f29648d0",
-  "checkpointTag": "advanced-internal-routing-stage-d3-local",
-  "branch": "feat/stage-d3-signal-processing",
-  "verifiedSourceBase": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a",
-  "handoffCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a",
+  "latestVerifiedCommit": "1d3a801cf255d528554b6357831a96b98fce1f76",
+  "checkpointTag": "advanced-internal-routing-stage-d4-local",
+  "branch": "feat/stage-d4-interactive-signal-trace",
+  "verifiedSourceBase": "a4b68986e818783588ec42cd67252ecff153e626",
+  "handoffCommit": "a4b68986e818783588ec42cd67252ecff153e626",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -130,31 +130,30 @@
       "total": 10,
       "source": "Explicit owner acceptance",
       "additionalFeedback": null
+    },
+    "stageD4": {
+      "status": "pending"
     }
   },
   "testResults": {
-    "logicPassed": 114,
-    "chromePassed": 87,
+    "logicPassed": 116,
+    "chromePassed": 90,
     "failed": 0,
     "skipped": 0,
-    "legacyProjectVersions": [
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "projectSchema5VideohubCompatibility": "passed",
-    "projectSchema6RoundTrip": "passed",
-    "indexedDbReopen": "passed",
-    "unsupportedVersionPreservation": "passed",
-    "signalLabelFourHopPolicy": "passed",
-    "targetedLogicPassed": 25,
+    "targetedLogicPassed": 23,
     "targetedChromePassed": 3,
     "schemaMigrationRequired": false,
-    "signalProcessingV6Decode": "passed",
-    "signalProcessingDuplication": "passed",
-    "audioModeUndoRedo": "passed"
+    "virtualTraceStateOnly": "passed",
+    "traceUpdatesAfterVideohubAndAtemChanges": "passed",
+    "traceAfterCableDeletionAndUndoRedo": "passed",
+    "traceOriginDeletion": "passed",
+    "themes": [
+      "dark",
+      "light",
+      "graphite",
+      "olive"
+    ],
+    "reducedMotionAndSpectrum": "passed"
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -543,6 +542,23 @@
     "stageD3": {
       "geometryOnlySignalIndexRebuild": false,
       "verification": "Targeted cache regression. No new timing benchmark."
+    },
+    "stageD4": {
+      "fixture": {
+        "devices": 200,
+        "cables": 400
+      },
+      "chrome": "158.0.8127.88",
+      "renderedTraceCables": 400,
+      "coldClickToDomMs": 380.4,
+      "warmDownstreamClickToDomMs": {
+        "samples": 24,
+        "median": 195.2,
+        "p95": 297.5,
+        "max": 322.7
+      },
+      "method": "Headless Chrome, Reduced Motion, UI event to committed trace status DOM. No paint or import timing.",
+      "geometryOnlySignalIndexRebuild": false
     }
   },
   "knownIssues": [
@@ -557,7 +573,8 @@
     "Editors through Stage D.1 cannot read schema v6. The first ATEM routing assignment promotes the project to v6 and later edits do not downgrade it.",
     "ATEM Program and Preview traces show the selected SDI input as a partial dependency and explicitly mark composition unknown. Downconversion, internal generators, M/E cascading, transitions, keyers and DVE are unmodeled.",
     "D.3 models planned processing dependencies. Live lock/source, audio output SDI slots, unrecorded scaler modes and end-to-end format verification remain unknown.",
-    "SC2030, SC2031, SC2020-12G and SD2080 selector- or DIP-dependent conversion paths remain unconfigured in the trace."
+    "SC2030, SC2031, SC2020-12G and SD2080 selector- or DIP-dependent conversion paths remain unconfigured in the trace.",
+    "D.4 reports planned graph reachability. Live signal state and unmodeled equipment processing remain unknown."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
@@ -570,10 +587,10 @@
     "previousStableTag": "advanced-internal-routing-stage-d2-stable",
     "previousStableCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a"
   },
-  "nextTask": "Stage D.4 Interactive Signal Tracing is authorized after stable D.3 synchronization is verified.",
-  "previewUrl": "http://127.0.0.1:4328/",
+  "nextTask": "Await focused Stage D.4 owner UAT. Stage D.3 remains the synchronized stable checkpoint.",
+  "previewUrl": "http://127.0.0.1:4329/",
   "evidence": {
-    "verification": "docs/91_STAGE_D3_SIGNAL_PROCESSING.md",
+    "verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -597,7 +614,8 @@
     "stageCVerification": "docs/88_STAGE_C_EQUIPMENT_GROUPING.md",
     "stageD1Verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
     "stageD3Verification": "docs/91_STAGE_D3_SIGNAL_PROCESSING.md",
-    "stageD2Verification": "docs/90_STAGE_D2_ATEM_ROUTING.md"
+    "stageD2Verification": "docs/90_STAGE_D2_ATEM_ROUTING.md",
+    "stageD4Verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -783,7 +801,13 @@
       "browserChannel": "chrome",
       "verification": "Repository and toolchain requirements inspected. Linux install, test and build not exercised at this checkpoint."
     },
-    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage."
+    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage.",
+    "localReview": {
+      "branch": "feat/stage-d4-interactive-signal-trace",
+      "implementation": "1d3a801cf255d528554b6357831a96b98fce1f76",
+      "tag": "advanced-internal-routing-stage-d4-local",
+      "status": "owner_review_pending"
+    }
   },
   "acceptedStageD2": {
     "milestone": "Stage D.2 ATEM Internal Routing",
@@ -869,6 +893,20 @@
       "previousStableTag": "advanced-internal-routing-stage-d2-stable",
       "previousStableCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a"
     },
-    "tokenTelemetry": "unavailable"
-  }
+    "tokenTelemetry": "unavailable",
+    "stableCommit": "a4b68986e818783588ec42cd67252ecff153e626"
+  },
+  "hardwareBacklog": [
+    {
+      "item": "Legacy ATEM Production Studio 4K",
+      "status": "deferred",
+      "gate": "Verify exact chassis and documented routing capabilities before profile support."
+    },
+    {
+      "item": "Generic 8x8 matrix routing",
+      "status": "deferred",
+      "gate": "Define supported transports, ports and explicit independent output assignments."
+    }
+  ],
+  "tokenTelemetry": "unavailable"
 }
