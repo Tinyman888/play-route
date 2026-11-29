@@ -212,8 +212,8 @@ function MetadataForm({title,context,save,close,children}:{title:string;context?
   </form></Modal>;
 }
 
-export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, onReconnect, onSwap, tracePanel, ...actions }: DeviceActions&{
-  tracePanel?:ReactNode;
+export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, onReconnect, onSwap, tracePanel, diagnosticsOpen, diagnosticsPanel, toggleDiagnostics, ...actions }: DeviceActions&{
+  tracePanel?:ReactNode; diagnosticsOpen:boolean; diagnosticsPanel?:ReactNode; toggleDiagnostics:()=>void;
   located:Endpoint|null; routeStatus?:RouteStatus; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
   onReconnect?:(id:string,end:CableEnd)=>void; onSwap?:(ids:[string,string],end:CableEnd)=>void;
   remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
@@ -324,17 +324,18 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
     </>;
   }
   return <div className="inspector-panel">
-    <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{tracePanel}{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
+    <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button type="button" className="button secondary diagnostics-toggle"
+      aria-pressed={diagnosticsOpen} onClick={toggleDiagnostics}>Diagnostics</button><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
+    <div className="inspect-scroll">{diagnosticsOpen?diagnosticsPanel:<>{tracePanel}{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
       <div className="inspector-empty"><strong>{selection.ids.length} devices selected</strong></div>:
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
-        {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}
+        {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}</>}
     </div>
     {editing&&primary&&<ColorEditor title={cable?'Cable color':'Selected cable colors'} saveLabel={cable?'Save cable color':'Apply color'}
       resetLabel={cable?'Reset to signal color':'Reset to signal colors'} requireChoice={cables.some(item=>item.color!==primary.color)}
       current={cables.every(item=>item.color===primary.color)?primary.color:undefined} fallback={signalColor(primary)}
       preview={<strong>{cable?signalName(primary.signal):cables.length+' selected cables'}</strong>}
       close={()=>setEditColor(null)} save={applyColor}/>}
-    {!actions.viewer&&selection&&(device||selection.kind==='devices'||cables.length>0)&&<div className="inspector-bottom"><button className="button danger" onClick={()=>remove(selection)}><Trash2 size={15}/> {selection.kind==='devices'?'Remove selected devices':cables.length>1?'Delete '+cables.length+' Connections':'Remove '+selection.kind}</button></div>}
+    {!diagnosticsOpen&&!actions.viewer&&selection&&(device||selection.kind==='devices'||cables.length>0)&&<div className="inspector-bottom"><button className="button danger" onClick={()=>remove(selection)}><Trash2 size={15}/> {selection.kind==='devices'?'Remove selected devices':cables.length>1?'Delete '+cables.length+' Connections':'Remove '+selection.kind}</button></div>}
   </div>;
 }

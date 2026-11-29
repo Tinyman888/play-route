@@ -1,5 +1,7 @@
 import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
 import { createSignalIndexCache } from './domain/signal-graph';
+import { collectSignalDiagnostics, type DiagnosticTarget } from './domain/signal-diagnostics';
+import { DiagnosticsPanel } from './ui/DiagnosticsPanel';
 import { TraceInspector } from './ui/TraceInspector';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent as ReactMouse } from 'react';
@@ -212,8 +214,11 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const [selection, select] = useState<Selection>(null);
   const [trace,setTrace]=useState<{pageId:string;origin:TraceOrigin;mode:TraceMode}>();
   const [signalIndex]=useState(createSignalIndexCache);
+  const [diagnosticsOpen,setDiagnosticsOpen]=useState(false);
   const anchor=trace?.pageId===page.id ? resolveTraceOrigin(page,trace.origin) : undefined;
-  const index=anchor ? signalIndex(page) : undefined;
+  const index=anchor||diagnosticsOpen ? signalIndex(page) : undefined;
+  const diagnosticIndex=diagnosticsOpen?index:undefined;
+  const findings=useMemo(()=>diagnosticIndex?collectSignalDiagnostics(page,diagnosticIndex):[],[diagnosticIndex]);
   const traceDescription=useMemo(()=>index&&anchor&&trace ? describeTrace(index,anchor,trace.mode) : undefined,
     [index,anchor,trace?.mode]);
   useEffect(()=>{if(trace&&!anchor)setTrace(undefined);},[trace,anchor]);
@@ -329,6 +334,18 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setTrace({pageId:page.id,origin,mode:'both'});
     if (small()) setDrawer('inspector');
   }
+  function locateDiagnostic(target:DiagnosticTarget) {
+    if(target.kind==='cable') {
+      selectItem({kind:'cable',id:target.id});
+      canvasApi.current?.fitConnection(target.id);
+      return;
+    }
+    const device=page.devices.find(device=>device.id===(target.kind==='device'?target.id:target.endpoint.deviceId));
+    if(!device) return;
+    selectItem({kind:'device',id:device.id});
+    if(target.kind==='port') setLocated(target.endpoint);
+    canvasApi.current?.focusDevice(device,target.kind==='port'?target.endpoint.portId:undefined);
+  }
   function clearTrace() {
     setTrace(undefined);
     document.querySelector<HTMLElement>('.canvas-stage')?.focus({preventScroll:true});
@@ -379,6 +396,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (event.key === 'Escape') {
         if(menu){dismissMenu();return;}
         if (source || portDrag || placing || reconnect || chainPlacement) cancelAction();
+        else if (diagnosticsOpen) { event.preventDefault(); setDiagnosticsOpen(false); }
         else if (anchor) { event.preventDefault(); clearTrace(); }
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
@@ -912,7 +930,10 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           }}/>
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
-        <Inspector startTrace={startTrace} tracePanel={trace&&traceDescription&&<TraceInspector page={page}
+        <Inspector toggleDiagnostics={()=>setDiagnosticsOpen(open=>!open)} diagnosticsOpen={diagnosticsOpen}
+          diagnosticsPanel={diagnosticsOpen&&<DiagnosticsPanel key={page.id} page={page} findings={findings}
+            locate={locateDiagnostic} trace={origin=>{setDiagnosticsOpen(false);startTrace(origin);}}/>}
+          startTrace={startTrace} tracePanel={trace&&traceDescription&&<TraceInspector page={page}
           origin={trace.origin} description={traceDescription} mode={trace.mode} clear={clearTrace}
           setMode={mode=>setTrace(current=>current&&{...current,mode})}/>} page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} requested={inspectorEdit} onReconnect={startReconnect} onSwap={proposeSwap} close={() => setDrawer(null)}
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} routeStatus={route?.id===selection?.id?route?.status:undefined} fitConnection={id=>canvasApi.current?.fitConnection(id)}

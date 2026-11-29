@@ -18,7 +18,10 @@ export function signalEndpointKey(address: SignalAddress) {
   return 'portId' in address ? prefix+'p'+address.portId : prefix+'b'+address.busKey;
 }
 type SignalPort = {role:Port['role']; configurable:boolean};
-type SignalIndex = {
+export type BlockedProcessing = {from:Endpoint; processing:Processing};
+export type SignalIndex = {
+  physical: Map<string,Port>;
+  blockedProcessing: Map<string,BlockedProcessing[]>;
   incoming: Map<string, SignalEdge[]>;
   outgoing: Map<string, SignalEdge[]>;
   ports: Map<string, SignalPort>;
@@ -28,7 +31,7 @@ type SignalIndex = {
 };
 
 function buildSignalIndex(page: Page): SignalIndex {
-  const index: SignalIndex = {incoming:new Map(), outgoing:new Map(), ports:new Map(), buses:new Set(), issues:new Map(), cables:new Map()};
+  const index: SignalIndex = {physical:new Map(), blockedProcessing:new Map(), incoming:new Map(), outgoing:new Map(), ports:new Map(), buses:new Set(), issues:new Map(), cables:new Map()};
   const known = (key:string) => index.ports.has(key) || index.buses.has(key);
   function add(edge: SignalEdge) {
     const from = signalEndpointKey(edge.from), to = signalEndpointKey(edge.to);
@@ -43,7 +46,7 @@ function buildSignalIndex(page: Page): SignalIndex {
     reasons.add(reason);
     index.issues.set(key,reasons);
   };
-  const physical = new Map<string,Port>();
+  const physical = index.physical;
   for (const device of page.devices) for (const port of device.ports) {
     if (physicalPort(port)) physical.set(signalEndpointKey({deviceId:device.id,portId:port.id}),port);
   }
@@ -90,6 +93,9 @@ function buildSignalIndex(page: Page): SignalIndex {
       const attached=incomingSignals.get(fromKey);
       const signals=processingSignals(path,attached,outgoingSignals.get(toKey));
       if (!signals.length) {
+        const blocked=index.blockedProcessing.get(toKey) ?? [];
+        blocked.push({from,processing});
+        index.blockedProcessing.set(toKey,blocked);
         issue(fromKey,'incompatible-processing');
         issue(toKey,'incompatible-processing');
         continue;
@@ -131,7 +137,9 @@ function buildSignalIndex(page: Page): SignalIndex {
 function samePortTopology(old: Port, next: Port) {
   return old === next || (old.id === next.id && old.key === next.key && old.role === next.role &&
     old.informational === next.informational && old.logical === next.logical &&
-    old.connector === next.connector && old.format === next.format && old.optical === next.optical &&
+    old.connector === next.connector && old.compatibility === next.compatibility &&
+    (old.modes === next.modes || old.modes?.length === next.modes?.length &&
+      old.modes?.every((mode,index) => mode === next.modes?.[index])) && old.format === next.format && old.optical === next.optical &&
     (old.videoFormats === next.videoFormats || old.videoFormats?.length === next.videoFormats?.length &&
       old.videoFormats?.every((format,index) => format === next.videoFormats?.[index])) &&
     old.capabilities.length === next.capabilities.length && old.capabilities.every((signal,index) => signal === next.capabilities[index]));

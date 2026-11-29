@@ -918,3 +918,14 @@ button.equipment-group-header { pointer-events:auto; cursor:grab; }
 .signal-trace summary { cursor:pointer; font-weight:600; }
 .signal-trace ul { padding-inline-start:19px; margin:5px 0; overflow-wrap:anywhere; }
 .signal-trace li + li { margin-top:5px; }
+.diagnostics-panel .diagnostic-counts { font-size:12px; color:var(--muted); }
+.diagnostic-list { list-style:none; padding:0; margin:10px 0; }
+.diagnostic-list li { border:1px solid var(--rule); border-inline-start-width:3px; border-radius:6px; padding:6px 8px; margin:5px 0; }
+.diagnostic-list li[data-severity=error] { border-inline-start-color:var(--danger); }
+.diagnostic-list li[data-severity=warning] { border-inline-start-color:var(--warn); }
+.diagnostic-list li[data-severity=information] { border-inline-start-color:var(--accent-text); }
+.diagnostic-severity { color:var(--muted); font-size:11px; }
+.diagnostic-locate { display:grid; gap:3px; width:100%; text-align:left; padding:4px 0; overflow-wrap:anywhere; }
+.diagnostic-locate span, .diagnostic-detail { color:var(--muted); font-size:12px; }
+.diagnostic-locate:hover strong, .diagnostic-locate[aria-expanded=true] strong { color:var(--accent-text); }
+.diagnostic-detail p { margin:5px 0; }

@@ -64,9 +64,7 @@ export function linkOccupancy(page:Page,from:Endpoint,to:Endpoint,source:Device[
     other.id!==port.id && other.exclusive===port.exclusive && attached({deviceId:end.deviceId,portId:other.id})>0))) return linkError('mode','A socket sharing this physical channel is already in use.');
 }
 
-export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowledged = false, index?:LinkIndex): LinkResult {
-  const source = index?index.ports.get(endpointKey(from)):endpointPort(page, from);
-  const target = index?index.ports.get(endpointKey(to)):endpointPort(page, to);
+function checkLinkCompatibility(from:Endpoint,to:Endpoint,source?:Device['ports'][number],target?:Device['ports'][number]):LinkResult {
   if (!source || !target) return linkError('missing', 'One of these ports is missing.');
   if (source.informational || target.informational || source.logical || target.logical) return linkError('interface','This interface is informational and cannot be patched.');
   if (sameEndpoint(from, to)) return linkError('same-port', 'A port cannot connect to itself.');
@@ -91,10 +89,27 @@ export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowled
   const provisional = !adapter && choices.length === 0 && (source.capabilities.includes('unknown') || target.capabilities.includes('unknown'));
   if (choices.length === 0 && !provisional && format) return linkError('format','The ports have no shared signal profile for '+format+'.');
   if (choices.length === 0 && !provisional) return linkError('profile', 'These ports have no signal profile in common.');
+  return {ok:true,choices:provisional ? ['unknown'] : choices,provisional,cycle:false,
+    ...(adapter?{adapter,conditional:adapter.spec.protocol==='HDMI'&&!format}:{})};
+}
+
+/** Check recorded cable evidence without treating the existing cable as a duplicate. */
+export function validateCableCompatibility(cable:Cable,source?:Device['ports'][number],target?:Device['ports'][number]):LinkResult {
+  const result=checkLinkCompatibility(cable.from,cable.to,source,target);
+  if (result.ok && cable.signal!=='unknown' && !result.provisional && !result.choices.includes(cable.signal))
+    return linkError('profile','The cable signal is outside the shared profiles of the two ports.');
+  return result;
+}
+
+export function validateLink(page: Page, from: Endpoint, to: Endpoint, acknowledged = false, index?:LinkIndex): LinkResult {
+  const source = index?index.ports.get(endpointKey(from)):endpointPort(page, from);
+  const target = index?index.ports.get(endpointKey(to)):endpointPort(page, to);
+  const result=checkLinkCompatibility(from,to,source,target);
+  if (!result.ok || !source || !target) return result;
   const occupancy=linkOccupancy(page,from,to,source,target,index);
   if(occupancy)return occupancy;
   if (from.deviceId === to.deviceId && !acknowledged) return linkError('loopback', 'These ports are on the same device. Confirm the loopback to connect them.');
-  return { ok: true, choices: provisional ? ['unknown'] : choices, provisional, ...(adapter?{adapter,conditional:adapter.spec.protocol==='HDMI'&&!format}:{}), cycle: !index && reachable(page, to.deviceId, from.deviceId) };
+  return {...result,cycle:!index && reachable(page,to.deviceId,from.deviceId)};
 }
 
 export type CableEnd='from'|'to';
