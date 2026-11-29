@@ -14,7 +14,7 @@ export type PortAnnotationActions={
   onDirection?:(end:Endpoint)=>void;
   onDeckConfig?:(intent:DeckConfigIntent)=>void;
 };
-type BodyProps=PortAnnotationActions&{highlighted?:ReadonlySet<string>;motionPorts?:ReadonlySet<string>;located?:string;emphasis?:boolean;portScale?:number;device:Device;mapping:Map<string,Mapping[]>;onLocate?:(link:Mapping)=>void};
+type BodyProps=PortAnnotationActions&{highlighted?:ReadonlySet<string>;tracePorts?:ReadonlySet<string>;motionPorts?:ReadonlySet<string>;located?:string;emphasis?:boolean;portScale?:number;device:Device;mapping:Map<string,Mapping[]>;onLocate?:(link:Mapping)=>void};
 
 export function SignalLabel({device,port,onLabel}:{device:Device;port:Port;onLabel?:PortAnnotationActions['onLabel']}) {
   const [draft,setDraft]=useState<string|null>(null);
@@ -88,7 +88,7 @@ function PhysicalPort({device,port,onLabel,onNotes,onDirection,deck,width}:{devi
   </div>;
 }
 
-export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,onDeckConfig,highlighted,motionPorts,located,emphasis=true,portScale=1}:BodyProps) {
+export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,onDeckConfig,highlighted,motionPorts,tracePorts,located,emphasis=true,portScale=1}:BodyProps) {
   const [scope,animate]=useAnimate<HTMLDivElement>();
   const previous=useRef<HTMLElement[]>([]);
   useEffect(()=>{
@@ -112,7 +112,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
   function rows(side:'left'|'right',items:PatchRow[]) {
     const rowTracks=side==='left'?tracks.slice(0,2):tracks.slice(-2);
     return <div className={'patch-bank patch-bank-'+side}>
-      {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} data-emphasized={lit(row.port.id)} data-motion-endpoint={moves(row.port.id)} style={{height:row.height,top:row.top}}>
+      {items.map(row=>row.port?<div key={row.port.id} className="patch-row" data-patch-port={row.port.id} data-signal-traced={tracePorts?.has(row.port.id)||undefined} data-emphasized={lit(row.port.id)} data-motion-endpoint={moves(row.port.id)} style={{height:row.height,top:row.top}}>
         <PhysicalPort device={device} port={row.port} width={side==='left'?rowTracks[0]!:rowTracks[1]!} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deckRows?.get(row.port.id)}/>
         <References links={mappingFor(mapping,device,row.port)} onLocate={onLocate} description={row.port.logical||row.port.informational?'Reference interface':'Unconnected'}/>
       </div>:<div key={row.group+'-'+row.top} className="patch-group" style={{top:row.top,height:row.height}} title={row.group}><span className="patch-group-label">{row.group}</span>
@@ -126,7 +126,7 @@ export function PatchBody({device,mapping,onLocate,onLabel,onNotes,onDirection,o
   function edge(side:'top'|'bottom',ports:Port[],height:number){
     if(!ports.length)return null;
     return <div className={'patch-edge patch-edge-'+side} style={{height,gridTemplateColumns:'repeat('+ports.length+',minmax(0,1fr))'}}>
-      {ports.map(port=><div className="patch-edge-cell" key={port.id} data-patch-port={port.id} data-emphasized={lit(port.id)} data-motion-endpoint={moves(port.id)} title={port.group}>
+      {ports.map(port=><div className="patch-edge-cell" key={port.id} data-patch-port={port.id} data-signal-traced={tracePorts?.has(port.id)||undefined} data-emphasized={lit(port.id)} data-motion-endpoint={moves(port.id)} title={port.group}>
         <PhysicalPort device={device} port={port} width={width/ports.length} onLabel={onLabel} onNotes={onNotes} onDirection={onDirection} deck={deckRows?.get(port.id)}/>
         {!!mappingFor(mapping,device,port).length&&<References links={mappingFor(mapping,device,port)} onLocate={onLocate} description="Unconnected"/>}
       </div>)}

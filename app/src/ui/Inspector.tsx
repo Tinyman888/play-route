@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { TraceOrigin } from '../domain/interactive-trace';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
 import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals, videoFormats, type VideoFormat } from '../domain/model';
@@ -50,6 +52,7 @@ function ColorSummary({cables}:{cables:Cable[]}){
 export type InspectorEdit={kind:'rename'|'color'|'label';id:string};
 type DeviceActions={
   requested?:InspectorEdit|null;
+  startTrace:(origin:TraceOrigin)=>void;
   viewer:boolean; connect:(end:Endpoint)=>void; showEndpoint:(end:Endpoint,cableId?:string)=>void;
   locate:(link:Mapping)=>void; mapping:Map<string,Mapping[]>; viewPorts:(device:Device,mode:DisplayMode)=>void;
   editNotes:(end:Endpoint)=>void; saveSignalLabel:(end:Endpoint,value:string)=>void;saveHeaderColor:(id:string,color?:string)=>void;
@@ -61,7 +64,7 @@ type DeviceActions={
   saveDevice:(device:Device)=>void; configure:(device:Device)=>void; upgrade?:(device:Device)=>void; nextVersion?:number;
 };
 
-function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,configureRouting,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
+function DevicePorts({device,viewer,connect,startTrace,showEndpoint,locate,mapping,view,viewPorts,saveDevice,configure,upgrade,nextVersion,editNotes,saveSignalLabel,saveHeaderColor,resetSize,savePreset,located,requested,saveFormat,configureOptical,configureRouting,deckConfig,highlightPort}:DeviceActions&{device:Device;view:DisplayMode;located:Endpoint|null}) {
   const routingDevice = videohubPorts(device) ? 'Videohub' : atemPorts(device) ? 'ATEM' : undefined;
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
@@ -154,6 +157,8 @@ function DevicePorts({device,viewer,connect,showEndpoint,locate,mapping,view,vie
                 <button className="icon-button" title="Locate on canvas" aria-label={'Locate '+port.label} onClick={()=>showEndpoint(end)}><LocateFixed size={13}/></button>
                 {!viewer&&<button className="icon-button" title="Edit port alias" aria-label={'Edit alias '+port.label} onClick={()=>setEditing({port:port.id,name:port.alias??'',code:''})}><Pencil size={12}/></button>}
               </div>
+              {!port.informational&&!port.logical&&<div className="port-annotation-actions"><button type="button"
+                onClick={()=>startTrace({kind:'port',endpoint:end})} aria-label={'Trace signal from '+port.label}>Trace Signal</button></div>}
               {!!port.capabilities.length&&<small className="inspect-port-signal">{port.capabilities.map(signalName).join(' · ')}</small>}
               {port.format&&<small className="inspect-port-signal">Video format · {port.format}</small>}
               {!!port.signalLabel&&<small className="inspect-annotation">Signal Label · {port.signalLabel}</small>}
@@ -207,7 +212,8 @@ function MetadataForm({title,context,save,close,children}:{title:string;context?
   </form></Modal>;
 }
 
-export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, onReconnect, onSwap, ...actions }: DeviceActions&{
+export function Inspector({ page, selection, select, close, remove, layouts, located, fitConnection, routeStatus, onReconnect, onSwap, tracePanel, ...actions }: DeviceActions&{
+  tracePanel?:ReactNode;
   located:Endpoint|null; routeStatus?:RouteStatus; fitConnection:(id:string)=>void; page:Page; selection:Selection; select:(value:Selection)=>void; close:()=>void;
   onReconnect?:(id:string,end:CableEnd)=>void; onSwap?:(ids:[string,string],end:CableEnd)=>void;
   remove:(value:NonNullable<Selection>)=>void; layouts:Record<string,DisplayMode>;
@@ -258,6 +264,8 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
     return <>
       <div className="inspect-summary"><span className={'inspect-avatar domain-'+(signal?.domain??'video')}><CableIcon size={23}/></span>
         <div><div className="item-code">CONNECTION</div><h3>{signal?.name??'Unverified signal'}</h3><p>{signal?.medium} · {signal?.profile}</p></div></div>
+      <div className="inspect-section"><button type="button" className="button secondary"
+        onClick={()=>actions.startTrace({kind:'cable',id:c.id})}>Trace Signal</button></div>
       <section className="inspect-section">
         <h4>Cable identification</h4>
         <div className="inspect-annotation" title={c.id}>ID · {c.id}</div>
@@ -317,7 +325,7 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
   }
   return <div className="inspector-panel">
     <header className="panel-heading"><h2><Crosshair size={17}/> Inspector</h2><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
-    <div className="inspect-scroll">{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
+    <div className="inspect-scroll">{tracePanel}{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
       <div className="inspector-empty"><strong>{selection.ids.length} devices selected</strong></div>:
       <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
         {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}

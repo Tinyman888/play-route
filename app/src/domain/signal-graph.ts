@@ -13,7 +13,7 @@ export type SignalEdge = { kind:'cable'; cableId:string; from:Endpoint; to:Endpo
   { kind:'bus-selection'; from:Endpoint; to:BusEndpoint } |
   { kind:'aux-assignment'; from:SignalAddress; to:Endpoint };
 export type TraceDirection = 'upstream'|'downstream';
-function signalEndpointKey(address: SignalAddress) {
+export function signalEndpointKey(address: SignalAddress) {
   const prefix = address.deviceId.length+':'+address.deviceId;
   return 'portId' in address ? prefix+'p'+address.portId : prefix+'b'+address.busKey;
 }
@@ -24,14 +24,16 @@ type SignalIndex = {
   ports: Map<string, SignalPort>;
   buses: Set<string>;
   issues: Map<string, Set<ProcessingIssue>>;
+  cables: Map<string, Extract<SignalEdge,{kind:'cable'}>>;
 };
 
 function buildSignalIndex(page: Page): SignalIndex {
-  const index: SignalIndex = {incoming:new Map(), outgoing:new Map(), ports:new Map(), buses:new Set(), issues:new Map()};
+  const index: SignalIndex = {incoming:new Map(), outgoing:new Map(), ports:new Map(), buses:new Set(), issues:new Map(), cables:new Map()};
   const known = (key:string) => index.ports.has(key) || index.buses.has(key);
   function add(edge: SignalEdge) {
     const from = signalEndpointKey(edge.from), to = signalEndpointKey(edge.to);
     if (!known(from) || !known(to)) return;
+    if (edge.kind==='cable') index.cables.set(edge.cableId,edge);
     const out = index.outgoing.get(from), into = index.incoming.get(to);
     if (out) out.push(edge); else index.outgoing.set(from, [edge]);
     if (into) into.push(edge); else index.incoming.set(to, [edge]);

@@ -903,3 +903,18 @@ button.equipment-group-header { pointer-events:auto; cursor:grab; }
 .deck-map-group small { color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
 .deck-map-port { display:grid; gap:3px; flex:1; text-align:left; padding:6px; border:1px solid var(--rule); border-radius:5px; min-width:0; }
 .deck-map-port[aria-pressed=true] { border-color:var(--accent); }
+/* Planned signal tracing uses a static accent and preserves cable colors and dash patterns. */
+.wire[data-signal-traced=true]:not(.wire-selected) .wire-line { stroke-width:3.6px; opacity:1; }
+.device-card[data-signal-traced=true]:not(.device-selected) { outline:2px solid var(--accent-text); outline-offset:1px; }
+.port-target[data-signal-traced=true] .port-center { border-color:var(--accent-text); box-shadow:0 0 0 2px var(--accent-text); }
+.patch-row[data-signal-traced=true], .patch-edge-cell[data-signal-traced=true] {
+  background:var(--accent-wash); box-shadow:inset 2px 0 var(--accent-text);
+}
+.signal-trace { padding:8px 10px; border:1px solid var(--rule-strong); border-radius:8px; margin-top:10px; }
+.trace-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.trace-header h4 { border:0; margin:0; }
+.signal-trace p { overflow-wrap:anywhere; }
+.signal-trace details { border-top:1px solid var(--rule); padding:6px 0; }
+.signal-trace summary { cursor:pointer; font-weight:600; }
+.signal-trace ul { padding-inline-start:19px; margin:5px 0; overflow-wrap:anywhere; }
+.signal-trace li + li { margin-top:5px; }

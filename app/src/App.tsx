@@ -1,3 +1,7 @@
+import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
+import { createSignalIndexCache } from './domain/signal-graph';
+import { TraceInspector } from './ui/TraceInspector';
+
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent as ReactMouse } from 'react';
 import { AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignHorizontalSpaceBetween, AlignVerticalSpaceBetween } from 'lucide-react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Check, CircleHelp, Clock3, CloudOff, Crosshair, Folder, FolderOpen, Hand, Link2, Menu, Monitor, Moon, MousePointer2, Pencil, Plus, Redo2, Route, Scan, Sun, Undo2, Upload, Settings as SettingsIcon, Workflow, X } from 'lucide-react';
@@ -155,7 +159,7 @@ function RenameDialog({ title, onClose, onSubmit }: { title: string; onClose: ()
   </Modal>;
 }
 
-type EditorMenu={kind:'canvas'|'device'|'cable'|'page'|'group';id?:string;x:number;y:number;focus:Element};
+type EditorMenu={port?:Endpoint;kind:'port'|'canvas'|'device'|'cable'|'page'|'group';id?:string;x:number;y:number;focus:Element};
 type ReconnectIntent={id:string;original:Cable;end:CableEnd;pageId:string;kind:'picker'|'drag'};
 const layoutIcons:Record<LayoutAction['id'],typeof AlignHorizontalJustifyStart>={
   left:AlignHorizontalJustifyStart, 'horizontal-center':AlignHorizontalJustifyCenter, right:AlignHorizontalJustifyEnd,
@@ -206,6 +210,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
   const [selection, select] = useState<Selection>(null);
+  const [trace,setTrace]=useState<{pageId:string;origin:TraceOrigin;mode:TraceMode}>();
+  const [signalIndex]=useState(createSignalIndexCache);
+  const anchor=trace?.pageId===page.id ? resolveTraceOrigin(page,trace.origin) : undefined;
+  const index=anchor ? signalIndex(page) : undefined;
+  const traceDescription=useMemo(()=>index&&anchor&&trace ? describeTrace(index,anchor,trace.mode) : undefined,
+    [index,anchor,trace?.mode]);
+  useEffect(()=>{if(trace&&!anchor)setTrace(undefined);},[trace,anchor]);
   const [selectedGroupId,setSelectedGroupId]=useState<string>();
   const [groupEditing,setGroupEditing]=useState<{id:string;kind:'details'|'color'}>();
   const matchingGroup=useMemo(()=>{
@@ -314,6 +325,14 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       setRoutingDeviceId(undefined);
     } catch(error){tellError(error);}
   }
+  function startTrace(origin:TraceOrigin) {
+    setTrace({pageId:page.id,origin,mode:'both'});
+    if (small()) setDrawer('inspector');
+  }
+  function clearTrace() {
+    setTrace(undefined);
+    document.querySelector<HTMLElement>('.canvas-stage')?.focus({preventScroll:true});
+  }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
     setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);setAssist(null);setChainPlacement(null);setOpticalDevice(null);setRoutingDeviceId(undefined);
@@ -360,6 +379,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if (event.key === 'Escape') {
         if(menu){dismissMenu();return;}
         if (source || portDrag || placing || reconnect || chainPlacement) cancelAction();
+        else if (anchor) { event.preventDefault(); clearTrace(); }
         else if(!target?.closest('input,textarea,select,[contenteditable]')) {
           const interrupted=canvasApi.current?.cancelDrag();
           setDrawer(null);
@@ -538,7 +558,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setMenu(null);
     setPageEdit({id:target.id,text:target.title});
   }
-  function openMenu(event:ContextEvent,kind:EditorMenu['kind'],itemId?:string) {
+  function openMenu(event:ContextEvent,kind:EditorMenu['kind'],itemId?:string,port?:Endpoint) {
     if(viewer)return;
     event.preventDefault();
     const bounds=event.currentTarget.getBoundingClientRect();
@@ -552,7 +572,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       if(!group)return;
       selectEquipmentGroup(group);
     }
-    setMenu({kind,id:itemId,x,y,focus:event.currentTarget});
+    setMenu({kind,id:itemId,x,y,focus:event.currentTarget,port});
   }
   function dismissMenu(restore=true){
     if(restore&&(menu?.focus instanceof HTMLElement||menu?.focus instanceof SVGElement))menu.focus.focus({preventScroll:true});
@@ -863,7 +883,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             </Popover></div>
           </div>
         </div>
-        <Canvas layoutControls={layoutPlans&&<>
+        <Canvas traceFocus={traceDescription?.focus} onPortTraceMenu={viewer?undefined:(event,end)=>openMenu(event,'port',undefined,end)} layoutControls={layoutPlans&&<>
           <button type="button" className="button equipment-group-control"
             disabled={!matchingGroup&&!canCreateGroup} title={!matchingGroup&&!canCreateGroup?'Some selected devices already belong to a group.':undefined}
             onClick={()=>matchingGroup?removeEquipmentGroup(matchingGroup):createEquipmentGroup()}>{matchingGroup?'Ungroup':'Group'}</button>
@@ -892,7 +912,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           }}/>
       </section>
       <aside className={'side-panel inspector-side ' + (drawer === 'inspector' ? 'is-open' : '')} aria-label="Inspector panel">
-        <Inspector page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} requested={inspectorEdit} onReconnect={startReconnect} onSwap={proposeSwap} close={() => setDrawer(null)}
+        <Inspector startTrace={startTrace} tracePanel={trace&&traceDescription&&<TraceInspector page={page}
+          origin={trace.origin} description={traceDescription} mode={trace.mode} clear={clearTrace}
+          setMode={mode=>setTrace(current=>current&&{...current,mode})}/>} page={page} selection={selection} viewer={viewer} connect={connect} select={selectItem} remove={setRemoval} requested={inspectorEdit} onReconnect={startReconnect} onSwap={proposeSwap} close={() => setDrawer(null)}
           mapping={mapping} locate={locate} showEndpoint={showEndpoint} located={located} layouts={layouts} viewPorts={viewPorts} routeStatus={route?.id===selection?.id?route?.status:undefined} fitConnection={id=>canvasApi.current?.fitConnection(id)}
           editNotes={setNote} saveSignalLabel={(endpoint,value)=>{command({type:'annotate-port',pageId:page.id,endpoint,field:'signalLabel',value});}}
           saveHeaderColor={(deviceId,color)=>{command({type:'header-color',pageId:page.id,deviceId,color});}}
@@ -911,6 +933,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       command({type:'annotate-port',pageId:page.id,endpoint:note,field:'notes',value});setNote(null);
     }}/>}
     {menu&&<ContextMenu x={menu.x} y={menu.y} close={()=>dismissMenu()}>
+      {menu.port&&<button className="menu-row" onClick={()=>{dismissMenu();startTrace({kind:'port',endpoint:menu.port!});}}>Trace Signal</button>}
       {menu.kind==='page'&&<button className="menu-row" onClick={()=>{const target=project.pages.find(item=>item.id===menu.id);if(target)startPageEdit(target);}}>Rename page <kbd>F2</kbd></button>}
       {menu.kind==='canvas'&&<>
         <button className="menu-row" disabled={!copiedDevices} onClick={()=>{dismissMenu();pasteDevice();}}>Paste Node Only <kbd>Ctrl+V</kbd></button>
@@ -955,6 +978,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
         const one=ids.length===1;
         const closeThen=(action:()=>void)=>()=>{dismissMenu();action();};
         return <div key={cable.id}>
+          <button className="menu-row" onClick={closeThen(()=>startTrace({kind:'cable',id:cable.id}))}>Trace Signal</button>
           {one&&<>
             <button className="menu-row" onClick={closeThen(()=>showEndpoint(cable.from,cable.id))}>Locate Source</button>
             <button className="menu-row" onClick={closeThen(()=>showEndpoint(cable.to,cable.id))}>Locate Destination</button>
