@@ -1,6 +1,6 @@
 {
   "milestone": "Stage D.3 Signal Processing Integration",
-  "status": "owner_review_pending",
+  "status": "owner_accepted",
   "engineeringVerdict": "PASS WITH NOTES",
   "latestVerifiedCommit": "bde93df63a3b884cce0edbe0d1a641a0f29648d0",
   "checkpointTag": "advanced-internal-routing-stage-d3-local",
@@ -79,8 +79,8 @@
     },
     "cumulative": {
       "result": "PASS",
-      "passed": 239,
-      "total": 239
+      "passed": 249,
+      "total": 249
     },
     "additionalFeedback": null,
     "stageA": {
@@ -125,7 +125,11 @@
       "source": "Explicit owner acceptance"
     },
     "stageD3": {
-      "status": "pending"
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "source": "Explicit owner acceptance",
+      "additionalFeedback": null
     }
   },
   "testResults": {
@@ -560,13 +564,13 @@
     "repository": "Tinyman888/play-route",
     "visibility": "private",
     "mainRef": "refs/heads/main",
-    "featureRef": "refs/heads/feat/stage-d2-atem-routing",
-    "stableTag": "advanced-internal-routing-stage-d2-stable",
-    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d2-stable^{}",
-    "previousStableTag": "advanced-internal-routing-stage-d1-stable",
-    "previousStableCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56"
+    "featureRef": "refs/heads/feat/stage-d3-signal-processing",
+    "stableTag": "advanced-internal-routing-stage-d3-stable",
+    "checkpointReference": "refs/tags/advanced-internal-routing-stage-d3-stable^{}",
+    "previousStableTag": "advanced-internal-routing-stage-d2-stable",
+    "previousStableCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a"
   },
-  "nextTask": "Await focused Stage D.3 owner UAT. D.2 remains the synchronized stable checkpoint.",
+  "nextTask": "Stage D.4 Interactive Signal Tracing is authorized after stable D.3 synchronization is verified.",
   "previewUrl": "http://127.0.0.1:4328/",
   "evidence": {
     "verification": "docs/91_STAGE_D3_SIGNAL_PROCESSING.md",
@@ -637,7 +641,7 @@
       "migrationSuite": "not repeated"
     }
   },
-  "stableTag": "advanced-internal-routing-stage-d2-stable",
+  "stableTag": "advanced-internal-routing-stage-d3-stable",
   "historicalGithubSynchronization": {
     "status": "verified",
     "repository": "Tinyman888/play-route",
@@ -770,7 +774,7 @@
   "portableDevelopment": {
     "guide": "docs/handoff/14_PORTABLE_DEVELOPMENT.md",
     "applicationRoot": "app",
-    "ref": "refs/tags/advanced-internal-routing-stage-d2-stable^{}",
+    "ref": "refs/tags/advanced-internal-routing-stage-d3-stable^{}",
     "linuxEnvironment": {
       "distribution": "Ubuntu 24.04 LTS",
       "architecture": "x86-64 (glibc)",
@@ -779,13 +783,7 @@
       "browserChannel": "chrome",
       "verification": "Repository and toolchain requirements inspected. Linux install, test and build not exercised at this checkpoint."
     },
-    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage.",
-    "localReview": {
-      "branch": "feat/stage-d3-signal-processing",
-      "implementation": "bde93df63a3b884cce0edbe0d1a641a0f29648d0",
-      "tag": "advanced-internal-routing-stage-d3-local",
-      "status": "owner_review_pending"
-    }
+    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage."
   },
   "acceptedStageD2": {
     "milestone": "Stage D.2 ATEM Internal Routing",
@@ -826,5 +824,51 @@
       "previousStableCommit": "5b3aa549260decb0294f5c012df9600f9de3ac56"
     },
     "stableCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a"
+  },
+  "acceptedStageD3": {
+    "milestone": "Stage D.3 Signal Processing Integration",
+    "latestVerifiedCommit": "bde93df63a3b884cce0edbe0d1a641a0f29648d0",
+    "checkpointTag": "advanced-internal-routing-stage-d3-local",
+    "branch": "feat/stage-d3-signal-processing",
+    "testResults": {
+      "logicPassed": 114,
+      "chromePassed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "legacyProjectVersions": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "projectSchema5VideohubCompatibility": "passed",
+      "projectSchema6RoundTrip": "passed",
+      "indexedDbReopen": "passed",
+      "unsupportedVersionPreservation": "passed",
+      "signalLabelFourHopPolicy": "passed",
+      "targetedLogicPassed": 25,
+      "targetedChromePassed": 3,
+      "schemaMigrationRequired": false,
+      "signalProcessingV6Decode": "passed",
+      "signalProcessingDuplication": "passed",
+      "audioModeUndoRedo": "passed"
+    },
+    "buildStatus": {
+      "typecheck": "passed",
+      "productionBuild": "passed"
+    },
+    "stableTag": "advanced-internal-routing-stage-d3-stable",
+    "githubSynchronization": {
+      "repository": "Tinyman888/play-route",
+      "visibility": "private",
+      "mainRef": "refs/heads/main",
+      "featureRef": "refs/heads/feat/stage-d3-signal-processing",
+      "stableTag": "advanced-internal-routing-stage-d3-stable",
+      "checkpointReference": "refs/tags/advanced-internal-routing-stage-d3-stable^{}",
+      "previousStableTag": "advanced-internal-routing-stage-d2-stable",
+      "previousStableCommit": "11ab7f851ca18d568b426939f4a3c9c28f5d4f8a"
+    },
+    "tokenTelemetry": "unavailable"
   }
 }
