@@ -1,12 +1,12 @@
 {
-  "milestone": "Stage D.4 Interactive Signal Tracing",
-  "status": "owner_accepted",
+  "milestone": "Stage D.5 Signal Diagnostics",
+  "status": "owner_review_pending",
   "engineeringVerdict": "PASS WITH NOTES",
-  "latestVerifiedCommit": "1d3a801cf255d528554b6357831a96b98fce1f76",
-  "checkpointTag": "advanced-internal-routing-stage-d4-local",
-  "branch": "feat/stage-d4-interactive-signal-trace",
-  "verifiedSourceBase": "a4b68986e818783588ec42cd67252ecff153e626",
-  "handoffCommit": "a4b68986e818783588ec42cd67252ecff153e626",
+  "latestVerifiedCommit": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
+  "checkpointTag": "advanced-internal-routing-stage-d5-local",
+  "branch": "feat/stage-d5-signal-diagnostics",
+  "verifiedSourceBase": "90978f44571f446f96e808ae80cf208f3faf6fcb",
+  "handoffCommit": "90978f44571f446f96e808ae80cf208f3faf6fcb",
   "ownerAcceptance": {
     "status": "accepted",
     "previouslyApprovedChecks": 113,
@@ -141,27 +141,22 @@
         "marked": 0,
         "unmarked": 16
       }
+    },
+    "stageD5": {
+      "status": "pending"
     }
   },
   "testResults": {
-    "logicPassed": 116,
-    "chromePassed": 90,
+    "logicPassed": 122,
+    "chromePassed": 91,
     "failed": 0,
     "skipped": 0,
-    "targetedLogicPassed": 23,
-    "targetedChromePassed": 3,
+    "targetedLogicPassed": 27,
+    "targetedChromePassed": 1,
     "schemaMigrationRequired": false,
-    "virtualTraceStateOnly": "passed",
-    "traceUpdatesAfterVideohubAndAtemChanges": "passed",
-    "traceAfterCableDeletionAndUndoRedo": "passed",
-    "traceOriginDeletion": "passed",
-    "themes": [
-      "dark",
-      "light",
-      "graphite",
-      "olive"
-    ],
-    "reducedMotionAndSpectrum": "passed"
+    "diagnosticsAndTraceSessionOnly": "passed",
+    "diagnosticNavigationAndFilters": "passed",
+    "diagnosticsAfterAssignmentRemovalUndoRedo": "passed"
   },
   "buildStatus": {
     "typecheck": "passed",
@@ -567,6 +562,24 @@
       },
       "method": "Headless Chrome, Reduced Motion, UI event to committed trace status DOM. No paint or import timing.",
       "geometryOnlySignalIndexRebuild": false
+    },
+    "stageD5": {
+      "fixture": {
+        "devices": 200,
+        "cables": 400
+      },
+      "chrome": "158.0.8127.88",
+      "counts": "32 errors · 41 warnings · 0 info",
+      "coldOpenToDomMs": 58.5,
+      "warmOpenToDomMs": {
+        "samples": 24,
+        "median": 11.2,
+        "p95": 14.9,
+        "max": 20.8
+      },
+      "method": "Headless Chrome, Reduced Motion. Diagnostics action to committed counts DOM. Excludes import and paint.",
+      "geometryOnlySignalIndexRebuild": false,
+      "geometryOnlyDiagnosticsRebuild": false
     }
   },
   "knownIssues": [
@@ -582,7 +595,8 @@
     "ATEM Program and Preview traces show the selected SDI input as a partial dependency and explicitly mark composition unknown. Downconversion, internal generators, M/E cascading, transitions, keyers and DVE are unmodeled.",
     "D.3 models planned processing dependencies. Live lock/source, audio output SDI slots, unrecorded scaler modes and end-to-end format verification remain unknown.",
     "SC2030, SC2031, SC2020-12G and SD2080 selector- or DIP-dependent conversion paths remain unconfigured in the trace.",
-    "D.4 reports planned graph reachability. Live signal state and unmodeled equipment processing remain unknown."
+    "D.4 reports planned graph reachability. Live signal state and unmodeled equipment processing remain unknown.",
+    "D.5 diagnostics only describe planned connected paths supported by declarations and the existing signal model. Live state and unmodeled processing are unverified. No automatic correction is performed."
   ],
   "cameraDocumentationCorrection": "The earlier owner report listed three USB-C ports and one DC input. The accepted 13-socket Studio Camera 4K Pro G2 editor profile and source registry list two USB-C ports, a locking DC input, and an XLR-4 DC input. The total remains 13.",
   "githubSynchronization": {
@@ -595,10 +609,10 @@
     "previousStableTag": "advanced-internal-routing-stage-d3-stable",
     "previousStableCommit": "a4b68986e818783588ec42cd67252ecff153e626"
   },
-  "nextTask": "Stage D.5 Signal Diagnostics is authorized after stable D.4 synchronization is verified.",
-  "previewUrl": "http://127.0.0.1:4329/",
+  "nextTask": "Await focused Stage D.5 owner UAT. Stage D.4 remains the synchronized stable checkpoint.",
+  "previewUrl": "http://127.0.0.1:4330/",
   "evidence": {
-    "verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md",
+    "verification": "docs/93_STAGE_D5_SIGNAL_DIAGNOSTICS.md",
     "previousVerification": "docs/81_M3141_VERIFICATION.md",
     "previousOwnerChecklist": "docs/82_M3141_OWNER_CHECKLIST.md",
     "previousOwnerReport": "docs/83_M3141_OWNER_REPORT.md",
@@ -623,7 +637,8 @@
     "stageD1Verification": "docs/89_STAGE_D1_INTERNAL_ROUTING.md",
     "stageD3Verification": "docs/91_STAGE_D3_SIGNAL_PROCESSING.md",
     "stageD2Verification": "docs/90_STAGE_D2_ATEM_ROUTING.md",
-    "stageD4Verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md"
+    "stageD4Verification": "docs/92_STAGE_D4_INTERACTIVE_TRACE.md",
+    "stageD5Verification": "docs/93_STAGE_D5_SIGNAL_DIAGNOSTICS.md"
   },
   "previousCheckpoint": {
     "milestone": "M3.1.5",
@@ -809,7 +824,13 @@
       "browserChannel": "chrome",
       "verification": "Repository and toolchain requirements inspected. Linux install, test and build not exercised at this checkpoint."
     },
-    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage."
+    "dataBoundary": "Authorized private checkout, synthetic fixtures and isolated browser storage.",
+    "localReview": {
+      "branch": "feat/stage-d5-signal-diagnostics",
+      "implementation": "1dab7908b328e9a90edd442b13eff43c6ee850b6",
+      "tag": "advanced-internal-routing-stage-d5-local",
+      "status": "owner_review_pending"
+    }
   },
   "acceptedStageD2": {
     "milestone": "Stage D.2 ATEM Internal Routing",
@@ -968,6 +989,7 @@
       },
       "method": "Headless Chrome, Reduced Motion, UI event to committed trace status DOM. No paint or import timing.",
       "geometryOnlySignalIndexRebuild": false
-    }
+    },
+    "stableCommit": "90978f44571f446f96e808ae80cf208f3faf6fcb"
   }
 }
