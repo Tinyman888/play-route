@@ -34,3 +34,7 @@ For local restart, run npm exec -- vite preview --host 127.0.0.1 --port 4329 --s
 Implementation 1d3a801cf255d528554b6357831a96b98fce1f76 passed 23 targeted Vitest checks, 3 targeted Chrome checks, 116 full Vitest checks, 90 full Chrome checks against production preview, TypeScript and production build. Build reported existing bundle size and dependency directive warnings.
 
 The benchmark highlighted all 400 cables on a synthetic 200-device diagram. First click to committed trace status was 380.4 ms. Across 24 warm switches to the 400-cable downstream trace, median was 195.2 ms, p95 297.5 ms and max 322.7 ms. Measurement excludes import and paint, uses headless Chrome 158.0.8127.88 and Reduced Motion, and is specific to this fixture and machine. Run node scripts/benchmark-signal-trace.mjs from app while the isolated preview is running.
+
+## Owner acceptance
+
+The owner explicitly confirmed “all pass”. All 16 items were accepted by manual override. The raw checklist had 16 unmarked items. Cumulative owner UAT is 265/265. Automated regression passed 206 checks. Session token telemetry was unavailable.
