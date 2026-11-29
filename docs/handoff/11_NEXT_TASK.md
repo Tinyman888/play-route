@@ -1,9 +1,7 @@
 # Session handoff
 
-Start from the private [Tinyman888/play-route repository](https://github.com/Tinyman888/play-route). The existing Windows checkout is `D:\Main Repo Folder\Play Route`. Any authorized clean clone can resume. Read [AGENTS.md](../../AGENTS.md), [project status](../../PROJECT_STATUS.md), and [AUDIT_STATE.json](../../AUDIT_STATE.json). Verify the remote, clean working tree, and `git rev-parse 'advanced-internal-routing-stage-d2-stable^{commit}'`.
+Stage D.3 awaits owner UAT. The local branch is `feat/stage-d3-signal-processing`. Use the exact tested implementation in [AUDIT_STATE.json](../../AUDIT_STATE.json) and recovery tag `advanced-internal-routing-stage-d3-local`. Start review with the [focused UAT and hardware audit](../91_STAGE_D3_SIGNAL_PROCESSING.md). Preview uses loopback port 4328 and synthetic data. Daily storage stays on port 4317.
 
-Stage D.2 passed 20/20 owner UAT, cumulative 239/239. GitHub `main` and `feat/stage-d2-atem-routing` carry stable tag `advanced-internal-routing-stage-d2-stable`. Tested implementation `4a9c001` passed 109 Vitest and 87 Chrome tests, TypeScript, and the production build on Windows. [D.2 verification](../90_STAGE_D2_ATEM_ROUTING.md)
+The private GitHub stable base remains D.2, `11ab7f851ca18d568b426939f4a3c9c28f5d4f8a`, tagged `advanced-internal-routing-stage-d2-stable`. Owner UAT is 239/239 through D.2. D.3 processing derives from existing hardware snapshots and adds no schema migration. Live state, unrecorded scaler modes and SDI output audio slots remain unknown.
 
-Use `app/`, Node 26.8.1, npm 11.19.0, and Chrome. [Linux setup, verification, and local/cloud handoff](14_PORTABLE_DEVELOPMENT.md). Linux execution remains unverified. ATEM assignments require v6. Keep daily Windows storage on `127.0.0.1:4317` separate from review previews and use synthetic data.
-
-Await the next owner assignment. Create a scoped feature branch only for authorized work. Obtain owner approval before merging.
+Read [AGENTS.md](../../AGENTS.md), [project status](../../PROJECT_STATUS.md) and the [portable guide](14_PORTABLE_DEVELOPMENT.md). D.3 is a local checkpoint. On another machine, resume from stable D.2 until the owner authorizes transfer of D.3. Await owner review before moving the stable checkpoint or taking another assignment.

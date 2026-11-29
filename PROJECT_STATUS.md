@@ -1,5 +1,7 @@
 # Play Route by PlayMedia · Project status
 
+- **Stage D.3 Signal Processing Integration**. Checkpoint lokal menunggu owner UAT. Graf menelusuri asal sinyal pada converter, distribusi, fiber dan audio embedding. Inspector menunjukkan mode audio dan kebijakan backup. Skema v6 tetap kompatibel. [UAT dan batasan](docs/91_STAGE_D3_SIGNAL_PROCESSING.md)
+- **Preview D.3 terisolasi** di http://127.0.0.1:4328/. Gunakan fixture sintetis. UAT terakhir yang diterima tetap 239/239 pada D.2.
 - **Stage D.2 ATEM Internal Routing · PASS WITH NOTES**, owner UAT 20/20 PASS, kumulatif 239/239 PASS. Tag stabil `advanced-internal-routing-stage-d2-stable`. Commit teruji `4a9c001`, tag lokal `advanced-internal-routing-stage-d2-local`, branch `feat/stage-d2-atem-routing`. [Verifikasi dan UAT](docs/90_STAGE_D2_ATEM_ROUTING.md) · [Audit](AUDIT_STATE.json)
 - **Verifikasi D.2.** 109 uji logika, 87 uji Chrome, TypeScript, dan build produksi lulus. Proyek v1–v5 tetap terbaca. IndexedDB reopen dan ekspor-impor v6 mempertahankan ATEM, Videohub, kabel, grup, dan metadata. [Preview terisolasi](http://127.0.0.1:4327/).
 - **Handoff portabel.** Sumber berada di GitHub privat. Mulai dari tag stabil D.2 dan branch fitur yang ditugaskan. Setup Linux terdokumentasi. Eksekusi pertama di Linux belum diverifikasi. [Panduan](docs/handoff/14_PORTABLE_DEVELOPMENT.md) · [Handoff ringkas](docs/handoff/11_NEXT_TASK.md)
