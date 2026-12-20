@@ -51,7 +51,7 @@ type Props = PortAnnotationActions&{
   reconnect?:{cable:Cable;end:CableEnd}; onReconnectStart?:(id:string,end:CableEnd)=>void;
   onReconnectPicker?:(id:string,end:CableEnd)=>void; onReconnectDrop?:(endpoint:Endpoint|null)=>void;
   onRouteStatus?:(id:string|undefined,status:RouteStatus|undefined)=>void;
-  openLibrary: () => void; openExample: () => void; choosePort: () => void; cancelAction: () => void;
+  openLibrary: () => void; openTopology?: () => void; openExample: () => void; choosePort: () => void; cancelAction: () => void;
 };
 const noHighlights:ReadonlySet<string>=new Set();
 const PortHandle=memo(function PortHandle({ device, port, source, page, viewer, trigger, startDrag, feedback, scanning, highlighted, bad, magnetic, related, links, proxy, onNotes, traced }: {
@@ -168,7 +168,7 @@ const CanvasWire=memo(function CanvasWire({wire,index,picked,primary,emphasized,
 
 export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
   page, traceFocus, onPortTraceMenu, laneSpacing, invalidPort, locatedPort, initialView, writeView, viewer, mode, space, selection, source, portDrag, onPortDrag, onPortDrop, placing, shownDomains, placementGhost, layoutControls, activeEquipmentGroup, onEquipmentGroupSelect, onEquipmentGroupMenu,
-  onSelection, onPort, onMove, onMoveGroup, onDuplicateGroup, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
+  onSelection, onPort, onMove, onMoveGroup, onDuplicateGroup, onResize, onPlace, onDropEquipment, onDuplicate, onNodeMenu, onCableMenu, onRouteStatus, targetFeedback, reconnect, onReconnectStart, onReconnectPicker, onReconnectDrop, openLibrary, openTopology, openExample, choosePort, cancelAction, mapping, onLocate, onLabel, onNotes, onDirection, onDeckConfig, cableLabels=false,adaptations,onCableLabels,
 }, api) {
   const portMapping=useMemo(()=>mapping??deriveMapping(page),[mapping,page]);
   const portPointer=useRef<{id:number;origin:Endpoint;start:Point;moved:boolean}|null>(null);
@@ -844,7 +844,8 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       {page.devices.length === 0 && !placing && <div className="canvas-empty" onPointerDown={event => event.stopPropagation()}>
         <div className="empty-symbol"><Route size={31} strokeWidth={1.5}/></div>
         <h2>{viewer ? 'This diagram is empty' : 'Start your signal plan'}</h2>{!viewer && <><p>Add equipment from the library, then connect compatible ports.</p>
-        <div className="row centered"><button className="button primary" onClick={openLibrary}><Plus size={16}/> Add equipment</button>
+        <div className="row centered">{openTopology && <button className="button primary" onClick={openTopology}>Topology Setup</button>}
+          <button className={openTopology ? 'button secondary' : 'button primary'} onClick={openLibrary}><Plus size={16}/> Add equipment</button>
           <button className="button secondary" onClick={openExample}>Try sample</button></div></>}
       </div>}
       {equipmentGroups.map(entry=>{

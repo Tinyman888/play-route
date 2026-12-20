@@ -138,7 +138,7 @@ it('keeps legacy and D.1 projects readable, guards v6 and round-trips ATEM plus 
   expect(deviceIn(reopenedV5,atem).internalRouting).toBeUndefined();
   const v6=set(reopenedV5,atem,routing([select(pgm,1)],[out(1,pgm),out(2,pgm)]));
   expect(()=>decodeProject({...v6,schemaVersion:5})).toThrow(/ATEM routing requires project version 6/);
-  expect(()=>decodeProject({...v6,schemaVersion:7})).toThrow(/Unsupported project version/);
+  expect(()=>decodeProject({...v6,schemaVersion:8})).toThrow(/Unsupported project version/);
   const malformed=structuredClone(v6);
   deviceIn(malformed,atem).internalRouting=routing([],[out(1,'me-9-program')]);
   expect(()=>decodeProject(malformed)).toThrow(/invalid ATEM AUX/i);
