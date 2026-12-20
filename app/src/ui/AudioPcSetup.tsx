@@ -30,10 +30,12 @@ export function AudioPcSetup({ page, main, close, apply }: {
 
   return <Modal title="PC Audio I/O" close={close}>
     <form className="modal-content builder" onSubmit={submit}>
-      <p>PCs sync from {main.title}. Planned ports can be wired for planning. To select a real interface socket, first configure the interface on that PC in Main Routing.</p>
+      <p>PCs sync from <strong>{main.title}</strong>. Choose inputs and outputs below. You can wire Planned ports now and assign hardware later.</p>
       {pcs.length === 0 && <p>No PCs yet. Add one in Topology Setup or the Workstation Builder.</p>}
       {pcs.map(pc => <section key={pc.id} className="builder-section" aria-label={pc.name + ' · ' + pc.code}>
         <h3>{pc.name} <span>{pc.code}</span></h3>
+        {audioDirections.some(direction => choices.get(pc.id)?.[direction]?.kind === 'planned') &&
+          <div className="planned-note">Planned · Configure hardware on {main.title} to add real sockets.</div>}
         <div className="builder-grid">
           {audioDirections.map(direction => {
             const label = audioDirectionLabel[direction];

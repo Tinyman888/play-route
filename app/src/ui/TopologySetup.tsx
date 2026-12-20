@@ -20,6 +20,9 @@ export function TopologySetup({ page, codes, personal, close, apply }: {
   const [gear, setGear] = useState<GearDraft[]>([]);
   const [error, setError] = useState('');
   const profiles: (HardwareProfile | Template)[] = [...equipmentProfiles, ...catalog, ...personal.filter(item => item.kind !== 'workstation')];
+  const categories = [...new Set(profiles.map(profile => profile.category))].sort();
+  const cardCount = pcs.reduce((total, pc) => total + pc.cards.length, 0);
+  const otherCount = gear.reduce((total, item) => total + item.quantity, 0);
   const byId = new Map(profiles.map(profile => [profile.id, profile]));
 
   function updatePc(pc: PcDraft) {
@@ -70,15 +73,16 @@ export function TopologySetup({ page, codes, personal, close, apply }: {
   }
 
   return <Modal title="Topology Setup" close={close}>
-    <form className="modal-content builder" onSubmit={submit}>
+    <form className="modal-content builder setup-form" onSubmit={submit}>
+      <div className="setup-head"><div><h3>Workstations</h3><p>Set the PC count to zero for a hardware-only diagram.</p></div>
       <label className="field">PC count
         <input type="number" min={0} max={40} value={pcs.length} onChange={event => {
           const count = quantity(event.target.value, 40);
           setPcs(current => Array.from({ length: count }, (_, index) => current[index] ?? newPc(index + 1)));
         }}/>
-      </label>
+      </label></div>
       {pcs.map((pc, index) => <section className="builder-section" key={pc.id} aria-label={'PC ' + (index + 1)}>
-        <div className="builder-grid">
+        <div className="builder-grid setup-pc">
           <label className="field">PC name<input required maxLength={120} value={pc.name} onChange={event => updatePc({ ...pc, name: event.target.value })}/></label>
           <label className="field">Capture card count<input type="number" min={0} max={12} value={pc.cards.length}
             onChange={event => updatePc({ ...pc, cards: Array.from({ length: quantity(event.target.value, 12) },
@@ -93,11 +97,14 @@ export function TopologySetup({ page, codes, personal, close, apply }: {
       </section>)}
       <section className="builder-section">
         <h3>Other equipment <button className="button secondary" type="button" onClick={() => setGear(items => [...items, { id: id(), profileId: '', quantity: 1 }])}>Add equipment</button></h3>
-        {gear.map(item => <div className="builder-counts" key={item.id}>
+        {gear.map(item => <div className="builder-counts setup-gear" key={item.id}>
           <label className="field">Equipment model
             <select required value={item.profileId} onChange={event => updateGear({ ...item, profileId: event.target.value })}>
               <option value="">Choose a model</option>
-              {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+              {categories.map(category => <optgroup key={category} label={category}>
+                {profiles.filter(profile => profile.category === category).map(profile =>
+                  <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+              </optgroup>)}
             </select>
           </label>
           <label className="field">Quantity<input required type="number" min={1} max={24} value={item.quantity}
@@ -107,6 +114,7 @@ export function TopologySetup({ page, codes, personal, close, apply }: {
       </section>
       {error && <p role="alert">{error}</p>}
       <footer className="modal-actions">
+        <span className="setup-summary" role="status">{pcs.length} PCs · {cardCount} cards · {otherCount} other devices</span>
         <button className="button secondary" type="button" onClick={close}>Cancel</button>
         <button className="button primary" type="submit">Add to Main Routing</button>
       </footer>

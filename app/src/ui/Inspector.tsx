@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { TraceOrigin } from '../domain/interactive-trace';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Cable as CableIcon, CircleHelp, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
+import { Cable as CableIcon, Crosshair, Link2, LocateFixed, Pencil, Trash2, X } from 'lucide-react';
 import { type Cable, type Device, type Endpoint, type Page, type Port, endpointPort, signals, videoFormats, type VideoFormat } from '../domain/model';
 import { groupedPort, portText, signalName, type DisplayMode } from '../domain/hardware';
 import { reachable, type CableEnd } from '../domain/commands';
@@ -328,8 +328,26 @@ export function Inspector({ page, selection, select, close, remove, layouts, loc
       aria-pressed={diagnosticsOpen} onClick={toggleDiagnostics}>Diagnostics</button><button className="icon-button drawer-close" onClick={close} aria-label="Close inspector"><X size={18}/></button></header>
     <div className="inspect-scroll">{diagnosticsOpen?diagnosticsPanel:<>{tracePanel}{device?<DevicePorts key={device.id} {...actions} device={device} located={located} view={Object.hasOwn(layouts,device.id)?layouts[device.id]!:defaultDisplayMode(device)}/>:cable?cablePanel(cable):cables.length>1?multiplePanel():selection?.kind==='devices'?
       <div className="inspector-empty"><strong>{selection.ids.length} devices selected</strong></div>:
-      <div className="inspector-empty"><CircleHelp size={23}/><strong>Nothing selected</strong><p>Select a device or cable to view its ports and signal.</p>
-        {page.cables.length>0&&<button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>}</div>}</>}
+      <div className="inspector-empty">
+        <strong>{page.title}</strong>
+        <p>{page.devices.length ? 'Select equipment or a cable to see its connections.' : 'Add equipment to start your diagram.'}</p>
+        {page.cables.length > 0 && <>
+          <div className="route-summary">
+            {Object.entries(page.cables.reduce<Record<string, number>>((totals, link) => {
+              const domain = signals[link.signal]?.domain ?? 'other';
+              totals[domain] = (totals[domain] ?? 0) + 1;
+              return totals;
+            }, {})).map(([domain, count]) => <div className={'domain-' + domain} key={domain}>
+              <i/>{domain}<strong>{count}</strong>
+            </div>)}
+          </div>
+          <button className="button secondary" onClick={()=>select({kind:'cable',id:page.cables[0]!.id})}>Inspect first cable</button>
+        </>}
+        <div className="shortcut-list"><strong>Shortcuts</strong>
+          <div>Fit diagram <kbd>F</kbd></div><div>Pan <kbd>H</kbd></div>
+          {!actions.viewer && <div>Connect <kbd>C</kbd></div>}
+          <div>Cancel <kbd>Esc</kbd></div>
+        </div></div>}</>}
     </div>
     {editing&&primary&&<ColorEditor title={cable?'Cable color':'Selected cable colors'} saveLabel={cable?'Save cable color':'Apply color'}
       resetLabel={cable?'Reset to signal color':'Reset to signal colors'} requireChoice={cables.some(item=>item.color!==primary.color)}

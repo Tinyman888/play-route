@@ -1,3 +1,5 @@
+import { arrangeSignalFlow } from './domain/arrange-flow';
+import { PanelsTopLeft, PanelLeft, PanelRight, SlidersHorizontal, Search, Radio, Camera, Gamepad2, AudioLines } from 'lucide-react';
 import { AudioPcSetup } from './ui/AudioPcSetup';
 import { TopologySetup } from './ui/TopologySetup';
 import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
@@ -112,36 +114,38 @@ function Header({ project, status, showPolicy, rename }: { project?: Project; st
 function Home({ projects, create, demo, hardwareDemo, esports, rehearsal, upload, showPolicy, missing }: {
   projects: Project[]; create: () => void; demo: () => void; hardwareDemo:()=>void; esports:()=>void; rehearsal:()=>void; upload: () => void; showPolicy: (policy: Policy) => void; missing: boolean;
 }) {
-  const sorted = [...projects].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const [query, setQuery] = useState('');
+  const sorted = projects.filter(project => project.title.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const samples = [
+    { title: 'Studio A', label: 'Open sample', detail: 'Three cameras, switcher and recorder', Icon: Camera, open: demo },
+    { title: 'Control Room', label: 'Open Control Room sample', detail: 'Hardware and port mapping', Icon: PanelsTopLeft, open: hardwareDemo },
+    { title: 'Esports Lab', label: 'Open Esports Lab sample', detail: 'Workstations and patch tables', Icon: Gamepad2, open: esports },
+    { title: 'Arena Signal Rehearsal', label: 'Open Arena Signal Rehearsal', detail: 'Multi-page broadcast routing', Icon: Radio, open: rehearsal },
+  ];
   return <main className="home">
     <div className="home-inner">
       {missing && <div className="home-warning" role="alert">This local project was not found. Open a project below or import its backup.</div>}
-      <div className="home-intro">
-        <div className="home-copy"><span className="home-context"><i/> LOCAL WORKSPACE</span>
-          <h1>Plan your<br/>signal flow.</h1>
-          <p>Build a broadcast diagram with equipment, ports, and cable connections. Your work saves in this browser.</p>
-          <div className="row"><button className="button primary" onClick={create}><Plus size={18}/> New project</button>
-            <button className="button secondary" onClick={upload}><Upload size={16}/> Import project</button></div>
-          <div className="row sample-actions"><button className="button tool hardware-demo" onClick={hardwareDemo}><Workflow size={16}/> Open Control Room sample <ArrowRight size={14}/></button>
-            <button className="button tool hardware-demo" onClick={esports}><Workflow size={16}/> Open Esports Lab sample <ArrowRight size={14}/></button>
-            <button className="button tool hardware-demo" onClick={rehearsal}><Workflow size={16}/> Open Arena Signal Rehearsal <ArrowRight size={14}/></button></div>
+      <div className="workspace-head">
+        <div><h1>Project workspace</h1><p>Projects are saved locally in this browser.</p></div>
+        <div className="row">
+          <button className="button secondary" onClick={upload}><Upload size={16}/> Import project</button>
+          <button className="button primary" onClick={create}><Plus size={18}/> New project</button>
         </div>
-        <button className="sample-preview" onClick={demo}>
-          <div className="sample-canvas" aria-hidden="true">
-            <div className="sample-line a"/><div className="sample-line b"/><div className="sample-line c"/>
-            <div className="sample-node a"><Box size={17}/><span>CAM 01</span></div>
-            <div className="sample-node b"><Box size={17}/><span>CAM 02</span></div>
-            <div className="sample-node c"><Workflow size={18}/><span>SW 01</span></div>
-            <div className="sample-node d"><Monitor size={17}/><span>MON 01</span></div>
-          </div>
-          <div className="sample-footer"><span><strong>Studio A sample</strong><small>6 devices · 5 cables</small></span><span>Open sample <ArrowRight size={16}/></span></div>
-        </button>
       </div>
-      <section className="recent"><div className="recent-title"><h2><Folder size={20}/> Local projects</h2><span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span></div>
+      <section className="sample-shelf">
+        <h2>Explore a sample</h2>
+        <div className="sample-grid">{samples.map(({ title, label, detail, Icon, open }) =>
+          <button key={title} aria-label={label} onClick={open}>
+            <span className="sample-art" aria-hidden="true"><Icon size={26}/><i/><i/><i/></span>
+            <strong>{title}<ArrowRight size={16}/></strong><small>{detail}</small>
+          </button>)}</div>
+      </section>
+      <section className="recent"><div className="recent-title"><h2><Folder size={20}/> Local projects</h2>{projects.length > 0 && <label className="search"><Search size={15}/><input aria-label="Search projects" placeholder="Search projects" value={query} onChange={event => setQuery(event.target.value)}/></label>}<span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span></div>
         {sorted.length ? <div className="recent-list">{sorted.map(project => <button key={project.id} className="recent-item" onClick={() => nav(project.id)}>
           <FolderOpen size={18}/><strong>{project.title}</strong><span>{project.pages.length} {project.pages.length === 1 ? 'page' : 'pages'}</span>
           <span><Clock3 size={14}/>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(project.updatedAt))}</span><ArrowRight size={16}/>
-        </button>)}</div> : <p className="recent-empty">Start a new project or open the sample to explore the editor.</p>}
+        </button>)}</div> : <p className="recent-empty">{query ? 'No matching projects. Try another name.' : 'Your projects will appear here.'}</p>}
       </section>
       <footer className="home-footer"><span>Play Route by PlayMedia</span><div><button onClick={() => showPolicy('help')}>Help</button><button onClick={() => showPolicy('privacy')}>Privacy</button><button onClick={() => showPolicy('terms')}>Preview terms</button></div></footer>
     </div>
@@ -276,6 +280,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const layouts=useMemo(()=>({...project.presentation?.modes,...localPresentation?.modes}),[project.presentation?.modes,localPresentation?.modes]);
   const showCableLabels=localPresentation?.cableLabels??project.presentation?.cableLabels??true;
   const preferences=usePreferences(state=>state.values);
+  const updatePreferences = usePreferences(state => state.update);
+  const [hideLibrary, setHideLibrary] = useState(false);
+  const [hideInspector, setHideInspector] = useState(false);
   const scale=fontScale[preferences.fontSize];
   const adaptations=useMemo(()=>preferences.showAdapters?connectionAdaptations(page.devices,page.cables):undefined,
     [preferences.showAdapters,page.devices,page.cables]);
@@ -338,6 +345,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     } catch(error){tellError(error);}
   }
   function startTrace(origin:TraceOrigin) {
+    setHideInspector(false);
     setTrace({pageId:page.id,origin,mode:'both'});
     if (small()) setDrawer('inspector');
   }
@@ -858,6 +866,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       <button className="button secondary" onClick={saveFile}><ArrowDownToLine size={15}/> Download recovery copy</button></div>}
     <div className="projectbar">
       <div className="projectbar-left">
+        {!viewer && <button className="icon-button panel-switch" aria-label="Toggle equipment panel" title="Toggle equipment panel" aria-pressed={!hideLibrary} onClick={() => setHideLibrary(!hideLibrary)}><PanelLeft size={17}/></button>}
         <button className="button tool back-home" title="Back to local projects" onClick={() => nav()} aria-label="Back to local projects"><ArrowLeft size={16}/></button>
         <Popover label="Project menu" button={<><Folder size={16}/><span>Project</span><ChevronDown size={14}/></>}>
           {close => <>
@@ -889,10 +898,30 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           <button className="icon-button" title="Redo" aria-label="Redo" disabled={!history?.future.length} onClick={() => { cancelAction(); rewind(project.id, false); }}><Redo2 size={16}/></button>
         </div>}
       </div>
-      <div className="projectbar-right"><button className="button tool drawer-button" aria-pressed={drawer === 'inspector'} onClick={() => setDrawer(drawer === 'inspector' ? null : 'inspector')}><Crosshair size={17}/><span>Inspector</span></button>
+      <div className="projectbar-right">
+        <Popover label="Canvas tools" alignment="right" button={<><SlidersHorizontal size={16}/><span>Canvas</span></>}>
+          {close => <>
+            <button className="menu-row" onClick={() => { close(); canvasApi.current?.fit(); }}><Scan size={16}/> Fit diagram</button>
+            {!viewer && <button className="menu-row" disabled={page.devices.length < 2} onClick={() => {
+              try {
+                const positions = arrangeSignalFlow(page, visualDevices);
+                command({type:'layout-devices',pageId:page.id,positions});
+                close();
+                requestAnimationFrame(() => canvasApi.current?.fit());
+              } catch (error) { tellError(error); }
+            }}><Workflow size={16}/> Arrange signal flow</button>}
+            <hr/>
+            <div className="menu-caption">Cable spacing</div>
+            {(Object.keys(laneSpacings) as Array<keyof typeof laneSpacings>).map(spacing =>
+              <button className="menu-row" key={spacing} aria-pressed={preferences.laneSpacing === spacing}
+                onClick={() => updatePreferences({ laneSpacing: spacing })}>{spacing}{preferences.laneSpacing === spacing && <Check size={15}/>}</button>)}
+          </>}
+        </Popover>
+        <button className="icon-button panel-switch" aria-pressed={!hideInspector} title="Toggle inspector" aria-label="Toggle inspector" onClick={() => setHideInspector(!hideInspector)}><PanelRight size={17}/></button>
+        <button className="button tool drawer-button" aria-pressed={drawer === 'inspector'} onClick={() => setDrawer(drawer === 'inspector' ? null : 'inspector')}><Crosshair size={17}/><span>Inspector</span></button>
         <button className="button secondary quick-download" title="Download project" aria-label="Download project JSON" onClick={saveFile}><ArrowDownToLine size={16}/><span>Download</span></button></div>
     </div>
-    <main className={visibleSelections} aria-label="Play Route editor" data-project-id={project.id} data-revision={project.revision} data-current-page={page.id}>
+    <main className={visibleSelections} data-hide-library={hideLibrary || viewer} data-hide-inspector={hideInspector} aria-label="Play Route editor" data-project-id={project.id} data-revision={project.revision} data-current-page={page.id}>
       {drawer && <button className="drawer-scrim" aria-label="Close side panel" onClick={() => setDrawer(null)}/>}
       <aside className={'side-panel library-side ' + (drawer === 'library' ? 'is-open' : '')} aria-label="Equipment panel" hidden={viewer}>
         <Equipment devices={page.devices} placing={placing?.id ?? null} pick={pick} center={placeAtCenter}
@@ -924,6 +953,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
                 className="menu-row" key={template.id} onClick={() => { close(); placeAtCenter(template); }}>{template.name}</button>)}
             </Popover>
           </>}
+          {!viewer && !page.audioRouting && !project.pages.some(item => item.audioRouting?.sourcePageId === page.id) &&
+            <button className="button tool audio-shortcut" title="Create linked audio page" aria-label="Create linked audio page" onClick={openAudioRouting}><AudioLines size={16}/><span>Audio</span></button>}
           <div className="signal-area">
             <div className="signal-inline"><SignalFilters shown={vis} toggle={domain => setVis(previous => { const next = new Set(previous); if (next.has(domain)) next.delete(domain); else next.add(domain); return next; })}/></div>
             <div className="signal-menu"><Popover label="Signal filters" alignment="right" button={<><span>Signals</span><ChevronDown size={13}/></>}>
@@ -956,6 +987,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onReconnectStart={(id,end)=>startReconnect(id,end,'drag')} onReconnectPicker={startReconnect} onReconnectDrop={reconnectTo} onNodeMenu={(event,deviceId)=>openMenu(event,deviceId?'device':'canvas',deviceId)} onCableMenu={viewer?undefined:(event,cableId)=>openMenu(event,'cable',cableId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
           openTopology={!viewer && !page.audioRouting ? () => setTopologySetup(true) : undefined}
           openLibrary={() => {
+            setHideLibrary(false);
             if (small()) setDrawer('library');
             else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
           }}/>

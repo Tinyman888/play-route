@@ -326,7 +326,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
     const advance = (time: number) => {
       const t = Math.min(1, (time - start) / duration);
       const step=easing==='glide'?t*t*t*(t*(t*6-15)+10):easing==='quick'?t*t*(3-2*t):(1-Math.cos(Math.PI*t))/2;
-      update({x:from.x+(target.x-from.x)*step,y:from.y+(target.y-from.y)*step,zoom:from.zoom*Math.pow(target.zoom/from.zoom,step)},t===1);
+      update(t === 1 ? target : {x:from.x+(target.x-from.x)*step,y:from.y+(target.y-from.y)*step,zoom:from.zoom*Math.pow(target.zoom/from.zoom,step)},t===1);
       if (t < 1) camera.current = requestAnimationFrame(advance);
       else { camera.current = 0; setCameraActive(false); }
     };
@@ -843,7 +843,7 @@ export const Canvas = forwardRef<CanvasApi, Props>(function Canvas({
       }}>
       {page.devices.length === 0 && !placing && <div className="canvas-empty" onPointerDown={event => event.stopPropagation()}>
         <div className="empty-symbol"><Route size={31} strokeWidth={1.5}/></div>
-        <h2>{viewer ? 'This diagram is empty' : 'Start your signal plan'}</h2>{!viewer && <><p>Add equipment from the library, then connect compatible ports.</p>
+        <h2>{viewer ? 'This diagram is empty' : 'Build your diagram'}</h2>{!viewer && <><p>{openTopology ? 'Set up PCs and hardware together, or drag equipment from the library.' : 'Add equipment, then connect an output to an input.'}</p>
         <div className="row centered">{openTopology && <button className="button primary" onClick={openTopology}>Topology Setup</button>}
           <button className={openTopology ? 'button secondary' : 'button primary'} onClick={openLibrary}><Plus size={16}/> Add equipment</button>
           <button className="button secondary" onClick={openExample}>Try sample</button></div></>}

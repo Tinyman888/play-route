@@ -81,7 +81,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
   const profiles=useMemo(()=>shelf==='media'?[]:pool.filter(profile=>
     (!maker||profile.manufacturer===maker)&&(!category||profile.category===category)&&equipmentMatches(profile,q)&&
     (catalogView==='all'||(catalogView==='favorites'?favorites:recent).includes(profile.id))),[shelf,pool,maker,category,q,catalogView,favorites,recent]);
-  return <div className="equipment-panel">
+  return <div className="equipment-panel" data-searching={!!query}>
     <header className="panel-heading equipment-heading"><h2><Box size={17}/> Equipment Library</h2><button onClick={close} className="icon-button drawer-close" aria-label="Close equipment"><X size={18}/></button></header>
     <div className="panel-tabs" aria-label="Equipment sections">
       <button aria-pressed={tab === 'library'} onClick={() => setTab('library')}>Library</button>
@@ -98,7 +98,7 @@ export function Equipment({ devices, placing, pick, center, reveal, close, inspe
       {tab==='library'&&(shelf==='hardware'||shelf==='personal')&&<div className="library-filters" aria-label="Catalog view">
         {([['all','All'],['favorites','Favorites'],['recent','Recently Used']] as const).map(([key,title])=><button key={key} aria-pressed={catalogView===key} onClick={()=>setCatalogView(key)}>{title}</button>)}</div>}
     </div>
-    <div className="library-scroll">
+    <div className="library-scroll" key={shelf + tab + catalogView + category + maker}>
       {tab==='library'&&shelf==='hardware'&&catalogView==='all'&&!maker&&!category&&<details className="legacy-equipment"><summary>Configurable & legacy <span>{templates.length}</span></summary>
       {templates.map(template => {
         const active = placing === template.id;
