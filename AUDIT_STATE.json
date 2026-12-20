@@ -1082,5 +1082,21 @@
       "save/reload and portable export/import"
     ],
     "nextMilestone": "M4 awaits separate owner assignment"
+  },
+  "m4PrintablePatchList": {
+    "status": "verified_pending_owner_review",
+    "engineeringVerdict": "PASS WITH NOTES",
+    "testedCommit": "64f88216eb3e8d06a252ff46df10a38f3b333187",
+    "branch": "feat/m4-printable-patch-list",
+    "scope": "Printable physical patch list for current page or all pages",
+    "vitestPassed": 122,
+    "focusedChromePassed": 13,
+    "typecheckPassed": true,
+    "productionBuildPassed": true,
+    "printVerification": "Chrome A4 PDF from synthetic project, including 62 endpoint rows for 31 Workshop cables",
+    "limits": [
+      "Physical printer not tested",
+      "Full Chrome regression not rerun"
+    ]
   }
 }
