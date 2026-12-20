@@ -1,6 +1,7 @@
 import { boundedText, type Cable, type Device, type Endpoint, folded, id, type Page, type Port, type Project, type Role, type Side, signals, WORLD_LIMIT, worldPoint } from './model';
 import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, readNodeSize, type ProjectPresentation } from './model';
-import { validateCable } from './commands';
+import { reconcileAudio, validateCable } from './commands';
+import { audioPcTemplate, isPlannedAudio, type AudioPortChoice } from './audio-routing';
 import { configureOptical, opticalModules, supportsOpticalModules } from './converter-profiles';
 import { configureEmbedder,embedderId,televisionId } from './broadcast-equipment';
 import { isVideoFormat, portAcceptsFormat } from './signal-format';
@@ -10,7 +11,7 @@ import { deckBreakoutAllowed, deckBreakoutProfile } from './decklink-breakout';
 import { canPairDeck, operatingDeckSockets } from './decklink-mode';
 import type { Domain } from './model';
 import fixture from './multicamera.fixture.json';
-import { assertProjectSchema, ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, type AtemSource } from './model';
+import { assertProjectSchema, AUDIO_ROUTING_SCHEMA, ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, type AtemSource } from './model';
 import { validateAtemRouting, validateCrosspoints } from './internal-routing';
 
 export const FILE_LIMIT = 20 * 1024 * 1024;
@@ -279,6 +280,22 @@ export function decodeProject(input: unknown): Project {
       id: identifier(p.id), title: text(legacy ? p.name : p.title, 80, 'Page title'), cables: [],
       devices: list(legacy ? p.equipment : p.devices, 1000, 'device').map(device => decodeDevice(device, schema)),
     };
+    if (p.audioRouting !== undefined) {
+      if (schema < AUDIO_ROUTING_SCHEMA) throw new Error('Audio Routing requires project version 7.');
+      const audio = object(p.audioRouting);
+      const decodeChoice = (value: unknown): AudioPortChoice | undefined => {
+        if (value === undefined) return;
+        const choice = object(value);
+        return enumValue(choice.kind, ['planned', 'physical'], 'audio port selection') === 'planned'
+          ? { kind: 'planned' } : { kind: 'physical', portId: identifier(choice.portId) };
+      };
+      page.audioRouting = { sourcePageId: identifier(audio.sourcePageId), pcs: list(audio.pcs, 1000, 'linked PC').map(value => {
+        const link = object(value);
+        return { sourceId: identifier(link.sourceId), deviceId: identifier(link.deviceId), input: decodeChoice(link.input), output: decodeChoice(link.output) };
+      }) };
+    }
+    if (page.devices.some(device => device.ports.some(isPlannedAudio) && device.templateId !== audioPcTemplate))
+      throw new Error('Planned PC audio ports require a linked PC.');
     unique(page.id, pageIds, 'page ID');
     unique(folded(page.title), pageNames, 'page name');
     for (const device of page.devices) {
@@ -327,12 +344,12 @@ export function decodeProject(input: unknown): Project {
     return page;
   });
   if (!pages.length || deviceIds.size > 5000 || cableIds.size > 10000) throw new Error('The project exceeds the supported document limits.');
-  return {
-    schemaVersion: schema===INTERNAL_ROUTING_SCHEMA||schema===ATEM_ROUTING_SCHEMA?schema:LEGACY_COMPATIBLE_SCHEMA, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
+  return reconcileAudio({
+    schemaVersion: schema===INTERNAL_ROUTING_SCHEMA||schema===ATEM_ROUTING_SCHEMA||schema===AUDIO_ROUTING_SCHEMA?schema:LEGACY_COMPATIBLE_SCHEMA, id: identifier(raw.id), title: text(raw.title, 120, 'Project title'),
     updatedAt: typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : new Date().toISOString(),
     revision: integer(raw.revision, 0, Number.MAX_SAFE_INTEGER - 1, 'revision'), pages,
     presentation:readPresentation(raw.presentation,deviceIds),
-  };
+  }, true);
 }
 function readPresentation(raw:unknown,ids:Set<string>):ProjectPresentation|undefined {
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;

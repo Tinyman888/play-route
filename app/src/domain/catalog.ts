@@ -17,7 +17,13 @@ export const catalog: Template[] = [
     port('HDMI IN', 'input', 'HDMI', ['hdmi']), port('SDI OUT', 'output', 'BNC', ['sdi3g']),
   ] },
   { id: 'mixer', name: 'Audio Mixer', prefix: 'MIX', category: 'Audio', domain: 'audio', ports: [
-    port('MIC IN', 'input', 'XLR', ['analog']), port('LINE OUT', 'output', 'XLR', ['analog']), port('DANTE', 'bidirectional', 'RJ45', ['dante', 'aes67'], 1),
+    port('MIC IN', 'input', 'XLR', ['analog', 'mic']), port('LINE OUT', 'output', 'XLR', ['analog']), port('DANTE', 'bidirectional', 'RJ45', ['dante', 'aes67'], 1),
+  ] },
+  { id: 'microphone', name: 'Microphone', prefix: 'MIC', category: 'Audio', domain: 'audio', ports: [
+    port('MIC OUT', 'output', 'XLR', ['mic']),
+  ] },
+  { id: 'audio-floor', name: 'Audio Floor', prefix: 'FLOOR', category: 'Audio', domain: 'audio', ports: [
+    port('FLOOR FEED IN', 'input', 'XLR', ['analog']), port('FLOOR FEED OUT', 'output', 'XLR', ['analog']),
   ] },
   { id: 'speaker', name: 'Audio Monitor', prefix: 'AUD', category: 'Audio', domain: 'audio', ports: [port('LINE IN', 'input', 'XLR', ['analog'])] },
   { id: 'network', name: 'Network Switch', prefix: 'NET', category: 'Network', domain: 'network', ports: [

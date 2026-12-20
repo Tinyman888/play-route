@@ -212,7 +212,7 @@ it('rejects malformed or future project data without overwriting an unsupported 
   const {project,page,hub}=fixture();
   const assigned=setRoutes(project,hub,row(1,1));
   expect(()=>decodeProject({...assigned,schemaVersion:4})).toThrow(/requires project version 5/);
-  expect(()=>decodeProject({...assigned,schemaVersion:7})).toThrow(/Unsupported project version/);
+  expect(()=>decodeProject({...assigned,schemaVersion:8})).toThrow(/Unsupported project version/);
   const bad=(kind:string,assignments:Crosspoint[])=>({...assigned,pages:[{...page,devices:page.devices.map(device=>device===hub?{
     ...device,internalRouting:{kind,assignments},
   }:device)}]});
@@ -220,7 +220,7 @@ it('rejects malformed or future project data without overwriting an unsupported 
   expect(()=>decodeProject(bad('crosspoints',[row(1,1),row(1,2)]))).toThrow(/only one input/);
   expect(()=>decodeProject(bad('future',[row(1,1)]))).toThrow(/Unsupported internal routing/);
   const factory=new IDBFactory(), repository=await LocalProjects.open(factory);
-  const future={...assigned,schemaVersion:7};
+  const future={...assigned,schemaVersion:8};
   const open=factory.open(databaseName);
   await new Promise<void>((resolve,reject)=>{
     open.onerror=()=>reject(open.error);

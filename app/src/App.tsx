@@ -1,3 +1,5 @@
+import { AudioPcSetup } from './ui/AudioPcSetup';
+import { TopologySetup } from './ui/TopologySetup';
 import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
 import { createSignalIndexCache } from './domain/signal-graph';
 import { collectSignalDiagnostics, type DiagnosticTarget } from './domain/signal-diagnostics';
@@ -213,6 +215,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
   const [patchListOpen, setPatchListOpen] = useState(false);
+  const [topologySetup, setTopologySetup] = useState(false);
+  const [pcAudioSetup, setPcAudioSetup] = useState(false);
+  const mainAudioPage = project.pages.find(item => item.id === page.audioRouting?.sourcePageId);
   const [selection, select] = useState<Selection>(null);
   const [trace,setTrace]=useState<{pageId:string;origin:TraceOrigin;mode:TraceMode}>();
   const [signalIndex]=useState(createSignalIndexCache);
@@ -354,6 +359,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   }
   function switchPage(target: Page) {
     if(target.id===page.id){setMenu(null);return;}
+    setPcAudioSetup(false);setTopologySetup(false);
     setPageEdit(null);setMenu(null);setPendingDrop(null);setReconnect(null);setSwap(null);setRemoval(null);setInspectorEdit(null);setAssist(null);setChainPlacement(null);setOpticalDevice(null);setRoutingDeviceId(undefined);
     canvasApi.current?.cancelDrag();
     setSource(null);
@@ -365,6 +371,16 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
     setNote(null);setDeckConfig(null);
     setDrawer(null);
     choosePage(project.id, target.id);
+  }
+  function openAudioRouting() {
+    try {
+      const next = project.pages.find(target => target.audioRouting?.sourcePageId === page.id) ??
+        command({ type: 'create-audio-page', pageId: page.id }).pages.find(target => target.audioRouting?.sourcePageId === page.id);
+      if (next) {
+        switchPage(next);
+        setPcAudioSetup(true);
+      }
+    } catch (error) { tellError(error); }
   }
   function tellError(error: unknown) { notify(error instanceof Error ? error.message : 'The action could not be completed.', 'error'); }
   function saveFile() { try { downloadProject({...project,presentation:{modes:layouts,cableLabels:showCableLabels}}); } catch (error) { tellError(error); } }
@@ -851,6 +867,10 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             {!viewer && <button className="menu-row" onClick={() => { close(); upload(); }}><Upload size={16}/> Import project</button>}
             <button className="menu-row" onClick={() => { close(); saveFile(); }}><ArrowDownToLine size={16}/> Download project</button>
             <button className="menu-row" onClick={() => { close(); setPatchListOpen(true); }}><Printer size={16}/> Print patch list</button>
+            {!viewer && !page.audioRouting && <>
+              <button className="menu-row" onClick={() => { close(); setTopologySetup(true); }}><Workflow size={16}/> Topology Setup</button>
+              <button className="menu-row" onClick={() => { close(); openAudioRouting(); }}><Link2 size={16}/> Audio Routing</button>
+            </>}
             <button className="menu-row" onClick={() => { close(); nav(project.id, !viewer); }}><Monitor size={16}/>{viewer ? 'Back to editing' : 'Open read-only preview'}</button>
             <hr/>
             <button className="menu-row" onClick={() => { close(); showPolicy('help'); }}>Help</button>
@@ -897,6 +917,13 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           {!viewer && <button className="icon-button" title="Add page" aria-label="Add page" onClick={() => {
             try { switchPage(command({ type: 'add-page' }).pages.at(-1)!); } catch (error) { tellError(error); }
           }}><Plus size={17}/></button>}
+          {!viewer && mainAudioPage && <>
+            <button className="button secondary" onClick={() => setPcAudioSetup(true)}>PC Audio I/O</button>
+            <Popover label="Add audio equipment" button={<><Plus size={14}/><span>Audio equipment</span></>}>
+              {close => catalog.filter(template => template.domain === 'audio').map(template => <button type="button"
+                className="menu-row" key={template.id} onClick={() => { close(); placeAtCenter(template); }}>{template.name}</button>)}
+            </Popover>
+          </>}
           <div className="signal-area">
             <div className="signal-inline"><SignalFilters shown={vis} toggle={domain => setVis(previous => { const next = new Set(previous); if (next.has(domain)) next.delete(domain); else next.add(domain); return next; })}/></div>
             <div className="signal-menu"><Popover label="Signal filters" alignment="right" button={<><span>Signals</span><ChevronDown size={13}/></>}>
@@ -927,6 +954,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
           onPlace={place} onRouteStatus={(id,status)=>setRoute(id&&status?{id,status}:null)} onDropEquipment={dropEquipment} onDuplicate={duplicateDevice}
           targetFeedback={source||portDrag||dragReconnect?targetState.feedback:undefined} reconnect={dragReconnect}
           onReconnectStart={(id,end)=>startReconnect(id,end,'drag')} onReconnectPicker={startReconnect} onReconnectDrop={reconnectTo} onNodeMenu={(event,deviceId)=>openMenu(event,deviceId?'device':'canvas',deviceId)} onCableMenu={viewer?undefined:(event,cableId)=>openMenu(event,'cable',cableId)} openExample={openDemo} choosePort={() => setPicker(true)} cancelAction={cancelAction}
+          openTopology={!viewer && !page.audioRouting ? () => setTopologySetup(true) : undefined}
           openLibrary={() => {
             if (small()) setDrawer('library');
             else document.querySelector<HTMLInputElement>('input[aria-label="Find equipment"]')?.focus();
@@ -1096,6 +1124,17 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       fallback={getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim()||'#287452'}
       preview={<strong>{editedGroup.name}</strong>} saveLabel="Save Group Color" close={()=>setGroupEditing(undefined)}
       save={color=>saveEquipmentGroup({...editedGroup,color})}/>}
+    {topologySetup && <TopologySetup page={page} codes={project.pages.flatMap(item => item.devices.map(device => device.code))}
+      personal={personal} close={() => setTopologySetup(false)} apply={devices => {
+        command({ type: 'add-devices', pageId: page.id, devices, mainRouting: true });
+        setTopologySetup(false);
+        requestAnimationFrame(() => canvasApi.current?.fit());
+      }}/>}
+    {pcAudioSetup && mainAudioPage && <AudioPcSetup page={page} main={mainAudioPage} close={() => setPcAudioSetup(false)} apply={choices => {
+      command({ type: 'configure-audio-pcs', pageId: page.id, choices });
+      setPcAudioSetup(false);
+      requestAnimationFrame(() => canvasApi.current?.fit());
+    }}/>}
     {patchListOpen && <PatchList project={project} page={page} close={() => setPatchListOpen(false)}/>}
     {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
       <div className="modal-content"><p>{removal.kind==='devices'?removalCables+' affected '+(removalCables===1?'connection':'connections')+' will be removed.':removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>

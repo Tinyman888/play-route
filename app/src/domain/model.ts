@@ -1,3 +1,5 @@
+import type { AudioRouting } from './audio-routing';
+
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type NodeSize = Partial<Size>;
@@ -30,22 +32,23 @@ export type Device = { id: string; templateId: string; name: string; code: strin
 export type Endpoint = { deviceId: string; portId: string };
 export type Cable = { id: string; from: Endpoint; to: Endpoint; signal: string; acknowledgedLoopback?: true; name?:string; label?:string; color?:string; lengthMeters?:number };
 export type EquipmentGroup = { id:string; name:string; deviceIds:string[]; color?:string };
-export type Page = { id: string; title: string; devices: Device[]; cables: Cable[]; equipmentGroups?:EquipmentGroup[] };
+export type Page = { id: string; title: string; devices: Device[]; cables: Cable[]; equipmentGroups?:EquipmentGroup[]; audioRouting?: AudioRouting };
 export type ProjectPresentation = { modes?:Record<string,DisplayMode>; cableLabels?:boolean };
 export const LEGACY_COMPATIBLE_SCHEMA = 4;
 export const INTERNAL_ROUTING_SCHEMA = 5;
 export const ATEM_ROUTING_SCHEMA = 6;
+export const AUDIO_ROUTING_SCHEMA = 7;
 export function routingSchema(routing?: InternalRouting) {
   return routing?.kind === 'atem' ? ATEM_ROUTING_SCHEMA : routing ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
 }
 export class UnsupportedProjectSchema extends Error {
-  constructor() { super('Unsupported project version. Play Route can read versions 1 to 6.'); }
+  constructor() { super('Unsupported project version. Play Route can read versions 1 to 7.'); }
 }
 export function assertProjectSchema(version: unknown): asserts version is 1 | Project['schemaVersion'] {
   if (version !== 1 && version !== 2 && version !== 3 && version !== LEGACY_COMPATIBLE_SCHEMA &&
-      version !== INTERNAL_ROUTING_SCHEMA && version !== ATEM_ROUTING_SCHEMA) throw new UnsupportedProjectSchema();
+      version !== INTERNAL_ROUTING_SCHEMA && version !== ATEM_ROUTING_SCHEMA && version !== AUDIO_ROUTING_SCHEMA) throw new UnsupportedProjectSchema();
 }
-export type Project = { schemaVersion: 2 | 3 | 4 | 5 | 6; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
+export type Project = { schemaVersion: 2 | 3 | 4 | 5 | 6 | 7; id: string; title: string; revision: number; updatedAt: string; pages: Page[]; presentation?:ProjectPresentation };
 export type Theme = 'system' | 'light' | 'dark' | 'graphite' | 'olive';
 export type View = { x: number; y: number; zoom: number };
 export type Workspace = { pages: Record<string, string>; views: Record<string, View>; presentation?:Record<string,ProjectPresentation> };

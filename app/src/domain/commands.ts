@@ -1,3 +1,5 @@
+import { audioPcTemplate, isPlannedAudio, type PcAudioChoices } from './audio-routing';
+import { configureAudioLinks, syncLinkedAudio } from './audio-routing-sync';
 import { boundedText, type Cable, type Device, type Endpoint, endpointPort, folded, id, newPage, type Page, type Point, type Project, sameEndpoint, signals, worldPoint } from './model';
 import { endpointKey } from './mapping';
 import { adapterSupports, connectorName, passiveBetween, type PassiveAdaptation } from './passive-adapters';
@@ -7,7 +9,7 @@ import { CABLE_LABEL_LIMIT, PORT_NOTES_LIMIT, SIGNAL_LABEL_LIMIT, headerHex, opt
 
 import { boundedTranslation, WORLD_LIMIT, type EquipmentGroup } from './model';
 import type { NodePosition } from './node-layout';
-import { ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, routingSchema, type AtemRouting } from './model';
+import { AUDIO_ROUTING_SCHEMA, ATEM_ROUTING_SCHEMA, INTERNAL_ROUTING_SCHEMA, LEGACY_COMPATIBLE_SCHEMA, routingSchema, type AtemRouting } from './model';
 import { retainInternalRouting, updateCrosspoints, validateAtemRouting, validateInternalRouting, type CrosspointChange } from './internal-routing';
 
 export type LinkError = 'missing' | 'same-port' | 'direction' | 'connector' | 'profile' | 'duplicate' | 'capacity' | 'loopback' | 'mode' | 'interface' | 'format' | 'optical';
@@ -70,6 +72,12 @@ function checkLinkCompatibility(from:Endpoint,to:Endpoint,source?:Device['ports'
   if (sameEndpoint(from, to)) return linkError('same-port', 'A port cannot connect to itself.');
   if ([source,target].some(port=>port.modes?.length&&!port.modes.includes(port.role))) return linkError('mode','Assign an input or output operating mode before patching this socket.');
   if (source.role === 'input' || target.role === 'output') return linkError('direction', 'Connect an output to an input. Bidirectional ports can take either role.');
+  if (isPlannedAudio(source) || isPlannedAudio(target)) {
+    const choices = source.capabilities.filter(signal => signals[signal]?.domain === 'audio' && target.capabilities.includes(signal));
+    return choices.length
+      ? { ok: true, choices, cycle: false, provisional: true }
+      : linkError('profile', 'A planned audio port can only connect to a compatible audio signal.');
+  }
   const opticalIssue=opticalMismatch(source,target);
   if(opticalIssue)return linkError('optical',opticalIssue);
   if(source.format&&target.format&&source.format!==target.format)return linkError('format','These ports declare different video formats. Use a verified scaler or change the declared format.');
@@ -158,6 +166,9 @@ export type Command =
   | { type:'remove-devices'; pageId:string; ids:readonly string[] }
   | { type: 'rename'; title: string }
   | { type: 'add-page' }
+  | { type: 'create-audio-page'; pageId: string }
+  | { type: 'configure-audio-pcs'; pageId: string; choices: PcAudioChoices[] }
+  | { type: 'add-devices'; pageId: string; devices: Device[]; mainRouting?: boolean }
   | { type: 'rename-page'; pageId: string; title: string }
   | { type: 'add-device'; pageId: string; device: Device; companion?: Device }
   | { type: 'resize'; pageId: string; deviceId: string; size?: NodeSize }
@@ -190,7 +201,8 @@ function validatedGroup(page:Page,group:EquipmentGroup):EquipmentGroup {
 
 export function nextRevision(project: Project, content: Project): Project {
   const newest = Math.max(project.schemaVersion,content.schemaVersion);
-  const schemaVersion = newest === ATEM_ROUTING_SCHEMA ? ATEM_ROUTING_SCHEMA :
+  const schemaVersion = newest === AUDIO_ROUTING_SCHEMA ? AUDIO_ROUTING_SCHEMA :
+    newest === ATEM_ROUTING_SCHEMA ? ATEM_ROUTING_SCHEMA :
     newest === INTERNAL_ROUTING_SCHEMA ? INTERNAL_ROUTING_SCHEMA : LEGACY_COMPATIBLE_SCHEMA;
   return { ...content, schemaVersion, revision: project.revision + 1, updatedAt: new Date().toISOString() };
 }
@@ -228,6 +240,16 @@ export function planDeviceChange(page:Page,device:Device,remap:Record<string,str
   return {page:{...valid,cables:page.cables.flatMap(cable=>byId.has(cable.id)?[byId.get(cable.id)!]:[])}, invalid, added, removed, changed};
 }
 
+export function reconcileAudio(project: Project, strict = false): Project {
+  return syncLinkedAudio(project, (page, device) => {
+    const review = planDeviceChange(page, device);
+    if (review.invalid.length) {
+      throw new Error('Disconnect or repatch the affected Audio Routing cables before changing ' + device.name + '. ' + review.invalid[0]?.reason);
+    }
+    return review.page;
+  }, strict);
+}
+
 export function applyCommand(project: Project, command: Command): Project {
   if (command.type === 'rename') {
     const title = boundedText(command.title, 120, 'Project title');
@@ -241,12 +263,28 @@ export function applyCommand(project: Project, command: Command): Project {
   }
   const original = project.pages.find(page => page.id === command.pageId);
   if (!original) throw new Error('This page is no longer available.');
+  if (command.type === 'create-audio-page') {
+    if (original.audioRouting) throw new Error('Choose a Main Routing page.');
+    if (project.pages.some(page => page.audioRouting?.sourcePageId === original.id)) return project;
+    if (project.pages.length >= 50) throw new Error('This project already has 50 pages.');
+    let title = 'Audio Routing', suffix = 2;
+    while (project.pages.some(page => folded(page.title) === folded(title))) title = 'Audio Routing ' + suffix++;
+    const audio = { ...newPage(title), audioRouting: { sourcePageId: original.id, pcs: [] } };
+    return nextRevision(project, { ...project, schemaVersion: AUDIO_ROUTING_SCHEMA, pages: [...project.pages, audio] });
+  }
+  const managed = new Set(original.audioRouting?.pcs.map(pc => pc.deviceId));
+  if ((command.type === 'edit-device' && managed.has(command.device.id)) ||
+      (command.type === 'remove' && command.kind === 'device' && managed.has(command.id)) ||
+      (command.type === 'remove-devices' && command.ids.some(id => managed.has(id)))) {
+    throw new Error('Use PC Audio I/O on this page to change or remove linked PCs.');
+  }
   let page = original, schemaVersion = project.schemaVersion;
   function requireRoutingSchema(routing?: Device['internalRouting']) {
     const minimum = routingSchema(routing);
     if (schemaVersion < minimum) schemaVersion = minimum;
   }
   function prepareDevice(device: Device):Device {
+    if (device.templateId === audioPcTemplate) throw new Error('Add linked PCs through PC Audio I/O.');
     const internalRouting=device.internalRouting && validateInternalRouting(device,device.internalRouting);
     requireRoutingSchema(internalRouting);
     return {...device,at:worldPoint(device.at),...(device.internalRouting ? {internalRouting} : {})};
@@ -270,12 +308,26 @@ export function applyCommand(project: Project, command: Command): Project {
       page={...original,devices:original.devices.map(item=>item===device?{...device,internalRouting}:item)};
       break;
     }
-    case 'add-device': {
-      const devices=[command.device,...(command.companion?[command.companion]:[])].map(prepareDevice);
+    case 'configure-audio-pcs': {
+      if (!original.audioRouting) throw new Error('Open an Audio Routing page first.');
+      const pcs = configureAudioLinks(original, command.choices);
+      const previous = original.audioRouting.pcs;
+      if (pcs.length === previous.length && pcs.every((link, i) => link === previous[i])) return project;
+      page = { ...original, audioRouting: { ...original.audioRouting, pcs } };
+      break;
+    }
+    case 'add-device':
+    case 'add-devices': {
+      const incoming = command.type === 'add-devices' ? command.devices : [command.device, ...(command.companion ? [command.companion] : [])];
+      if (!incoming.length) return project;
+      if (incoming.some(device => device.templateId === audioPcTemplate)) throw new Error('Add linked PCs through PC Audio I/O.');
+      const devices = incoming.map(prepareDevice);
       if (original.devices.length+devices.length > 1000 || project.pages.reduce((n, p) => n + p.devices.length, 0)+devices.length > 5000) throw new Error('This diagram has reached its device limit.');
       const all=[...project.pages.flatMap(p=>p.devices),...devices];
       if (new Set(all.map(d=>d.id)).size!==all.length||new Set(all.map(d=>folded(d.code))).size!==all.length) throw new Error('That equipment ID or code is already in use.');
-      page = { ...original, devices: [...original.devices, ...devices] };
+      const rename = command.type === 'add-devices' && command.mainRouting && original.title === 'Page 1' &&
+        !original.devices.length && !project.pages.some(item => folded(item.title) === 'main routing');
+      page = { ...original, title: rename ? 'Main Routing' : original.title, devices: [...original.devices, ...devices] };
       break;
     }
     case 'save-group': {
@@ -496,5 +548,5 @@ export function applyCommand(project: Project, command: Command): Project {
     });
     page={...page,equipmentGroups:groups.length?groups:undefined};
   }
-  return nextRevision(project, { ...project, schemaVersion, pages: project.pages.map(candidate => candidate === original ? page : candidate) });
+  return nextRevision(project, reconcileAudio({ ...project, schemaVersion, pages: project.pages.map(candidate => candidate === original ? page : candidate) }));
 }
