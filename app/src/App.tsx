@@ -5,6 +5,8 @@ import { TopologySetup } from './ui/TopologySetup';
 import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
 import { createSignalIndexCache } from './domain/signal-graph';
 import { collectSignalDiagnostics, type DiagnosticTarget } from './domain/signal-diagnostics';
+import { CableSchedule } from './ui/CableSchedule';
+import { PackList } from './ui/PackList';
 import { PatchList } from './ui/PatchList';
 import { DiagnosticsPanel } from './ui/DiagnosticsPanel';
 import { TraceInspector } from './ui/TraceInspector';
@@ -218,7 +220,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const writeEquipment=usePlayRoute(state=>state.writeEquipment);
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
-  const [patchListOpen, setPatchListOpen] = useState(false);
+  const [report, setReport] = useState<'patch' | 'schedule' | 'pack'>();
   const [topologySetup, setTopologySetup] = useState(false);
   const [pcAudioSetup, setPcAudioSetup] = useState(false);
   const mainAudioPage = project.pages.find(item => item.id === page.audioRouting?.sourcePageId);
@@ -875,7 +877,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             {!viewer && <button className="menu-row" onClick={() => { close(); setRename(true); }}><Pencil size={16}/> Rename project</button>}
             {!viewer && <button className="menu-row" onClick={() => { close(); upload(); }}><Upload size={16}/> Import project</button>}
             <button className="menu-row" onClick={() => { close(); saveFile(); }}><ArrowDownToLine size={16}/> Download project</button>
-            <button className="menu-row" onClick={() => { close(); setPatchListOpen(true); }}><Printer size={16}/> Print patch list</button>
+            <button className="menu-row" onClick={() => { close(); setReport('patch'); }}><Printer size={16}/> Print patch list</button>
+            <button className="menu-row" onClick={() => { close(); setReport('schedule'); }}><ArrowDownToLine size={16}/> Cable schedule</button>
+            <button className="menu-row" onClick={() => { close(); setReport('pack'); }}><Box size={16}/> Pack list</button>
             {!viewer && !page.audioRouting && <>
               <button className="menu-row" onClick={() => { close(); setTopologySetup(true); }}><Workflow size={16}/> Topology Setup</button>
               <button className="menu-row" onClick={() => { close(); openAudioRouting(); }}><Link2 size={16}/> Audio Routing</button>
@@ -1167,7 +1171,9 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       setPcAudioSetup(false);
       requestAnimationFrame(() => canvasApi.current?.fit());
     }}/>}
-    {patchListOpen && <PatchList project={project} page={page} close={() => setPatchListOpen(false)}/>}
+    {report === 'patch' && <PatchList project={project} page={page} close={() => setReport(undefined)}/>}
+    {report === 'schedule' && <CableSchedule project={project} page={page} close={() => setReport(undefined)}/>}
+    {report === 'pack' && <PackList project={project} page={page} close={() => setReport(undefined)}/>}
     {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
       <div className="modal-content"><p>{removal.kind==='devices'?removalCables+' affected '+(removalCables===1?'connection':'connections')+' will be removed.':removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
         {removal.kind==='devices'&&affectedCables.length>0&&<ul className="batch-removal-list" aria-label="Affected connections">
