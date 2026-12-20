@@ -1098,5 +1098,28 @@
       "Physical printer not tested",
       "Full Chrome regression not rerun"
     ]
+  },
+  "topologyAudioRouting": {
+    "status": "verified_pending_owner_review",
+    "engineeringVerdict": "PASS WITH NOTES",
+    "testedCommit": "983d454831d221fdc4e7c939a41faec8a74ec828",
+    "branch": "feat/topology-audio-routing",
+    "schemaVersion": 7,
+    "unitTestsPassed": 123,
+    "chromeTestsPassed": 95,
+    "typecheckPassed": true,
+    "productionBuildPassed": true,
+    "verified": [
+      "Batch PC and equipment placement",
+      "Per-PC capture card models",
+      "Planned audio I/O and independent audio cables",
+      "Source rename and reload",
+      "Physical socket reassignment with cable preservation",
+      "Portable round-trip and guarded removal"
+    ],
+    "limits": [
+      "Hardware not tested",
+      "Topology Setup uses capture card models already supported by Workstation Builder"
+    ]
   }
 }
