@@ -1,6 +1,7 @@
 import { describeTrace, resolveTraceOrigin, type TraceMode, type TraceOrigin } from './domain/interactive-trace';
 import { createSignalIndexCache } from './domain/signal-graph';
 import { collectSignalDiagnostics, type DiagnosticTarget } from './domain/signal-diagnostics';
+import { CableSchedule } from './ui/CableSchedule';
 import { PatchList } from './ui/PatchList';
 import { DiagnosticsPanel } from './ui/DiagnosticsPanel';
 import { TraceInspector } from './ui/TraceInspector';
@@ -212,7 +213,7 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
   const writeEquipment=usePlayRoute(state=>state.writeEquipment);
   const rewind = usePlayRoute(state => state.rewind);
   const page = project.pages.find(p => p.id === workspace.pages[project.id]) ?? project.pages[0]!;
-  const [patchListOpen, setPatchListOpen] = useState(false);
+  const [report, setReport] = useState<'patch' | 'schedule'>();
   const [selection, select] = useState<Selection>(null);
   const [trace,setTrace]=useState<{pageId:string;origin:TraceOrigin;mode:TraceMode}>();
   const [signalIndex]=useState(createSignalIndexCache);
@@ -850,7 +851,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
             {!viewer && <button className="menu-row" onClick={() => { close(); setRename(true); }}><Pencil size={16}/> Rename project</button>}
             {!viewer && <button className="menu-row" onClick={() => { close(); upload(); }}><Upload size={16}/> Import project</button>}
             <button className="menu-row" onClick={() => { close(); saveFile(); }}><ArrowDownToLine size={16}/> Download project</button>
-            <button className="menu-row" onClick={() => { close(); setPatchListOpen(true); }}><Printer size={16}/> Print patch list</button>
+            <button className="menu-row" onClick={() => { close(); setReport('patch'); }}><Printer size={16}/> Print patch list</button>
+            <button className="menu-row" onClick={() => { close(); setReport('schedule'); }}><ArrowDownToLine size={16}/> Cable schedule</button>
             <button className="menu-row" onClick={() => { close(); nav(project.id, !viewer); }}><Monitor size={16}/>{viewer ? 'Back to editing' : 'Open read-only preview'}</button>
             <hr/>
             <button className="menu-row" onClick={() => { close(); showPolicy('help'); }}>Help</button>
@@ -1096,7 +1098,8 @@ function Editor({ project, viewer, openDemo, create, upload, showPolicy, notify 
       fallback={getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim()||'#287452'}
       preview={<strong>{editedGroup.name}</strong>} saveLabel="Save Group Color" close={()=>setGroupEditing(undefined)}
       save={color=>saveEquipmentGroup({...editedGroup,color})}/>}
-    {patchListOpen && <PatchList project={project} page={page} close={() => setPatchListOpen(false)}/>}
+    {report === 'patch' && <PatchList project={project} page={page} close={() => setReport(undefined)}/>}
+    {report === 'schedule' && <CableSchedule project={project} page={page} close={() => setReport(undefined)}/>}
     {removal && <Modal title={removeLabel+'?'} close={() => setRemoval(null)}>
       <div className="modal-content"><p>{removal.kind==='devices'?removalCables+' affected '+(removalCables===1?'connection':'connections')+' will be removed.':removal.kind==='device'?(removalCables?'This device and its '+removalCables+' '+(removalCables===1?'connection':'connections')+' will be removed.':'This device has no connections.'):removalCables>1?removalCables+' cables will be disconnected.':'The two ports will be disconnected.'}</p>
         {removal.kind==='devices'&&affectedCables.length>0&&<ul className="batch-removal-list" aria-label="Affected connections">
