@@ -44,6 +44,7 @@
   body:has(> .patch-report-paper) > #root { display: none !important; }
 
   .patch-report-paper {
+    page: patch-list;
     display: block;
     color: #000;
     background: #fff;
@@ -55,6 +56,6 @@
   .patch-report-paper th:nth-child(4) { width: 16%; }
   .patch-report-paper th, .patch-report-paper td { border-color: #999; }
   .patch-report-paper thead { display: table-header-group; }
-  .patch-report-paper tr { break-inside: avoid; }
+  .patch-report-paper tbody, .patch-report-paper tr { break-inside: avoid; }
   .patch-report-paper h3 { break-after: avoid; }
 }

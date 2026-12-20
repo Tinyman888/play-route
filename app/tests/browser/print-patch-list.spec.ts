@@ -28,9 +28,10 @@ test('prints a read-only patch list for the current page or the whole project', 
   await expect(paper).toBeHidden();
   await page.emulateMedia({ media: 'print' });
   await expect(paper).toBeVisible();
+  await expect(paper).toHaveCSS('page', 'patch-list');
   await expect(editor).toBeHidden();
   await expect(paper.getByRole('table', { name: 'Patch list for Professional Routing Workshop' }).getByRole('row')).toHaveCount(63);
-  await page.pdf({ path: testInfo.outputPath('patch-list.pdf'), format: 'A4' });
+  await page.pdf({ path: testInfo.outputPath('patch-list.pdf'), format: 'A4', preferCSSPageSize: true });
   await page.emulateMedia({ media: 'screen' });
 
   await button('Close dialog').click();

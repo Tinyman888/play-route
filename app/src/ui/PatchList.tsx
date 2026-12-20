@@ -5,7 +5,7 @@ import { signals, type Endpoint, type Page, type Project } from '../domain/model
 import { Modal } from './primitives';
 import './patch-list.css';
 
-function patchRows(page: Page) {
+function patchCables(page: Page) {
   const devices = new Map(page.devices.map(device => [device.id, {
     name: [device.code, device.name].filter(Boolean).join(' · '),
     ports: new Map(device.ports.map(port => [port.id, port])),
@@ -25,10 +25,10 @@ function patchRows(page: Page) {
       label: cable.label || cable.name,
       signal: signals[cable.signal]?.name ?? cable.signal,
     };
-    return [
-      { ...details, end: 'From', local: source, remote: target },
-      { ...details, end: 'To', local: target, remote: source },
-    ];
+    return [{ ...details, ends: [
+      { end: 'From', local: source, remote: target },
+      { end: 'To', local: target, remote: source },
+    ] }];
   });
 }
 
@@ -39,21 +39,21 @@ function PatchReport({ project, pages }: { project: Project; pages: Page[] }) {
       <p>Patch list · Revision {project.revision}</p>
     </header>
     {pages.map(page => {
-      const rows = patchRows(page);
+      const cables = patchCables(page);
       return <section key={page.id}>
-        <h3>{page.title} · {rows.length / 2} {rows.length === 2 ? 'cable' : 'cables'}</h3>
-        {rows.length === 0 ? <p>No physical cables on this page.</p> : <table aria-label={'Patch list for ' + page.title}>
+        <h3>{page.title} · {cables.length} {cables.length === 1 ? 'cable' : 'cables'}</h3>
+        {cables.length === 0 ? <p>No physical cables on this page.</p> : <table aria-label={'Patch list for ' + page.title}>
           <thead><tr>
             <th scope="col">End</th><th scope="col">Device / port</th>
             <th scope="col">Other end</th><th scope="col">Signal</th><th scope="col">Cable</th>
           </tr></thead>
-          <tbody>{rows.map(row => <tr key={row.cableId + ':' + row.end}>
+          {cables.map(cable => <tbody key={cable.cableId}>{cable.ends.map(row => <tr key={row.end}>
             <td>{row.end}</td>
             <td>{row.local.device}<small>{row.local.port} · {row.local.connector}</small></td>
             <td>{row.remote.device}<small>{row.remote.port} · {row.remote.connector}</small></td>
-            <td>{row.signal}</td>
-            <td>{row.label && <strong>{row.label}</strong>}<small>{row.cableId}</small></td>
-          </tr>)}</tbody>
+            <td>{cable.signal}</td>
+            <td>{cable.label && <strong>{cable.label}</strong>}<small>{cable.cableId}</small></td>
+          </tr>)}</tbody>)}
         </table>}
       </section>;
     })}
